@@ -6,7 +6,7 @@ import app.pokeplan.ui.screens.FormSetting
 import app.pokeplan.ui.screens.short
 import app.pokeplan.ui.screens.NavSheet
 import app.pokeplan.ui.screens.Rule
-import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.heal.OpenSection
 import app.pokeplan.ui.screens.LabelValueRow
 import app.pokeplan.kit.Calendars
@@ -805,9 +805,8 @@ internal fun InstallmentsDueBox(model: AppModel, startOpenFirst: Boolean = false
     fun keyOf(d: DueBill) = d.account.id + d.bill.month
     var open by remember { mutableStateOf<String?>(if (startOpenFirst) keyOf(due.first()) else null) }
     var refused by remember { mutableStateOf<String?>(null) }
-    TextBox {
+    GroupBox("Credit bills due") {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Credit bills due")
             due.forEachIndexed { i, d ->
                 val key = keyOf(d)
                 if (i > 0) Rule()

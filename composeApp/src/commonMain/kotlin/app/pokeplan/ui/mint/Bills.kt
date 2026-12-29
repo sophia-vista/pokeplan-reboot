@@ -44,7 +44,7 @@ import app.pokeplan.mint.SettleStatus
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Report
 import androidx.compose.runtime.LaunchedEffect
-import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.theme.FieldLabel
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.NoticeTone
@@ -159,11 +159,10 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
     val currency = data.settings.currency
     val upcoming = MintRules.upcoming(data, today, 45).distinctBy { it.bill.id }
     if (!alone) SectionGroup {
-    if (upcoming.isNotEmpty()) Column {
+    if (upcoming.isNotEmpty()) GroupBox {
             upcoming.forEachIndexed { i, o ->
                 val key = o.bill.id + o.dueDay
-                if (i > 0 && openKey != key && openKey != upcoming[i - 1].let { it.bill.id + it.dueDay }) Rule()
-                BoxedWhen(openKey == key) {
+                if (i > 0) Rule()
                 OccurrenceRow(model, o, openKey == key) { openKey = if (openKey == key) null else key; partial = null; paidOn = null }
                 if (openKey == key) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.padding(bottom = Spacing.S)) {
                     val inc = o.bill.income
@@ -212,19 +211,17 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                         )
                     }
                 }
-                }
             }
     }
     CardStatementsDueBox(model)
     InstallmentsDueBox(model, openInstallments)
     val settled = MintRules.settled(data, today)
-    if (settled.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    if (settled.isNotEmpty()) GroupBox {
             TextLink(if (showSettled) "Hide settled" else "Settled lately (${settled.size})", { showSettled = !showSettled; openKey = null })
             if (showSettled) settled.forEachIndexed { i, o ->
                 val key = "settled" + o.bill.id + o.dueDay
-                if (i > 0 && openKey != key && openKey != settled[i - 1].let { "settled" + it.bill.id + it.dueDay }) Rule()
+                if (i > 0) Rule()
                 val p = o.payment
-                BoxedWhen(openKey == key) {
                 OccurrenceRow(model, o, openKey == key, paid = true) {
                     openKey = if (openKey == key) null else key
                     partial = null
@@ -249,7 +246,6 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                         PixelButton("Undo", { val before = model.mintData; mint.unsettle(o.bill.id, o.dueDay); openKey = null; model.offerUndo("Unsettled: ${o.bill.name}", mint.undoTo(before)) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     }
                 }
-                }
             }
     }
     }
@@ -257,7 +253,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
     if (!adding && page == null) {
         PixelButton("Add bill or income", { adding = true }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent)
     } else if (adding) MintBillForm(model, startIncome, startFrequency) { adding = false }
-    if (data.bills.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    if (data.bills.isNotEmpty()) GroupBox {
             if (!alone) MintLine(onClick = { openAll() }, onClickLabel = if (manage) "Hide bills" else "Open all bills", trail = { app.pokeplan.ui.Glyph("chevron-right", Pixel.InkSoft, size = Spacing.L) }) {
                 Text(if (manage) "Hide bills" else "All bills", style = MaterialTheme.typography.bodyLarge)
             }
@@ -334,11 +330,6 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
 }
 
 private fun defaultReceivedDay(o: Occurrence, today: LocalDate): LocalDate = if (o.bill.income && o.payDay <= today) o.payDay else today
-
-@Composable
-private fun BoxedWhen(boxed: Boolean, content: @Composable () -> Unit) {
-    if (boxed) TextBox { Column { content() } } else content()
-}
 
 @Composable
 private fun OccurrenceRow(model: AppModel, o: Occurrence, open: Boolean, paid: Boolean = false, onClick: () -> Unit) {

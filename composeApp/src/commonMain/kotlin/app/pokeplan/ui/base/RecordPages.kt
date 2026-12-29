@@ -42,12 +42,10 @@ import app.pokeplan.ui.screens.FormDisclosure
 import app.pokeplan.ui.screens.FormHeadline
 import app.pokeplan.ui.screens.RecordRow
 import app.pokeplan.ui.screens.Rule
-import app.pokeplan.ui.screens.SectionGroup
 import app.pokeplan.ui.screens.SettingLine
 import app.pokeplan.ui.screens.short
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
-import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TickButton
 import kotlinx.datetime.DateTimeUnit
@@ -137,8 +135,7 @@ internal fun SupplyPage(model: AppModel, s: Supply, onEdit: () -> Unit, onGone: 
         SettingLine("Unit", s.unit, onEdit, placeholder = "Add")
     }
     val changes = home.recentAdjustments(s.id)
-    if (changes.isNotEmpty()) SectionGroup {
-        SectionLabel("Lately")
+    if (changes.isNotEmpty()) app.pokeplan.ui.theme.GroupBox("Lately") {
         changes.take(10).forEachIndexed { i, a ->
             if (i > 0) Rule()
             RecordRow(
@@ -178,8 +175,7 @@ internal fun ItemPage(model: AppModel, a: Asset, onEdit: () -> Unit, onGone: () 
         }
     }
     val care = BaseRules.schedules(data, today).filter { it.schedule.assetId == a.id && it.schedule.status == RecordStatus.ACTIVE }
-    if (care.isNotEmpty()) SectionGroup {
-        SectionLabel("Next care")
+    if (care.isNotEmpty()) app.pokeplan.ui.theme.GroupBox("Next care") {
         care.forEachIndexed { i, v ->
             if (i > 0) Rule()
             val due = v.schedule.nextDue
@@ -193,8 +189,7 @@ internal fun ItemPage(model: AppModel, a: Asset, onEdit: () -> Unit, onGone: () 
     var openRecord by remember(a.id) { mutableStateOf<String?>(null) }
     var editingRecord by remember(a.id) { mutableStateOf<String?>(null) }
     val history = BaseRules.maintenanceHistory(data, a.id).take(10)
-    if (history.isNotEmpty()) SectionGroup {
-        SectionLabel("Done before")
+    if (history.isNotEmpty()) app.pokeplan.ui.theme.GroupBox("Done before") {
         history.forEachIndexed { i, r ->
             if (i > 0) Rule()
             RecordRow(
@@ -206,8 +201,7 @@ internal fun ItemPage(model: AppModel, a: Asset, onEdit: () -> Unit, onGone: () 
             if (editingRecord == r.id) MaintenanceRecordForm(model, r) { editingRecord = null; openRecord = null }
         }
     }
-    Column {
-        SectionLabel("Details")
+    app.pokeplan.ui.theme.GroupBox("Details") {
         SettingLine("Serial no.", a.serial, onEdit, placeholder = "Add")
         SettingLine("Bought", a.purchaseDay?.short().orEmpty(), onEdit, placeholder = "Add")
         SettingLine("Category", a.category, onEdit, placeholder = "Add")

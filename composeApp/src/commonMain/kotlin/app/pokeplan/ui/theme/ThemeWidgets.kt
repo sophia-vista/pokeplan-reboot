@@ -182,14 +182,7 @@ fun RegionHeader(title: String, subtitle: String?, onBack: () -> Unit, color: Co
         verticalArrangement = Arrangement.spacedBy(Spacing.XS),
     ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier.size(Spacing.Target).semantics { contentDescription = "Back" }.clickable(role = Role.Button, onClick = onBack),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            Box(Modifier.size(Sizes.IconL).background(Pixel.Outline).border(Sizes.Line, Color.White), contentAlignment = Alignment.Center) {
-                app.pokeplan.ui.Glyph("chevron-left", Color.White, size = Sizes.IconS)
-            }
-        }
+        OnBand(color) { BackButton(onBack) }
         val tap = note.onClick
         Column(
             Modifier.weight(1f).let { if (tap == null) it else it.clickable(onClickLabel = note.label, role = Role.Button, onClick = tap) },

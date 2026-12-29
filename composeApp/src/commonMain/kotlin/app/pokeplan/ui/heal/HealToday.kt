@@ -57,9 +57,8 @@ internal fun FootedPage(foot: (@Composable RowScope.() -> Unit)?, content: @Comp
 
 @Composable
 internal fun OpenSection(content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
-        content()
-        Rule()
+    app.pokeplan.ui.theme.GroupBox {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) { content() }
     }
 }
 

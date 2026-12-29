@@ -23,9 +23,8 @@ import app.pokeplan.ui.pokemon.rewardsOn
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelBar
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.app.encounters
 import app.pokeplan.app.meet
 import app.pokeplan.app.methodProgress
@@ -43,9 +42,8 @@ internal fun CareMethodBox(model: AppModel, method: PokemonMethod) {
     val found = careFound(model, method)
     val counting = rewardsOn(model, LifeModule.CARE)
     if (found == null && !counting) return
-    TextBox {
+    GroupBox(method.label) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle(method.label)
             if (found != null) app.pokeplan.ui.pokemon.FoundRow(model, found.id, foundLine(method, Dex.species(found.options.first().speciesId).name))
             if (counting) {
                 val progress = store.methodProgress(method).coerceAtMost(method.needed)

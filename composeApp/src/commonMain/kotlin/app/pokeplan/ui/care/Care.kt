@@ -99,10 +99,9 @@ import app.pokeplan.ui.theme.PixelBar
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.ScreenHeader
-import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.pageFrame
-import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.ui.theme.GroupBox
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -375,18 +374,19 @@ private fun RoutinesView(model: AppModel, openPokemon: (String) -> Unit) {
         if (sorted.isNotEmpty()) Column {
             PageTabs(listOf(false, true), yesterday, { if (it) "Yesterday" else "Today" }) { yesterday = it }
             val (done, planned) = care.routineCount(shownDay)
-            if (planned > 0) SectionLabel(if (yesterday) "$done of $planned yesterday" else "$done of $planned today")
-            if (listed.isEmpty()) Text("Nothing was due yesterday", Modifier.padding(vertical = Spacing.S), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            listed.forEachIndexed { i, r ->
-                if (i > 0) Rule()
-                SwipeRoutine(model, r) { RoutineLine(model, r, shownDay) { open = if (open == r.id) null else r.id } }
-                if (open == r.id) RoutineOptions(model, r) { open = null }
+            val title = if (planned == 0) null else if (yesterday) "$done of $planned yesterday" else "$done of $planned today"
+            GroupBox(title, Modifier.padding(top = Spacing.M)) {
+                if (listed.isEmpty()) Text("Nothing was due yesterday", Modifier.padding(vertical = Spacing.S), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                listed.forEachIndexed { i, r ->
+                    if (i > 0) Rule()
+                    SwipeRoutine(model, r) { RoutineLine(model, r, shownDay) { open = if (open == r.id) null else r.id } }
+                    if (open == r.id) RoutineOptions(model, r) { open = null }
+                }
             }
         }
     }
     if (archived.isNotEmpty()) {
-        SectionLabel("Put away")
-        TextBox {
+        GroupBox("Put away") {
             Column {
                 archived.forEachIndexed { i, r ->
                     if (i > 0) Rule()
@@ -442,8 +442,7 @@ private fun SkillsList(model: AppModel, onOpen: (String) -> Unit) {
     model.careData
     val practised = model.care.practisedToday()
     var openGroup by rememberSaveable { mutableStateOf<String?>(null) }
-    SectionLabel("Skills")
-    TextBox {
+    GroupBox("Skills") {
         Column {
             app.pokeplan.care.SkillGroup.entries.forEachIndexed { g, group ->
                 if (g > 0) Rule()

@@ -99,14 +99,14 @@ internal fun WidgetBody(slot: WidgetSlot, env: WidgetEnv) {
                 androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
                     env.host.HostedWidget(id, slot.size.ordinal, maxWidth.value.toInt(), maxHeight.value.toInt(), Modifier.fillMaxSize())
                 }
-            } else PmdBox(env.pixel, Modifier.fillMaxWidth()) { env.host.HostedWidget(id, slot.size.ordinal, 0, 0, Modifier.fillMaxWidth()) }
+            } else PmdBox(env.pixel, grouped = true, modifier = Modifier.fillMaxWidth()) { env.host.HostedWidget(id, slot.size.ordinal, 0, 0, Modifier.fillMaxWidth()) }
         }
     }
 }
 
 @Composable
 private fun UnavailableWidget(pixel: Int) {
-    PmdBox(pixel, Modifier.fillMaxWidth()) { PmdText("Widget unavailable", pixel, Modifier.padding(horizontal = Spacing.S), alpha = 0.8f) }
+    PmdBox(pixel, grouped = true, modifier = Modifier.fillMaxWidth()) { PmdText("Widget unavailable", pixel, Modifier.padding(horizontal = Spacing.S), alpha = 0.8f) }
 }
 
 @Composable
@@ -114,7 +114,7 @@ private fun ClockWidget(env: WidgetEnv) {
     val density = LocalDensity.current.density
     val gap = Modifier.padding(horizontal = pmdRowPad(env.pixel, density))
     val battery = env.battery
-    PmdBox(env.pixel, Modifier.fillMaxWidth()) {
+    PmdBox(env.pixel, grouped = true, modifier = Modifier.fillMaxWidth()) {
         val seconds = env.prefs.showSeconds && !env.saver
         val stamp by remember(seconds) { androidx.compose.runtime.derivedStateOf { if (seconds) env.model.now else env.model.now / 60_000L } }
         stamp
@@ -151,7 +151,7 @@ private fun StatusWidget(env: WidgetEnv) {
     if (!data.onboarded || buddy == null) return
     val density = LocalDensity.current.density
     val gap = Modifier.padding(horizontal = pmdRowPad(env.pixel, density))
-    PmdBox(env.pixel, Modifier.fillMaxWidth()) {
+    PmdBox(env.pixel, grouped = true, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.height(Spacing.Target).clickable(role = Role.Button, onClickLabel = "Open PokéLife") { env.host.openApp(Place.HOME) }, contentAlignment = Alignment.CenterStart) {
                 PmdText("${buddy.nickname}  Lv. ${buddy.level}", env.pixel, gap)
@@ -173,7 +173,7 @@ private fun NavWidget(env: WidgetEnv) {
     val running = data.focus != null
     val cells = LocalCells.current
     val labels = cells.w >= 4 && cells.h >= 3
-    PmdBox(env.pixel, Modifier.fillMaxWidth()) {
+    PmdBox(env.pixel, grouped = true, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth()) {
             PmdNavItem("PokéLife", Tab.HOME.icon, env.pixel, Modifier.weight(1f), showLabel = labels) { env.host.openApp(if (running) Place.FOCUS else Place.HOME) }
             PmdNavItem("Pokémon", Tab.COLLECTION.icon, env.pixel, Modifier.weight(1f), showLabel = labels) { env.host.openApp(Place.COLLECTION) }
@@ -193,7 +193,7 @@ private fun OftenWidget(env: WidgetEnv, size: WidgetSize) {
 private fun AppsWidget(title: String, apps: List<LauncherApp>, env: WidgetEnv, size: WidgetSize, hint: String, icons: Map<String, String>) {
     val density = LocalDensity.current.density
     val pad = pmdRowPad(env.pixel, density)
-    PmdBox(env.pixel, Modifier.fillMaxWidth()) {
+    PmdBox(env.pixel, grouped = true, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth()) {
             if (title.isNotEmpty()) {
                 Box(Modifier.fillMaxWidth().padding(horizontal = pad, vertical = Spacing.S), contentAlignment = Alignment.CenterStart) { PmdText(title, env.pixel, alpha = 0.7f) }
@@ -225,7 +225,7 @@ private fun AppsWidget(title: String, apps: List<LauncherApp>, env: WidgetEnv, s
 
 @Composable
 private fun ActionsWidget(env: WidgetEnv) {
-    PmdBox(env.pixel, Modifier.fillMaxWidth()) {
+    PmdBox(env.pixel, grouped = true, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth()) {
             if (LocalCells.current.narrow) {
                 PmdMenuLine("All apps", env.pixel, Modifier.fillMaxWidth(), center = true, icon = "pa-layout", onClick = env.onAllApps)
@@ -254,7 +254,7 @@ private fun ForecastWidget(env: WidgetEnv, size: WidgetSize) {
     val density = LocalDensity.current.density
     val pad = pmdRowPad(env.pixel, density)
     val forecast = env.forecast
-    PmdBox(env.pixel, Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Open the forecast") { env.onForecast() }) {
+    PmdBox(env.pixel, grouped = true, modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Open the forecast") { env.onForecast() }) {
         Column(Modifier.fillMaxWidth()) {
             if (forecast == null) PmdText(if (env.prefs.place == null) "Forecast: choose a place in the launcher settings" else "Forecast: no connection yet", env.pixel, Modifier.padding(horizontal = pad, vertical = Spacing.S), alpha = 0.8f)
             else {
@@ -284,7 +284,7 @@ private fun CalendarWidget(env: WidgetEnv, state: TodayState, size: WidgetSize) 
     val density = LocalDensity.current.density
     val open = model.data.tasks.filter { it.state == TaskState.OPEN }
     fun busy(d: LocalDate) = hasDot(d, model.data.events, state.device, open)
-    PmdBox(pixel, Modifier.fillMaxWidth()) {
+    PmdBox(pixel, grouped = true, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 PmdMenuLine("Prev", pixel, Modifier.weight(1f).semantics { contentDescription = "Previous month" }, center = true) { state.month = state.month.plus(DatePeriod(months = -1)) }
@@ -388,7 +388,7 @@ private fun AgendaWidget(env: WidgetEnv, state: TodayState, size: WidgetSize) {
         }
     }
 
-    PmdBox(pixel, Modifier.fillMaxWidth(), alignTop = true) {
+    PmdBox(pixel, grouped = true, modifier = Modifier.fillMaxWidth(), alignTop = true) {
         Column(Modifier.fillMaxWidth()) {
             PmdText(label(day), pixel, Modifier.padding(horizontal = pad, vertical = Spacing.M))
             PmdRule(pixel)

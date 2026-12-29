@@ -124,7 +124,7 @@ import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelShape
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.theme.ToggleRow
 import app.pokeplan.ui.theme.focusRing
 import kotlin.io.encoding.Base64
@@ -637,7 +637,7 @@ internal fun MemoriesScreen(model: AppModel, openPokemon: (String) -> Unit = {})
                         onColumns = { save(c = it) }, onTitles = { save(titles = it) }, onSort = { save(s = it) }, onDescending = { save(desc = it) },
                     )
                 }
-                TextBox {
+                GroupBox {
                     GalleryGrid(
                         photos, columns, gs.galleryTitles, onColumns = { save(c = it) },
                         title = { p -> data.memories.firstOrNull { it.id == p.memoryId }?.let { link.memoryLabel(it) } ?: "Photo" },

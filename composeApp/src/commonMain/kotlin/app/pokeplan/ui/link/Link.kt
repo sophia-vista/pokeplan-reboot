@@ -434,7 +434,7 @@ private fun PeopleScreen(model: AppModel, openPokemon: (String) -> Unit) {
                 if (data.people.isNotEmpty()) {
                     if (people.isEmpty()) Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     val upTo = shown
-                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    if (people.isNotEmpty()) LinkColumn {
                         val firstMovable = people.indexOfFirst { !it.isMe }
                         val ids = people.map { it.id }
                         var lastHeading: String? = null

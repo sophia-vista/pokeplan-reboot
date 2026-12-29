@@ -133,7 +133,7 @@ internal fun ChoresPage(model: AppModel, focus: String?, onOpen: (String) -> Uni
     @Composable
     fun areas(keep: (BaseRules.PageRow) -> Boolean) = groups.forEach { (area, all) ->
         val rows = all.filter(keep)
-        if (rows.isNotEmpty()) SectionGroup {
+        if (rows.isNotEmpty()) app.pokeplan.ui.theme.GroupBox {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                 SectionLabel(area, Modifier.weight(1f))
                 val areaId = data.areas.firstOrNull { it.name == area }?.id
@@ -225,8 +225,7 @@ internal fun StockPage(model: AppModel, onOpen: (String) -> Unit) {
     val grouped = active.groupBy { names[it.areaId] ?: BaseRules.EVERYWHERE }
     (data.areas.map { it.name } + BaseRules.EVERYWHERE).distinct().forEach { area ->
         val supplies = grouped[area] ?: return@forEach
-        SectionGroup {
-            SectionLabel(area)
+        app.pokeplan.ui.theme.GroupBox(area) {
             supplies.forEachIndexed { i, s ->
                 if (i > 0) Rule()
                 androidx.compose.runtime.key(s.id) {
@@ -334,8 +333,7 @@ internal fun ShoppingPage(model: AppModel, state: ShoppingState) {
     if (groups.isEmpty()) PixelTitle("Nothing to buy")
     groups.forEach { group ->
         val lines = group.lines.filter { BaseRules.basketKey(it) !in data.basket }
-        if (lines.isNotEmpty()) SectionGroup {
-            SectionLabel(group.title)
+        if (lines.isNotEmpty()) app.pokeplan.ui.theme.GroupBox(group.title) {
             lines.forEachIndexed { i, line ->
                 if (i > 0) Rule()
                 androidx.compose.runtime.key(BaseRules.basketKey(line)) { ShoppingLine(model, line, ticked = false) }
@@ -343,8 +341,7 @@ internal fun ShoppingPage(model: AppModel, state: ShoppingState) {
         }
     }
     val basket = groups.flatMap { it.lines }.filter { BaseRules.basketKey(it) in data.basket }
-    if (basket.isNotEmpty()) SectionGroup {
-        SectionLabel("In the basket, ${basket.size}")
+    if (basket.isNotEmpty()) app.pokeplan.ui.theme.GroupBox("In the basket, ${basket.size}") {
         basket.forEachIndexed { i, line ->
             if (i > 0) Rule()
             androidx.compose.runtime.key(BaseRules.basketKey(line)) { ShoppingLine(model, line, ticked = true) }
@@ -392,8 +389,7 @@ private fun ShoppingLine(model: AppModel, line: RestockLine, ticked: Boolean) {
 /** Behind "Done before": what is paused, what was done, and what is archived. Nothing here is due. */
 @Composable
 private fun DoneByWeek(weeks: List<Pair<kotlinx.datetime.LocalDate, Int>>) {
-    SectionGroup {
-        SectionLabel("Done each week")
+    app.pokeplan.ui.theme.GroupBox("Done each week") {
         val max = (weeks.maxOfOrNull { it.second } ?: 0).coerceAtLeast(1)
         Row(Modifier.fillMaxWidth().height(150.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
             weeks.forEachIndexed { i, (start, count) ->
@@ -420,8 +416,7 @@ internal fun DoneBeforePage(model: AppModel) {
     val pausedChores = BaseRules.views(data, today, app.pokeplan.ui.AppFormats.weekStart).filter { it.state == ChoreState.PAUSED }
     val pausedUpkeep = BaseRules.schedules(data, today).filter { it.schedule.status == RecordStatus.PAUSED }
     var openId by remember { mutableStateOf<String?>(null) }
-    if (pausedChores.isNotEmpty() || pausedUpkeep.isNotEmpty()) SectionGroup {
-        SectionLabel("Paused")
+    if (pausedChores.isNotEmpty() || pausedUpkeep.isNotEmpty()) app.pokeplan.ui.theme.GroupBox("Paused") {
         pausedChores.forEach { v ->
             androidx.compose.runtime.key(v.chore.id) {
                 app.pokeplan.ui.screens.SwipeRow({ deleteWithUndo(model, v.chore) }, "Delete chore", model.stillMotion()) {
@@ -441,8 +436,7 @@ internal fun DoneBeforePage(model: AppModel) {
     }
     DoneByWeek(BaseRules.doneByWeek(data, today, app.pokeplan.ui.AppFormats.weekStart))
     val history = BaseRules.history(data).take(60)
-    SectionGroup {
-        SectionLabel("Chores")
+    app.pokeplan.ui.theme.GroupBox("Chores") {
         if (history.isEmpty()) Text("Nothing here yet", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         history.forEachIndexed { i, e ->
             if (i > 0) Rule()

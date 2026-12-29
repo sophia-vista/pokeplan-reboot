@@ -33,7 +33,7 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.ui.theme.GroupBox
 
 private val accent get() = ModuleAccent.LINK.accent
 
@@ -51,7 +51,7 @@ internal fun QuestionSetsBox(model: AppModel) {
     val questions = ProfileKit.questionsOfSet(settings, shown)
     val customised = ProfileKit.isCustomised(settings, shown)
     val hidden = ProfileKit.defaultQuestions(shown).plus(ProfileKit.questions).distinct().filter { q -> questions.none { it.equals(q, ignoreCase = true) } }
-    TextBox {
+    GroupBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (making) {
                 NewSet(model, sets) { made -> making = false; if (made != null) chosen = made }

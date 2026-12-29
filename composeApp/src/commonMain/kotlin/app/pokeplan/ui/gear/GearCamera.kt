@@ -5,7 +5,9 @@ import app.pokeplan.ui.screens.stillMotion
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.foundation.shape.CircleShape
+import app.pokeplan.ui.theme.GroupShape
+import app.pokeplan.ui.theme.drawPixelDisc
+import app.pokeplan.ui.theme.drawPixelRing
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.Canvas
@@ -96,7 +98,7 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.ui.theme.GroupBox
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -135,7 +137,7 @@ fun CameraPermission(host: CameraHost, content: @Composable () -> Unit) {
     LaunchedEffect(foreground) { if (foreground) granted = host.granted() }
     if (granted) { content(); return }
     if (!asked) return Missing("Asking for the camera")
-    TextBox {
+    GroupBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             Text("The camera is off", style = MaterialTheme.typography.titleSmall)
             Text("This tool needs the camera to show the guide over the view. Nothing is uploaded.", style = MaterialTheme.typography.bodyMedium)
@@ -356,7 +358,7 @@ fun CompositionCamera(
                                 .semantics { selected = chip.selected; contentDescription = "Zoom ${chip.label}" },
                             contentAlignment = Alignment.Center,
                         ) {
-                            Box(Modifier.size(ZOOM_DOT).background(Color.Black.copy(alpha = 0.55f), CircleShape), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(ZOOM_DOT).background(Color.Black.copy(alpha = 0.55f), GroupShape), contentAlignment = Alignment.Center) {
                                 Text(chip.label, upright, color = if (chip.selected) Pixel.Yellow else Color.White, style = MaterialTheme.typography.bodyMedium)
                             }
                         }
@@ -570,8 +572,8 @@ internal fun DrawScope.drawGuides(guides: List<Guide>, color: Color, stroke: Flo
             }
             is Guide.Ring -> {
                 val c = Offset(g.cx * w, g.cy * h); val r = g.r * m
-                drawCircle(shadow, r, c, style = Stroke(stroke * 2.2f, pathEffect = dash))
-                drawCircle(color, r, c, style = Stroke(stroke, pathEffect = dash))
+                drawPixelRing(shadow, c, r, stroke * 2.2f, stroke)
+                drawPixelRing(color, c, r, stroke, stroke)
             }
             is Guide.Box -> {
                 val tl = Offset(g.left * w, g.top * h); val sz = Size((g.right - g.left) * w, (g.bottom - g.top) * h)
@@ -590,8 +592,8 @@ internal fun DrawScope.drawGuides(guides: List<Guide>, color: Color, stroke: Flo
             }
             is Guide.Mark -> {
                 val c = Offset(g.cx * w, g.cy * h)
-                drawCircle(shadow, stroke * 3.2f, c)
-                drawCircle(color, stroke * 2.2f, c)
+                drawPixelDisc(shadow, c, stroke * 3.2f)
+                drawPixelDisc(color, c, stroke * 2.2f)
             }
             is Guide.Label -> if (measurer != null && labelSize != TextUnit.Unspecified) {
                 val at = Offset(g.x * w, g.y * h)
@@ -634,7 +636,7 @@ private fun DrawScope.drawFocus(at: Offset, exposure: Float) {
     val span = 52.dp.toPx()
     drawLine(Pixel.Yellow.copy(alpha = 0.7f), Offset(sx, c.y - span), Offset(sx, c.y + span), 1.dp.toPx())
     val sy = c.y - exposure * span
-    drawCircle(Pixel.Yellow, 5.dp.toPx(), Offset(sx, sy))
+    drawPixelDisc(Pixel.Yellow, Offset(sx, sy), 5.dp.toPx())
     for (i in 0 until 8) {
         val a = i * (kotlin.math.PI / 4).toFloat()
         val dx = kotlin.math.cos(a); val dy = kotlin.math.sin(a)

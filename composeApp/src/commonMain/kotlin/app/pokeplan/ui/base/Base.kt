@@ -94,7 +94,7 @@ import app.pokeplan.ui.theme.ScreenHeader
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.pageFrame
-import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.theme.ToggleRow
 import app.pokeplan.ui.theme.focusRing
 import kotlinx.datetime.DateTimeUnit
@@ -824,8 +824,7 @@ internal fun UpkeepHistory(model: AppModel) {
     val data = model.baseData
     var logging by rememberSaveable { mutableStateOf(false) }
     val history = BaseRules.maintenanceHistory(data).take(60)
-    SectionGroup {
-        SectionLabel("Upkeep")
+    app.pokeplan.ui.theme.GroupBox("Upkeep") {
         if (logging) LogWorkForm(model) { logging = false }
         else PixelButton("Add work done", { logging = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         if (history.isEmpty()) Text("Nothing here yet", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -1281,9 +1280,8 @@ internal fun AreasBox(model: AppModel, startOpen: String? = null) {
     var openId by remember { mutableStateOf(startOpen) }
     var renaming by remember { mutableStateOf(data.areas.firstOrNull { it.id == startOpen }?.name.orEmpty()) }
     var renameOpen by remember { mutableStateOf(false) }
-    TextBox {
+    GroupBox("Areas") {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Areas")
             data.areas.forEachIndexed { i, a ->
                 if (i > 0) Rule()
                 androidx.compose.runtime.key(a.id) {
@@ -1309,7 +1307,7 @@ internal fun AreasBox(model: AppModel, startOpen: String? = null) {
                 }
             }
             if (adding && data.areas.isNotEmpty()) app.pokeplan.ui.screens.UpTo { adding = false; name = "" }
-            if (adding || data.areas.isEmpty()) FormGroup {
+            if (adding || data.areas.isEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
                 PixelField(name, { name = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Area", placeholder = "Add an area", singleLine = true, keyboardOptions = wordKeys)
                 FormSave("Add area", { if (home.addArea(name) != null) { name = ""; adding = false; model.saved() } else model.refused("Could not save. Try again.") }, accent, enabled = name.isNotBlank())
             } else PixelButton("Add area", { adding = true }, Modifier.fillMaxWidth(), accent, main = true)
@@ -1323,9 +1321,8 @@ private fun RockFind(model: AppModel) {
     if (!model.baseData.settings.progression) return
     val store = model.store
     store.data.rockFind?.takeIf { it.day == store.streakDay }?.let { find ->
-        TextBox {
+        GroupBox("Rock digging") {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelTitle("Rock digging")
                 Text("You dug up: ${Items.name(find.itemId)}. Revive it in World.", style = MaterialTheme.typography.bodyMedium)
             }
         }

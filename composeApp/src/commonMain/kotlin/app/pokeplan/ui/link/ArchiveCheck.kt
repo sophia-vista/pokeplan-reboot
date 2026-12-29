@@ -16,9 +16,8 @@ import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.ui.theme.GroupBox
 
 internal fun integrityLines(r: IntegrityReport): List<String> = listOfNotNull(
     r.missingPeople.takeIf { it > 0 }?.let { "$it ${if (it == 1) "link points" else "links point"} at a person who is gone." },
@@ -31,9 +30,8 @@ internal fun integrityLines(r: IntegrityReport): List<String> = listOfNotNull(
 @Composable
 internal fun ArchiveCheckBox(model: AppModel) {
     var report by remember { mutableStateOf<IntegrityReport?>(null) }
-    TextBox {
+    GroupBox("Archive check") {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Archive check")
             PixelButton("Check my archive", { report = model.link.checkIntegrity() }, Modifier.fillMaxWidth(), ModuleAccent.LINK.accent, compact = true)
             report?.let { r ->
                 if (r.isClean) Text("Everything is in order.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

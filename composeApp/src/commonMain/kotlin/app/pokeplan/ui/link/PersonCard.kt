@@ -36,9 +36,8 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelShape
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.ui.theme.GroupBox
 import kotlin.random.Random
 
 private val tint: Color @Composable get() = ModuleAccent.LINK.accent
@@ -77,9 +76,8 @@ internal fun PersonPicture(model: AppModel, p: Person, onDone: () -> Unit) {
     val random = remember(seed) { Dex.species.map { it.id }.shuffled(Random(seed)) }
     val shown = if (query.isNotBlank()) Dex.species.filter { it.name.contains(query.trim(), ignoreCase = true) }.map { it.id }
         else if (mine && owned.isNotEmpty()) owned else random
-    TextBox {
+    GroupBox("Choose a picture") {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Choose a picture")
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 if (p.avatar != 0) PixelButton("No picture", { model.link.setAvatar(p.id, 0); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 PixelButton("Back", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
@@ -115,9 +113,8 @@ internal fun SafariPanel(model: AppModel, p: Person) {
     val day = link.safariToday(p.id)
     val caught = model.data.player.caught
     var asking by remember(p.id) { mutableStateOf(false) }
-    TextBox {
+    GroupBox("Friend Safari") {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Friend Safari")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 pool.forEach { o ->
                     val name = Dex.species(o.speciesId).name

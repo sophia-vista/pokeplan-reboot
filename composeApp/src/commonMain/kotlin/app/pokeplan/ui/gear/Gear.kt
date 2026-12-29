@@ -162,9 +162,9 @@ private fun GearBody(model: AppModel, start: GearTool?, standalone: Boolean, onC
 @Composable
 private fun ToolGrid(title: String, tools: List<ToolInfo>, onOpen: (GearTool) -> Unit) {
     if (tools.isEmpty()) return
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        PixelTitle(title, Modifier.semantics { heading() })
-        tools.chunked(TOOLS_PER_ROW).forEach { row ->
+    app.pokeplan.ui.theme.GroupBox(title) {
+        tools.chunked(TOOLS_PER_ROW).forEachIndexed { index, row ->
+            if (index > 0) app.pokeplan.ui.theme.GroupLine()
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 row.forEach { t ->
                     Column(

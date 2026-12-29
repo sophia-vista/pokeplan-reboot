@@ -300,8 +300,7 @@ private fun Legend(label: String, look: BarLook) {
 @Composable
 private fun CategoryRows(model: AppModel, categories: List<CategoryTrend>, text: ReportText, onOpen: (String?) -> Unit) {
     var all by remember { mutableStateOf(false) }
-    Column {
-        SectionLabel("Spending by category")
+    app.pokeplan.ui.theme.GroupBox("Spending by category") {
         if (categories.isEmpty()) Text("Nothing spent here yet.", style = MaterialTheme.typography.bodyLarge)
         val shown = if (all) categories else categories.take(FIRST_CATEGORIES)
         shown.forEachIndexed { i, trend ->

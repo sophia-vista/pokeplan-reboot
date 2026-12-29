@@ -56,7 +56,6 @@ import app.pokeplan.ui.Sfx
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.semantics
@@ -70,7 +69,7 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.DecimalField
 import app.pokeplan.ui.theme.PixelField
-import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.ToggleRow
 import kotlinx.datetime.DatePeriod
@@ -547,27 +546,26 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
             if (shown.isEmpty()) Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             if (find.active && shown.isNotEmpty()) Text(if (shown.size == 1) "1 record" else "${shown.size} records", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             PageBar(current, pages, goTo)
-            Column {
-                val onPage = shown.drop(current * PAGE).take(PAGE)
-                onPage.forEachIndexed { i, t ->
-                    if (i == 0 || onPage[i - 1].day != t.day) Text(
-                        if (t.day == model.store.today) "Today" else t.day.short(),
-                        Modifier.fillMaxWidth().padding(top = if (i == 0) 0.dp else Spacing.M).semantics { heading() }, style = MaterialTheme.typography.titleSmall,
-                    ) else Rule()
-                    if (selecting) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                        PixelButton(if (t.id in selected) "Selected" else "Select", {
-                            selected = if (t.id in selected) selected - t.id else selected + t.id
-                        }, color = if (t.id in selected) ModuleAccent.MINT.accent else Pixel.InkSoft, compact = true)
-                        Box(Modifier.weight(1f)) { TransactionRow(model, t, false) {} }
-                    } else {
-                        val row: @Composable () -> Unit = { TransactionRow(model, t, openId == t.id) { openId = if (openId == t.id) null else t.id } }
-                        if (mint.planOfPurchase(t.id) != null) row() else androidx.compose.runtime.key(t.id) {
-                            app.pokeplan.ui.screens.SwipeRow(
-                                { deleteRecord(model, t.id) { if (openId == t.id) openId = null }?.let { model.refused(it) } },
-                                "Delete record", model.stillMotion(),
-                            ) { row() }
+            val onPage = shown.drop(current * PAGE).take(PAGE)
+            onPage.groupBy { it.day }.forEach { (day, transactions) ->
+                GroupBox(if (day == model.store.today) "Today" else day.short()) {
+                    transactions.forEachIndexed { i, t ->
+                        if (i > 0) Rule()
+                        if (selecting) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                            PixelButton(if (t.id in selected) "Selected" else "Select", {
+                                selected = if (t.id in selected) selected - t.id else selected + t.id
+                            }, color = if (t.id in selected) ModuleAccent.MINT.accent else Pixel.InkSoft, compact = true)
+                            Box(Modifier.weight(1f)) { TransactionRow(model, t, false) {} }
+                        } else {
+                            val row: @Composable () -> Unit = { TransactionRow(model, t, openId == t.id) { openId = if (openId == t.id) null else t.id } }
+                            if (mint.planOfPurchase(t.id) != null) row() else androidx.compose.runtime.key(t.id) {
+                                app.pokeplan.ui.screens.SwipeRow(
+                                    { deleteRecord(model, t.id) { if (openId == t.id) openId = null }?.let { model.refused(it) } },
+                                    "Delete record", model.stillMotion(),
+                                ) { row() }
+                            }
+                            if (openId == t.id) TransactionOptions(model, t) { openId = null }
                         }
-                        if (openId == t.id) TransactionOptions(model, t) { openId = null }
                     }
                 }
             }
@@ -807,7 +805,7 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                     }
                 }, ModuleAccent.MINT.accent, enabled = planPurchase || hide || amount?.isNotBlank() != false)
             }
-        } else TextBox {
+        } else {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 ReceiptAttachment(model, t) { image ->
                     val before = model.mintData
