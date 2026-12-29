@@ -124,39 +124,56 @@ import app.pokeplan.app.transferMany
 import app.pokeplan.app.slotGuardian
 import org.junit.Rule
 
-@OptIn(ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class ScreenshotTest {
     @get:Rule val uiThread = UiThread()
     /** The scene's clock as an `interact` block may advance it: it renders its own frames from here and leaves the new time behind. */
     private var frameNanos = 0L
+    private val originalZone = java.util.TimeZone.getDefault()
 
-    private fun render(name: String, frames: Int = 60, fontScale: Float = 1f, height: Int = 1080, width: Int = 540, density: Float = 1.5f, minBytes: Int = 5_000, interact: (ImageComposeScene) -> Unit = {}, content: @Composable () -> Unit) {
+    @org.junit.After
+    fun restoreZone() = java.util.TimeZone.setDefault(originalZone)
+
+    private fun render(name: String, frames: Int = 60, fontScale: Float = 1f, height: Int = 1080, width: Int = 540, density: Float = 1.5f, minBytes: Int = 5_000, timer: kotlinx.coroutines.test.TestDispatcher? = null, interact: (ImageComposeScene) -> Unit = {}, content: @Composable () -> Unit) {
         if (name in ScreenshotCompare.GOLDEN) warmImages(width, height, Density(density, fontScale), frames, content)
-        val scene = ImageComposeScene(width = width, height = height, density = Density(density, fontScale)) { content() }
-        var nanos = 0L
-        repeat(frames) {
-            scene.render(nanos).close()
-            nanos += 50_000_000
-            Thread.sleep(20)
+        val scene = ImageComposeScene(width = width, height = height, density = Density(density, fontScale), coroutineContext = timer ?: kotlin.coroutines.EmptyCoroutineContext) { content() }
+        try {
+            var nanos = 0L
+            repeat(frames) {
+                timer?.scheduler?.runCurrent()
+                scene.render(nanos).close()
+                nanos += 50_000_000
+                Thread.sleep(20)
+            }
+            frameNanos = nanos
+            interact(scene)
+            nanos = maxOf(nanos, frameNanos)
+            repeat(10) {
+                timer?.scheduler?.runCurrent()
+                scene.render(nanos).close()
+                nanos += 50_000_000
+                if (timer != null) timer.scheduler.advanceTimeBy(50L) else Thread.sleep(20)
+            }
+            timer?.scheduler?.runCurrent()
+            val bytes = scene.render(nanos).encodeToData(EncodedImageFormat.PNG)!!.bytes
+            File("build/screenshots/$name.png").apply { parentFile.mkdirs() }.writeBytes(bytes)
+            // Golden gate: compare with the committed baseline (or write it under UPDATE_SCREENSHOTS=1). See
+            // ScreenshotCompare and section 12 of docs/pokelife/ARCHITECTURE/TEST_STRATEGY.md.
+            File("build/layout-problems.txt").appendText(crowdedKeys(scene, density).joinToString("") { "$name\t$it\n" })
+            ScreenshotCompare.compare(name, bytes)
+            assertTrue(bytes.size > minBytes, "$name drew almost nothing")
+        } finally {
+            scene.close()
         }
-        frameNanos = nanos
-        interact(scene)
-        nanos = maxOf(nanos, frameNanos)
-        repeat(10) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(20) }
-        val bytes = scene.render(nanos).encodeToData(EncodedImageFormat.PNG)!!.bytes
-        File("build/screenshots/$name.png").apply { parentFile.mkdirs() }.writeBytes(bytes)
-        // Golden gate: compare with the committed baseline (or write it under UPDATE_SCREENSHOTS=1). See
-        // ScreenshotCompare and section 12 of docs/pokelife/ARCHITECTURE/TEST_STRATEGY.md.
-        File("build/layout-problems.txt").appendText(crowdedKeys(scene, density).joinToString("") { "$name\t$it\n" })
-        ScreenshotCompare.compare(name, bytes)
-        assertTrue(bytes.size > minBytes, "$name drew almost nothing")
-        scene.close()
     }
 
     private fun warmImages(width: Int, height: Int, density: Density, frames: Int, content: @Composable () -> Unit) {
         val scene = ImageComposeScene(width = width, height = height, density = density) { content() }
-        repeat(frames) { scene.render(it * 50_000_000L).close(); Thread.sleep(20) }
-        scene.close()
+        try {
+            repeat(frames) { scene.render(it * 50_000_000L).close(); Thread.sleep(20) }
+        } finally {
+            scene.close()
+        }
     }
 
     private fun env(model: AppModel, prefs: app.pokeplan.ui.launcher.LauncherPrefs = app.pokeplan.ui.launcher.LauncherPrefs(), editing: Boolean = false) = app.pokeplan.ui.launcher.WidgetEnv(
@@ -632,8 +649,7 @@ class ScreenshotTest {
         render("world-map-kanto-list", height = 9000, frames = 40) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
     }
 
-    @Test
-    fun world() {
+    private fun worldMenuModel(): AppModel {
         pinDay()
         val store = started()
         val team = listOf(store.data.player.pokemon.first().id, store.grantPokemon(25, "test").id, store.grantPokemon(74, "test").id)
@@ -642,8 +658,18 @@ class ScreenshotTest {
         clock.millis += 9L * 60 * 60 * 1000
         store.worldSettle()
         store.worldRecruit(0)
-        val model = AppModel(store)
-        render("world-menu") { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
+        return AppModel(store)
+    }
+
+    @Test
+    fun worldMenu() {
+        val model = worldMenuModel()
+        render("world-menu", timer = kotlinx.coroutines.test.StandardTestDispatcher()) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
+    }
+
+    @Test
+    fun world() {
+        val model = worldMenuModel()
         app.pokeplan.ui.world.WorldSection.entries.forEach { section ->
             model.worldSection = section
             render("world-${section.name.lowercase()}") { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
@@ -1027,7 +1053,7 @@ class ScreenshotTest {
         fun saved(state: app.pokeplan.world.MaisonState) = GameStore(MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), base.data.copy(world = base.data.world.copy(maison = state)))), clock)
         val away = mature.copy(at = now - 9 * 3_600_000L, next = now - 9 * 3_600_000L + 600_000L)
         val opened = mature.copy(best = mature.best + (app.pokeplan.world.MaisonLine.SINGLES to 22), superBest = mapOf(app.pokeplan.world.MaisonLine.SINGLES to 16))
-        fun press(vararg labels: String): (ImageComposeScene) -> Unit = { scene ->
+        fun press(name: String, timer: kotlinx.coroutines.test.TestDispatcher, vararg labels: String): (ImageComposeScene) -> Unit = { scene ->
             fun tree(n: androidx.compose.ui.semantics.SemanticsNode): List<androidx.compose.ui.semantics.SemanticsNode> = listOf(n) + n.children.flatMap { tree(it) }
             var nanos = frameNanos
             labels.forEach { label ->
@@ -1038,16 +1064,22 @@ class ScreenshotTest {
                             c.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().any { it.text == label } ||
                                 c.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty().any { it == label }
                         }
-                }.minBy { tree(it).size }
-                node.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
-                repeat(20) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(15) }
+                }.minByOrNull { tree(it).size } ?: error("Maison $name has no control for $label")
+                assertTrue(node.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke(), "Maison $name did not accept $label")
+                repeat(20) {
+                    timer.scheduler.advanceTimeBy(50L)
+                    timer.scheduler.runCurrent()
+                    scene.render(nanos).close()
+                    nanos += 50_000_000
+                }
             }
             frameNanos = nanos
         }
         fun shot(name: String, state: app.pokeplan.world.MaisonState, dark: Boolean = true, scale: Float = 1f, height: Int = 2280, vararg taps: String) {
             val store = saved(state)
             val model = AppModel(store)
-            render("maison-$name", width = 1080, height = height, density = 3f, fontScale = scale, frames = 50, interact = press(*taps)) {
+            val timer = kotlinx.coroutines.test.StandardTestDispatcher()
+            render("maison-$name", width = 1080, height = height, density = 3f, fontScale = scale, frames = 50, timer = timer, interact = press(name, timer, *taps)) {
                 PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.MaisonView(model, {}) } }
             }
         }

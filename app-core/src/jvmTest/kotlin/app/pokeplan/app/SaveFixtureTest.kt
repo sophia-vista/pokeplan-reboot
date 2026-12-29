@@ -74,7 +74,7 @@ class SaveFixtureTest {
 
     @Test
     fun writeTheBaselineWhenAskedTo() {
-        if (System.getenv("POKEPLAN_WRITE_FIXTURES") != "1") return
+        org.junit.Assume.assumeTrue("fixture generation is opt-in", System.getenv("POKEPLAN_WRITE_FIXTURES") == "1")
         folder.mkdirs()
         scenarios().forEach { (name, text) -> File(folder, "$name.json").writeText(text) }
     }
@@ -90,8 +90,8 @@ class SaveFixtureTest {
             assertNull(storage.keptAside, "${file.name} was set aside as damaged")
             val written = GameStore.json.decodeFromString(AppData.serializer(), text)
             assertEquals(written.tasks, store.data.tasks, "${file.name}: tasks changed on load")
-            assertEquals(written.player.pokemon.size, store.data.player.pokemon.size, "${file.name}: Pokémon changed on load")
-            assertEquals(written.rewardLog.size, store.data.rewardLog.size, "${file.name}: reward log changed on load")
+            assertEquals(written.player.pokemon, store.data.player.pokemon, "${file.name}: Pokémon changed on load")
+            assertEquals(written.rewardLog, store.data.rewardLog, "${file.name}: reward log changed on load")
             assertEquals(AppData.SCHEMA, store.data.schema)
         }
     }
@@ -101,10 +101,13 @@ class SaveFixtureTest {
         val files = folder.listFiles { f -> f.name.startsWith("care-") && f.extension == "json" }.orEmpty()
         assertTrue(files.isNotEmpty(), "the Care fixtures are missing")
         for (file in files) {
-            val storage = MemoryStorage(file.readText())
+            val text = file.readText()
+            val storage = MemoryStorage(text)
             val care = CareStore(storage, Clock(start), newStore(Clock(start)), TimeZone.UTC)
             assertNull(storage.keptAside, "${file.name} was set aside as damaged")
-            assertTrue(care.data.routines.isNotEmpty(), "${file.name} lost its routines")
+            val expected = GameStore.json.decodeFromString(app.pokeplan.care.CareData.serializer(), text)
+            assertTrue(expected.routines.isNotEmpty())
+            assertEquals(expected.routines, care.data.routines, "${file.name} changed its routines")
         }
     }
 }

@@ -28,13 +28,20 @@ class MintBatchPayTest {
         assertEquals(5, g.encounters(app.pokeplan.core.life.LifeModule.MINT).size)
         assertTrue(g.data.player.coins >= before + 9 * 10, "10 Poké a row")
         assertTrue(rewards.isNotEmpty())
+        val settled = g.data
         assertNull(g.mintAll(logged(9)), "the same ids pay nothing a second time")
         assertEquals(9, g.data.mintPaid.size)
+        assertEquals(settled, g.data, "no coins, eggs, encounters or other progress on replay")
     }
 
     @Test fun aBatchWithRepeatedIdsPaysThatIdOnce() {
         val g = game()
-        assertNotNull(g.mintAll(logged(2) + logged(2)))
+        val once = game()
+        val expected = assertNotNull(once.mintAll(logged(2)))
+        assertEquals(expected, g.mintAll(logged(2) + logged(2)))
+        assertEquals(once.data.player.coins, g.data.player.coins)
+        assertEquals(once.data.player.trainerPoints, g.data.player.trainerPoints)
+        assertEquals(logged(2).map { it.id }.toSet(), g.data.mintPaid.toSet())
         assertEquals(2, g.data.mintPaid.size)
     }
 
