@@ -28,15 +28,21 @@ import app.pokeplan.app.grantPokemon
 import app.pokeplan.app.markRewardsSeen
 import org.junit.Rule
 
-@OptIn(ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class WorldPagesTest {
     @get:Rule val uiThread = UiThread()
     private val clock = object : Clock { override fun nowMillis() = 1_760_000_000_000L }
     private fun model() = AppModel(GameStore(MemoryStorage(), clock).also { it.start("Sophia", 25); it.markRewardsSeen() })
 
-    private class Page(val scene: ImageComposeScene, private val queue: TestThreadQueue? = null) {
+    private class Page(val scene: ImageComposeScene, private val queue: kotlinx.coroutines.test.TestDispatcher) {
         private var nanos = 0L
-        fun settle(frames: Int = 30) = repeat(frames) { queue?.drain(); scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(4) }
+        fun settle(frames: Int = 30) = repeat(frames) {
+            queue.scheduler.runCurrent()
+            androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+            scene.render(nanos).close()
+            nanos += 50_000_000
+            queue.scheduler.advanceTimeBy(50L)
+        }
         private fun nodes(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap { nodes(it) }
         private fun words(n: SemanticsNode): String =
             (n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }).joinToString(" ") +
@@ -68,7 +74,7 @@ class WorldPagesTest {
 
     private fun page(model: AppModel, backupQueue: TestThreadQueue = TestThreadQueue(), block: Page.() -> Unit) {
         model.module = Module.WORLD
-        val queue = TestThreadQueue()
+        val queue = kotlinx.coroutines.test.StandardTestDispatcher()
         val scene = ImageComposeScene(width = 540, height = 3000, density = Density(1.5f, 1f), coroutineContext = queue) {
             androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.screens.LocalRestartDispatcher provides backupQueue) {
                 PixelTheme { Box(Modifier.fillMaxSize()) { app.pokeplan.ui.world.WorldScreen(model) } }
@@ -92,11 +98,15 @@ class WorldPagesTest {
 
     @Test
     fun kecleonsOneShopSellsWhatIsTapped() {
-        val model = model()
+        val model = withWorld(coins = 2_500) { world, _ -> world }
+        val stone = app.pokeplan.core.pokemon.Items.megaStone("lucario-mega")
         model.worldSection = WorldSection.SHOP
         page(model) {
             press("Mega Stones")
-            press("Buy for")
+            press(app.pokeplan.core.pokemon.Items.name(stone))
+            press("Buy for 2000")
+            assertEquals(1, model.data.player.inventory[stone])
+            assertEquals(500, model.data.player.coins)
             assertEquals(WorldSection.SHOP, model.worldSection)
         }
     }
@@ -275,7 +285,7 @@ class WorldPagesTest {
         val first = app.pokeplan.world.story.SceneEvent.Say(null, "First line.")
         val scene = app.pokeplan.world.story.StoryScene("t", "Test", app.pokeplan.world.story.SceneType.STAGE, "meadow", emptyList(), listOf(first, app.pokeplan.world.story.SceneEvent.Say(null, "Second line."), app.pokeplan.world.story.SceneEvent.End))
         val episode = app.pokeplan.world.story.StoryEpisode(null, 99, "Test", listOf(scene))
-        val queue = TestThreadQueue()
+        val queue = kotlinx.coroutines.test.StandardTestDispatcher()
         val screen = ImageComposeScene(width = 540, height = 1200, density = Density(1.5f, 1f), coroutineContext = queue) {
             PixelTheme { app.pokeplan.ui.world.StoryPlayer(model, episode, {}) }
         }
@@ -288,7 +298,7 @@ class WorldPagesTest {
         val opening = app.pokeplan.ui.screens.Cutscene.World(app.pokeplan.world.WorldMoment.Welcome)
         model.currentTab = Tab.MODULES
         model.module = Module.WORLD
-        val queue = TestThreadQueue()
+        val queue = kotlinx.coroutines.test.StandardTestDispatcher()
         val screen = ImageComposeScene(width = 540, height = 1200, density = Density(1.5f, 1f), coroutineContext = queue) {
             PixelTheme { app.pokeplan.ui.screens.CutsceneHost(model) }
         }
@@ -327,7 +337,7 @@ class WorldPagesTest {
             assertTrue(shows("First line."), "waits for a tap")
             press("Auto: off")
             assertTrue(model.data.settings.storyAutoAdvance)
-            repeat(20) { settle(30); Thread.sleep(300) }
+            until { "intro:99" in model.data.world.episodesDone }
             assertTrue("intro:99" in model.data.world.episodesDone, "both lines passed with no tap")
         }
     }
