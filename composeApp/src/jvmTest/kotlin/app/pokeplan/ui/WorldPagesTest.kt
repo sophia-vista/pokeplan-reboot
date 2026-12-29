@@ -66,11 +66,13 @@ class WorldPagesTest {
         }
     }
 
-    private fun page(model: AppModel, block: Page.() -> Unit) {
+    private fun page(model: AppModel, backupQueue: TestThreadQueue = TestThreadQueue(), block: Page.() -> Unit) {
         model.module = Module.WORLD
         val queue = TestThreadQueue()
         val scene = ImageComposeScene(width = 540, height = 3000, density = Density(1.5f, 1f), coroutineContext = queue) {
-            PixelTheme { Box(Modifier.fillMaxSize()) { app.pokeplan.ui.world.WorldScreen(model) } }
+            androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.screens.LocalRestartDispatcher provides backupQueue) {
+                PixelTheme { Box(Modifier.fillMaxSize()) { app.pokeplan.ui.world.WorldScreen(model) } }
+            }
         }
         try { Page(scene, queue).apply { settle() }.block() } finally { scene.close() }
     }
@@ -191,7 +193,8 @@ class WorldPagesTest {
     private class Backups(private val answer: String) : app.pokeplan.app.platform.BackupAccess {
         override fun automatic() = emptyList<app.pokeplan.app.platform.BackupEntry>()
         override fun lowStorage() = false
-        override fun backupNow() = answer
+        var calls = 0
+        override fun backupNow() = answer.also { calls++ }
         override fun restoreAutomatic(millis: Long) = ""
         override fun saveCopy(millis: Long?, passphrase: String, onDone: (String) -> Unit) = onDone("")
         override fun chooseFile(onChosen: (app.pokeplan.app.platform.StagedBackup?, String?) -> Unit) = onChosen(null, "")
@@ -199,15 +202,21 @@ class WorldPagesTest {
     }
 
     private fun restart(answer: String): AppModel {
-        val model = withWorld(coins = 77, backups = Backups(answer)) { world, _ -> world.copy(regions = null, xp = 70_000, clears = mapOf("tiny-woods" to 3)) }
+        val backups = Backups(answer)
+        val pending = TestThreadQueue()
+        val model = withWorld(coins = 77, backups = backups) { world, _ -> world.copy(regions = null, xp = 70_000, clears = mapOf("tiny-woods" to 3)) }
         model.worldSection = WorldSection.SETTINGS
-        page(model) {
+        page(model, pending) {
             press("Restart WORLD", exact = true)
             assertEquals(70_000, model.data.world.xp, "the first press only asks")
             press("Keep it", exact = true)
             assertEquals(70_000, model.data.world.xp)
             press("Restart WORLD", exact = true)
             press("Restart", exact = true)
+            assertEquals(0, backups.calls)
+            assertEquals(70_000, model.data.world.xp, "the restart waits for the backup")
+            pending.drain()
+            assertEquals(1, backups.calls)
             until { shows(answer) }
             assertTrue(shows(answer), "The restart must report the backup result")
         }

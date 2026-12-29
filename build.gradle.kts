@@ -11,6 +11,7 @@ val freshTests = providers.gradleProperty("freshTests").isPresent
 
 subprojects {
     tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+        if (freshTests) outputs.upToDateWhen { false }
         outputs.doNotCacheIf("-PfreshTests runs every test") { freshTests }
         testLogging {
             exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL

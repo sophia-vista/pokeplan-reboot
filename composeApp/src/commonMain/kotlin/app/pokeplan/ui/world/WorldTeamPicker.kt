@@ -135,9 +135,9 @@ internal fun TeamGrid(faces: List<TeamFace>, picked: Collection<String> = emptyL
         EvenGrid(kinds.size, if (wideText()) TYPES_ACROSS - 1 else TYPES_ACROSS) { at, modifier ->
             val kind = kinds[at]
             Box(
-                modifier.defaultMinSize(minHeight = Spacing.Target).pickFrame(kind == type).quietClickable { type = kind; choosing = false }.semantics { selected = kind == type },
+                modifier.defaultMinSize(minHeight = Spacing.Target).pickFrame(kind == type).quietClickable { type = kind; choosing = false }.semantics { contentDescription = kind.label; selected = kind == type },
                 contentAlignment = Alignment.Center,
-            ) { TypePlate(kind) }
+            ) { TypePlate(kind, Modifier.clearAndSetSemantics {}) }
         }
         PixelButton("Any type", { type = null; choosing = false }, Modifier.fillMaxWidth(), color = Pixel.InkSoft)
     }
