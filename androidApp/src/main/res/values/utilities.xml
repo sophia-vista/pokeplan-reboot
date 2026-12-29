@@ -1,0 +1,10 @@
+<resources>
+    <string name="utility_notes">PokéLife Notes</string>
+    <color name="utility_notes">#614F8D</color>
+    <string name="utility_calendar">PokéLife Calendar</string>
+    <color name="utility_calendar">#A14F55</color>
+    <string name="utility_calculator">PokéLife Calculator</string>
+    <color name="utility_calculator">#315C84</color>
+    <string name="utility_currency">PokéLife Currency Converter</string>
+    <color name="utility_currency">#386D5C</color>
+</resources>

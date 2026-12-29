@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -38,12 +39,12 @@ import app.pokeplan.app.gear.changeGear
 internal fun CalculatorTool(model: AppModel, onUse: () -> Unit, history: Boolean, helper: @Composable () -> Unit, closeHistory: () -> Unit) {
     val store = model.store
     val gear = model.data.gear
-    var expr by remember { mutableStateOf("") }
-    var answered by remember { mutableStateOf(false) }
-    var showError by remember { mutableStateOf(false) }
-    var more by remember { mutableStateOf(false) }
-    var sum by remember { mutableStateOf("") }
-    var lastAnswer by remember { mutableStateOf<String?>(null) }
+    var expr by rememberSaveable { mutableStateOf("") }
+    var answered by rememberSaveable { mutableStateOf(false) }
+    var showError by rememberSaveable { mutableStateOf(false) }
+    var more by rememberSaveable { mutableStateOf(false) }
+    var sum by rememberSaveable { mutableStateOf("") }
+    var lastAnswer by rememberSaveable { mutableStateOf<String?>(null) }
     val clipboard = LocalClipboardManager.current
     val live = if (expr.isBlank()) null else CalcEngine.evaluate(expr, gear.calcDegrees)
     val liveValue = (live as? CalcResult.Value)

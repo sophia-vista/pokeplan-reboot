@@ -60,9 +60,13 @@ class NotesPageTest {
         fun type(old: String, new: String) { field(old).config[SemanticsActions.SetText].action!!.invoke(AnnotatedString(new)); settle() }
     }
 
-    private fun page(model: AppModel, block: (Page) -> Unit) {
+    private fun page(model: AppModel, standalone: Boolean = false, block: (Page) -> Unit) {
         val scene = ImageComposeScene(width = 540, height = 1200, density = Density(1.5f, 1f)) {
-            PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { NotesFullScreen(model) } }
+            PixelTheme {
+                Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                    if (standalone) UtilityScreen(model, UtilityApp.NOTES) {} else NotesFullScreen(model)
+                }
+            }
         }
         try { block(Page(scene).also { it.settle() }) } finally { scene.close() }
     }
@@ -117,6 +121,48 @@ class NotesPageTest {
             s.tap("Unlink")
             assertEquals(emptyList(), m.note().links)
         }
+    }
+
+    @Test
+    fun standaloneNotesOpensALinkedTask() {
+        val m = model()
+        m.module = null
+        m.planSection = null
+        m.notesAt = NotesAt.Reading("n1")
+        val task = m.store.addTask("Read chapter two").id
+        m.notes!!.link("n1", NoteLink(NoteLinkKind.TASK, task))
+        page(m, standalone = true) { s ->
+            s.tap("Read chapter two, Task")
+            assertEquals(task, m.openTaskId)
+            assertTrue(s.shows("Task"))
+        }
+    }
+
+    @Test
+    fun closingAnOlderEditorKeepsTheOtherWindowsChanges() {
+        val m = model().also { it.notesAt = NotesAt.Reading("n1") }
+        page(m) { s ->
+            s.focus("Plain words")
+            s.type("Plain words", "First window")
+            s.tap("Done")
+            m.notes!!.write(m.note().copy(body = "Second window"))
+            s.tap("Back")
+        }
+        assertEquals("Second window", m.note().body)
+        assertEquals(1, m.notesData.notes.size)
+    }
+
+    @Test
+    fun conflictingEditsKeepBothVersions() {
+        val m = model()
+        val original = m.note()
+        val store = m.notes!!
+        store.write(original.copy(body = "Other edit"))
+        val result = store.saveEdit(original.copy(body = "Local edit"), original)
+        assertTrue(result.copied)
+        assertEquals("Other edit", store.note(original.id)?.body)
+        assertEquals("Local edit", result.saved?.body)
+        assertEquals(2, m.notesData.notes.size)
     }
 
     @Test
