@@ -50,22 +50,26 @@ A change to storage, rewards, reminders, Pokémon ownership or a privacy boundar
 
 ## As built
 
-Checked line by line at 0.389.0, and corrected where the code had moved on at 0.525.0.
+### Three test tiers
 
-### Gates
+See the [quality audit](../../test-quality-audit.md) and [file and method inventory](../../test-inventory.csv) for verified gaps and fault-injection results.
 
-| Gate | Command | When |
+| Tier | How to run | What it proves |
 |---|---|---|
-| **The gate** | `./gradlew gate --continue` | Once, on the merged head, before the pull request. It runs the three below in one go |
-| Tests | `./gradlew jvmTest` | Enough on its own when no Kotlin, resources or Gradle files changed |
-| Android | `./gradlew :androidApp:testDebugUnitTest` | Part of the gate |
-| The app | `./gradlew :androidApp:assembleDebug` | Part of the gate |
-| Release | `./gradlew jvmTest :androidApp:testDebugUnitTest -PfreshTests` | By GitHub, before every release. One failure and nothing is published |
-| Screenshots | `./gradlew jvmTest -Pscreenshots`, or `ScreenshotTest` by name | When screens change. The gate skips them |
-| Targeted | `:module:jvmTest --tests ...`, `:composeApp:compileKotlinJvm` | While working |
-| Dex data | `python3 -I tools/species/generate.py`, then no difference in the Dex files | After touching `tools/species` |
+| Mandatory release | `./gradlew jvmTest :androidApp:testDebugUnitTest -PtestTier=release -PfreshTests --continue` | Every core module, real database migrations, Android unit tests and the default set of UI checks. GitHub builds the APK alongside this job. Both must pass before publication. |
+| Change-specific | `./gradlew :composeApp:jvmTest --tests '*TeamPickerTest' --tests '*WorldPagesTest'` | Select the changed feature and its consumers. Use the owning module's JVM tests for rule changes, Android tests for platform changes and all of `:composeApp:jvmTest` for shared controls. For a screen also select `--tests '*ScreenshotTest.methodName'` with its actual method. |
+| Full regression | `./gradlew jvmTest :androidApp:testDebugUnitTest -PtestTier=full -PfreshTests --continue` | Includes the screenshot and trap reel classes. Run on demand locally or dispatch Latest APK on a **non-main branch**. That branch runs release checks first, then full regression, and cannot publish. Dispatching on main is a release. |
 
-The local gate decides a merge. GitHub runs the same tests on `main` before it publishes, and nowhere else.
+Before merging, run `./gradlew gate --continue`. It still runs the standard JVM suite (including detailed checks), Android tests and the debug APK build. Continue to run `python3 -I tools/species/generate.py` after editing the Dex generator and check the diff. A known critical regression in any tier blocks a merge.
+
+Release selection is conservative. New classes run by default. Only the exact Compose classes in `detailedChecks` and the two opt-in render classes are outside release. The focused picker sorting and filtering cases complement a real tap through the WORLD page that stays mandatory. Detailed animation, text measurement, spacing across search destinations, copy/style budgets and individual art and sound inventories run in the standard suite. The packaged asset manifest, core accessibility, startup, navigation, task completion, WORLD restart, finance, privacy, progression, updater, signing and workflow protections remain mandatory.
+
+### Audit at 0.437.1
+
+- REP-050 depends on REP-020. Old saves and fallback readers remain supported. Retain their fixtures and migration assertions.
+- The two accessibility tests used 33 scenes. Share the normal-size scene for labels and target sizes, retaining 22 scenes and all checks across 11 destinations. This saves 660 render calls.
+- A PNG byte threshold alone is weak evidence. Keep the on-demand review images for design approval, layout reports and the golden comparisons. Do not treat a successful render as proof of a workflow.
+- REP-401 stays open. Watch for clustered Tasks and WORLD failures. Keep their tests in release. See [Compose decisions](../../decisions/composeApp.md) for the restart and picker evidence.
 
 What the gate includes besides ordinary tests:
 

@@ -38,7 +38,7 @@ import org.junit.Rule
 class FoodScreensTest {
     @get:Rule val uiThread = UiThread()
     private val clock = object : Clock { override fun nowMillis() = 1_797_000_000_000L }
-    private val asked = mutableListOf<String>()
+    private val asked = java.util.concurrent.ConcurrentLinkedQueue<String>()
 
     private fun model(): AppModel {
         val store = GameStore(MemoryStorage(), clock).also { it.start("Ash", 25); it.markRewardsSeen() }
@@ -91,6 +91,6 @@ class FoodScreensTest {
         shoot("food-scan-ask", model(), FoodScreen.Add, listOf(Offset(430f, 262f)))
         assertTrue(asked.isEmpty())
         shoot("food-scan-found", model(), FoodScreen.Lookup("4800016552017"))
-        assertTrue(asked.single().endsWith("/api/v2/product/4800016552017.json?fields=product_name,brands,serving_size,serving_quantity,nutriments"))
+        kotlin.test.assertEquals("https://world.openfoodfacts.org/api/v2/product/4800016552017.json?fields=product_name,brands,serving_size,serving_quantity,nutriments", asked.single())
     }
 }

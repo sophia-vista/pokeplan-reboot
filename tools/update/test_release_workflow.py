@@ -37,10 +37,15 @@ class ReleaseWorkflowTest(unittest.TestCase):
             self.assertNotIn("needs", self.jobs[name])
         self.assertNotIn("continue-on-error", self.text)
 
-    def test_the_tests_are_the_whole_gate_run_fresh(self):
+    def test_release_is_fresh_and_branch_dispatch_also_runs_full(self):
         commands = [line.strip() for line in self.jobs["tests"]["steps"].splitlines() if "./gradlew" in line]
-        self.assertEqual(["./gradlew jvmTest :androidApp:testDebugUnitTest -PfreshTests --continue --no-daemon"], commands)
-        self.assertTrue(self.jobs["tests"]["steps"].rstrip().endswith(commands[0]))
+        self.assertEqual([
+            "./gradlew jvmTest :androidApp:testDebugUnitTest -PtestTier=release -PfreshTests --continue --no-daemon",
+            "run: ./gradlew jvmTest :androidApp:testDebugUnitTest -PtestTier=full -PfreshTests --continue --no-daemon",
+        ], commands)
+        steps = self.jobs["tests"]["steps"]
+        self.assertIn("github.ref != 'refs/heads/main'", steps)
+        self.assertNotIn("if:", steps.split(commands[0])[0])
 
     def test_only_the_publishing_job_can_write(self):
         self.assertEqual("contents: read", self.top["permissions"].strip())

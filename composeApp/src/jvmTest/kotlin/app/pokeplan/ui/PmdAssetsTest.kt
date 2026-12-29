@@ -87,7 +87,7 @@ class PmdAssetsTest {
     @Test
     fun aDerivedShinyIsListedAndHasItsFiles() {
         val listed = File(pmd, "derived-shiny.tsv")
-        if (!listed.isFile) return
+        assertTrue(listed.isFile && listed.length() > 0, "missing derived-shiny.tsv inventory")
         for (r in rows(listed)) for (folder in r[1].split(',')) {
             val dir = if (folder == "idle") pmd else File(pmd, folder)
             assertTrue(File(dir, "${r[0]}-shiny.png").isFile, "derived shiny ${r[0]} in $folder")

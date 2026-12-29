@@ -178,7 +178,17 @@ compose.desktop {
     }
 }
 
-val allScreenshots = providers.gradleProperty("screenshots").isPresent
+val testTier = providers.gradleProperty("testTier").getOrElse("standard")
+require(testTier in setOf("standard", "release", "full"))
+val detailedChecks = listOf(
+    "world.TeamPickerTest", "RedrawInPlaceTest", "TextCentreTest", "PixelGlideTest",
+    "RevealMotionTest", "PixelMotionTest", "PixelMotionLookTest", "LayoutSpacingTest",
+    "CopyBudgetTest", "TokenBudgetTest", "MiddleDotTest", "DegreeSignTest",
+    "ItemIconAssetsTest", "PmdAssetsTest", "PmdLooksTest",
+    "SfxAssetsTest", "StatusEmoteAssetsTest", "StoryMapsAssetTest", "battle.MoveEffectAssetsTest",
+    "launcher.FloorAssetsTest", "launcher.TrapFxAssetsTest",
+)
+val allScreenshots = testTier == "full" || providers.gradleProperty("screenshots").isPresent
 val namedTests = gradle.startParameter.taskRequests.flatMap { it.args }.any { it == "--tests" || it.startsWith("--tests=") }
 val guardedFiles = files(
     "build.gradle.kts", rootProject.fileTree(rootProject.projectDir) { include("*/src/*Main/kotlin/**/*.kt", "androidApp/src/main/kotlin/**/*.kt") },
@@ -189,8 +199,9 @@ val testForks = providers.gradleProperty("testForks").map { it.toInt() }.getOrEl
 tasks.withType<Test>().configureEach {
     if (name == "jvmTest") maxParallelForks = testForks
     if (name == "jvmTest" && !allScreenshots && !namedTests) filter.excludeTestsMatching("app.pokeplan.ui.ScreenshotTest")
-    if (name == "jvmTest" && !namedTests) filter.excludeTestsMatching("app.pokeplan.ui.launcher.TrapReelTest")
+    if (name == "jvmTest" && testTier != "full" && !namedTests) filter.excludeTestsMatching("app.pokeplan.ui.launcher.TrapReelTest")
     if (name == "jvmTest") {
+        if (testTier == "release") detailedChecks.forEach { filter.excludeTestsMatching("app.pokeplan.ui.$it") }
         inputs.files(guardedFiles).withPropertyName("guardedFiles").withPathSensitivity(PathSensitivity.RELATIVE)
     }
     systemProperty("trapReel.only", providers.gradleProperty("trapReel.only").getOrElse(""))
