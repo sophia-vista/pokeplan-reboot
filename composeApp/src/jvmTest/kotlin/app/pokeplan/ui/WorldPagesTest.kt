@@ -51,11 +51,16 @@ class WorldPagesTest {
             while (!done() && System.nanoTime() < deadline) settle(5)
         }
 
-        fun press(label: String) {
+        fun press(label: String, exact: Boolean = false) {
+            fun matches(node: SemanticsNode): Boolean {
+                if (!node.config.contains(SemanticsActions.OnClick)) return false
+                val text = words(node).trim()
+                return if (exact) text == label else label in text
+            }
             val deadline = System.nanoTime() + 10_000_000_000
-            while (!hasControl(label) && System.nanoTime() < deadline) settle(5)
+            while (scene.semanticsOwners.none { nodes(it.rootSemanticsNode).any(::matches) } && System.nanoTime() < deadline) settle(5)
             val all = scene.semanticsOwners.flatMap { nodes(it.rootSemanticsNode) }
-            val node = assertNotNull(all.filter { it.config.contains(SemanticsActions.OnClick) && label in words(it) }.minByOrNull { words(it).trim().length }, "no control says $label among ${all.filter { it.config.contains(SemanticsActions.OnClick) }.map { words(it).trim() }}")
+            val node = assertNotNull(all.filter(::matches).minByOrNull { words(it).trim().length }, "no control says $label among ${all.filter { it.config.contains(SemanticsActions.OnClick) }.map { words(it).trim() }}")
             node.config[SemanticsActions.OnClick].action?.invoke()
             settle()
         }
@@ -197,14 +202,14 @@ class WorldPagesTest {
         val model = withWorld(coins = 77, backups = Backups(answer)) { world, _ -> world.copy(regions = null, xp = 70_000, clears = mapOf("tiny-woods" to 3)) }
         model.worldSection = WorldSection.SETTINGS
         page(model) {
-            press("Restart WORLD")
+            press("Restart WORLD", exact = true)
             assertEquals(70_000, model.data.world.xp, "the first press only asks")
-            press("Keep it")
+            press("Keep it", exact = true)
             assertEquals(70_000, model.data.world.xp)
-            press("Restart WORLD")
-            press("Restart")
-            settle(60)
-            if (answer == "Backed up.") until { model.data.world.xp == 0 }
+            press("Restart WORLD", exact = true)
+            press("Restart", exact = true)
+            until { shows(answer) }
+            assertTrue(shows(answer), "The restart must report the backup result")
         }
         return model
     }
@@ -251,7 +256,7 @@ class WorldPagesTest {
             press("Cool contest")
             assertTrue(hasControl("Charizard") && hasControl("Gengar"))
             press("Any type")
-            press("Ghost")
+            press("Ghost", exact = true)
             until { hasControl("Gengar") && !hasControl("Charizard") }
             assertTrue(hasControl("Gengar") && !hasControl("Charizard"))
         }
