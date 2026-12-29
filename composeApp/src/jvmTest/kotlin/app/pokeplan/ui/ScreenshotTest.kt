@@ -136,7 +136,9 @@ class ScreenshotTest {
 
     private fun render(name: String, frames: Int = 60, fontScale: Float = 1f, height: Int = 1080, width: Int = 540, density: Float = 1.5f, minBytes: Int = 5_000, timer: kotlinx.coroutines.test.TestDispatcher? = null, interact: (ImageComposeScene) -> Unit = {}, content: @Composable () -> Unit) {
         if (name in ScreenshotCompare.GOLDEN) warmImages(width, height, Density(density, fontScale), frames, content)
-        val scene = ImageComposeScene(width = width, height = height, density = Density(density, fontScale), coroutineContext = timer ?: kotlin.coroutines.EmptyCoroutineContext) { content() }
+        val scale = Density(density, fontScale)
+        val scene = if (timer == null) ImageComposeScene(width = width, height = height, density = scale) { content() }
+        else ImageComposeScene(width = width, height = height, density = scale, coroutineContext = timer) { content() }
         try {
             var nanos = 0L
             repeat(frames) {
