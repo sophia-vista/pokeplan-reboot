@@ -813,8 +813,7 @@ private fun SleepView(model: AppModel) {
             PixelTitle("This week")
             WeekBars(week, week.map { d -> HealTrends.unionMinutes(data.sleep.filter { it.day == d && it.minutes > 0 }).takeIf { it > 0 } }, model.store.today, "minutes")
         }
-        Column {
-            SectionLabel("Nights")
+        app.pokeplan.ui.theme.GroupBox("Nights") {
             if (nights.isEmpty()) Text("No nights logged", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             var openNight by remember { mutableStateOf<String?>(null) }
             val mainNight = nights.filter { it.day == model.store.today }.maxByOrNull { it.minutes }?.id
@@ -1056,8 +1055,7 @@ private fun ReadingList(model: AppModel, group: ReadingGroup) {
         if (trend != null) MetricPage(model, trend, fallback = latest?.let { it.line to it.day })
         else latest?.let { Headline(it.line, dayName(it.day, model.store.today), large = true) }
         if (group == ReadingGroup.STEPS) InsightLine(model, InsightView.STEPS)
-        Column {
-            SectionLabel("Days")
+        app.pokeplan.ui.theme.GroupBox("Days") {
             days.take(shown).forEach { d ->
                 fun delete() {
                     val before = model.healData
@@ -1180,8 +1178,7 @@ private fun MedicationView(model: AppModel, query: String, onQuery: (String) -> 
                 }
             }
         }
-        if (asNeeded.isNotEmpty()) Column {
-            SectionLabel("As needed")
+        if (asNeeded.isNotEmpty()) app.pokeplan.ui.theme.GroupBox("As needed") {
             asNeeded.forEach { m ->
                 val key = "need:${m.id}"
                 fun log(status: DoseStatus) {

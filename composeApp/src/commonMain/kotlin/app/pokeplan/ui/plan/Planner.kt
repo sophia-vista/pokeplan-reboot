@@ -3,11 +3,11 @@ package app.pokeplan.ui.plan
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.screens.SwipeRow
 import app.pokeplan.ui.screens.rowTap
-import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.titleCased
 import app.pokeplan.ui.screens.EmptyState
 import app.pokeplan.kit.Names
 import app.pokeplan.ui.theme.TickButton
+import app.pokeplan.ui.theme.crossOut
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.DialogueShape
 
@@ -200,9 +200,11 @@ internal fun TaskGroup(
         val reduce = LocalReduceMotion.current
         val steps = if (reduce) Modifier else Modifier.animateContentSize(animationSpec = tween(app.pokeplan.ui.PixelGlide.ROW_IN_MS, easing = app.pokeplan.ui.Ease.Smooth))
         Column(Modifier.fillMaxWidth().then(steps)) {
-            if (!folded) tasks.forEach { t ->
-                androidx.compose.runtime.key(t.id) { card(t, dayOf) }
-                Rule()
+            if (!folded && tasks.isNotEmpty()) app.pokeplan.ui.theme.GroupBox {
+                tasks.forEachIndexed { index, t ->
+                    if (index > 0) app.pokeplan.ui.theme.GroupLine()
+                    androidx.compose.runtime.key(t.id) { card(t, dayOf) }
+                }
             }
         }
     }
@@ -261,7 +263,7 @@ internal fun TaskListRow(model: AppModel, task: Task, day: LocalDate?, showList:
             // The check square lines up with the headings.
             TaskCheck(model, task, Modifier.bleedStart(Spacing.M))
             Column(Modifier.weight(1f).offset(x = -Spacing.M)) {
-                Text(task.title, style = MaterialTheme.typography.bodyLarge, maxLines = 4, overflow = TextOverflow.Ellipsis, color = if (task.isOpen) Pixel.Ink else Pixel.InkSoft)
+                Text(task.title, Modifier.crossOut(), style = MaterialTheme.typography.bodyLarge, maxLines = 4, overflow = TextOverflow.Ellipsis, color = if (task.isOpen) Pixel.Ink else Pixel.InkSoft)
                 val series = if (nextOnly && task.isOpen) store.seriesOf(task)?.recurrence else null
                 val line = if (series != null) seriesLine(series.repeat.words(series.start, app.pokeplan.ui.AppFormats.weekStart), task, store.today) else rowMeta(
                     task, day, store.today, list?.name, if (task.isOpen) repeatsMarker(store, task) else null,

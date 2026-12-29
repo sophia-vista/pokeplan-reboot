@@ -53,7 +53,7 @@ import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.theme.title
 import app.pokeplan.ui.titleCased
 import kotlinx.datetime.DatePeriod
@@ -218,7 +218,7 @@ internal fun QuickAddBox(model: AppModel, addTo: AddTo, listId: String? = null, 
             }
         }
     }
-    if (boxed) TextBox { body() } else body()
+    if (boxed) GroupBox { body() } else body()
 }
 
 private fun understoodLine(model: AppModel, parsed: QuickAdd.Result, day: LocalDate?, noDate: Boolean, evening: Boolean, listId: String?, repeat: Repeat?): String {

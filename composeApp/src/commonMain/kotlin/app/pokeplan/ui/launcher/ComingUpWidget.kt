@@ -30,7 +30,7 @@ internal fun ComingUpWidget(env: WidgetEnv, size: WidgetSize) {
     LaunchedEffect(locked) { if (!locked) model.openModule(Module.LINK) }
     val lines = if (locked || !model.linkReady) null else DateGlance.lines(model.linkData, model.store.today)
     val room = when (size) { WidgetSize.SMALL -> 2; WidgetSize.MEDIUM -> 3; WidgetSize.LARGE -> 6 }
-    PmdBox(pixel, Modifier.fillMaxWidth(), alignTop = true) {
+    PmdBox(pixel, grouped = true, modifier = Modifier.fillMaxWidth(), alignTop = true) {
         Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Open Link") { env.host.openApp(Place.LINK) }.heightIn(min = Spacing.Target)) {
             PmdText("Coming up", pixel, Modifier.padding(horizontal = pad, vertical = Spacing.S))
             PmdRule(pixel)

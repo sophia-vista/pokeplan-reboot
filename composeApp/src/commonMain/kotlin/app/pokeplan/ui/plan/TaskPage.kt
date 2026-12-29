@@ -6,8 +6,6 @@ import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.theme.GlyphKey
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -33,8 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
@@ -70,6 +66,7 @@ import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelIconButton
+import app.pokeplan.ui.screens.SettingLine
 import app.pokeplan.ui.theme.PixelShape
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TickButton
@@ -108,8 +105,6 @@ internal enum class TaskSetting(val label: String) {
 private enum class TaskTab { TASK, STEPS, DETAILS }
 
 private val TaskRowSettings = listOf(TaskSetting.PLANNED, TaskSetting.DEADLINE, TaskSetting.LIST)
-private val RowLabelWidth = 100.dp
-private val RowValueMinWidth = 140.dp
 
 @Composable
 internal fun TaskPage(model: AppModel, id: String, onFocus: ((Task) -> Unit)?, startEditing: TaskSetting? = null, startMore: Boolean = false) =
@@ -158,7 +153,7 @@ private fun TaskPageBody(model: AppModel, task: Task, onFocus: ((Task) -> Unit)?
                     if (task.ownedElsewhere) Text("From Base", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     if (open) TaskRows(model, task) { editing = it }
                 }
-                TaskTab.STEPS -> Steps(model, task, newStep) { newStep = it }
+                TaskTab.STEPS -> app.pokeplan.ui.theme.GroupBox { Steps(model, task, newStep) { newStep = it } }
                 TaskTab.DETAILS -> DetailRows(model, task) { editing = it }
             }
         }
@@ -280,35 +275,10 @@ private fun isSet(model: AppModel, task: Task, setting: TaskSetting): Boolean = 
 }
 
 @Composable
-private fun TaskRow(label: String, value: String, onClick: () -> Unit, placeholder: String = "") {
-    val shown = value.ifEmpty { placeholder }
-    val labelWidth = RowLabelWidth * LocalDensity.current.fontScale
-    BoxWithConstraints(
-        Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).focusRing(PixelShape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics(mergeDescendants = true) { contentDescription = "$label, $shown" }
-            .padding(vertical = Spacing.S),
-        contentAlignment = Alignment.CenterStart,
-    ) {
-        val labelText: @Composable (Modifier) -> Unit = {
-            Text(label, it.clearAndSetSemantics {}, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        }
-        val valueText: @Composable (Modifier) -> Unit = {
-            Text(shown, it.clearAndSetSemantics {}, style = MaterialTheme.typography.bodyLarge, color = if (value.isEmpty()) Pixel.InkSoft else Pixel.Ink)
-        }
-        if (maxWidth - labelWidth < RowValueMinWidth) Column { labelText(Modifier); valueText(Modifier) }
-        else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            labelText(Modifier.width(labelWidth))
-            valueText(Modifier.weight(1f))
-        }
-    }
-}
-
-@Composable
 private fun TaskRows(model: AppModel, task: Task, edit: (TaskSetting) -> Unit) {
-    Column {
+    app.pokeplan.ui.theme.GroupBox {
         TaskRowSettings.forEach { s ->
-            TaskRow(s.label, settingValue(model, task, s), { edit(s) })
+            SettingLine(s.label, settingValue(model, task, s), { edit(s) })
             if (s == TaskSetting.PLANNED) task.instanceDay()?.takeIf { task.movedOccurrence }?.let { from ->
                 Text("Moved from ${from.short()}: this one only.", Modifier.padding(vertical = Spacing.S), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
@@ -320,9 +290,9 @@ private fun TaskRows(model: AppModel, task: Task, edit: (TaskSetting) -> Unit) {
 private fun DetailRows(model: AppModel, task: Task, edit: (TaskSetting) -> Unit) {
     val (set, unset) = (TaskSetting.entries - TaskRowSettings.toSet()).partition { isSet(model, task, it) }
     var adding by remember(task.id) { mutableStateOf(false) }
-    Column {
-        set.forEach { s -> TaskRow(s.label, settingValue(model, task, s), { edit(s) }) }
-        if (unset.isNotEmpty()) TaskRow("Add", "", { adding = true }, placeholder = unset.joinToString(", ") { it.label })
+    app.pokeplan.ui.theme.GroupBox {
+        set.forEach { s -> SettingLine(s.label, settingValue(model, task, s), { edit(s) }) }
+        if (unset.isNotEmpty()) SettingLine("Add", "", { adding = true }, placeholder = unset.joinToString(", ") { it.label })
     }
     if (adding) NavSheet("Add", { adding = false }) {
         unset.forEach { s -> MenuLine(s.label, glyph = "plus") { adding = false; edit(s) } }

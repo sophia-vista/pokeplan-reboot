@@ -68,6 +68,7 @@ import app.pokeplan.ui.theme.PixelBar
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.screens.PixelDropdown
@@ -272,9 +273,8 @@ private fun DreamersCard(model: AppModel, playing: Int?, setPlaying: (Int?) -> U
     if (all.isEmpty() && model.careData.dismissed.isEmpty()) return
     val visit = model.careData.visit
     val open = meadow.firstOrNull { it.speciesId == (visit?.speciesId ?: playing) }
-    TextBox {
+    GroupBox("Dreamers") {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Dreamers")
             meadow.forEachIndexed { i, v ->
                 val species = Dex.species(v.speciesId)
                 val resting = care.resting(v)
@@ -367,9 +367,8 @@ private const val TAP_COOLDOWN_MS = 900L
 @Composable
 private fun PokemonPlayPanel(model: AppModel, key: String, species: String, nickname: String?, warmth: Pair<Int, Int>?, onClose: () -> Unit, action: Pair<String, () -> Unit>?) {
     val known = model.care.discoveredLikes(key)
-    TextBox {
+    GroupBox(if (nickname != null && nickname != species) "$nickname, $species" else species) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle(if (nickname != null && nickname != species) "$nickname, $species" else species)
             if (warmth != null) Text("Warmth ${warmth.first} of ${warmth.second}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             Text(
                 if (known.isEmpty()) "Likes: unknown yet"
@@ -411,7 +410,7 @@ internal fun PlayView(model: AppModel, initial: String?) {
         result = "$name ${reaction.line}" + if (paid != null && paid.isNotEmpty()) " A little something came of it." else ""
         model.cry(pokemon.speciesId); activity = null; taps = 0
     }
-    TextBox {
+    GroupBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
                 AnimatedSprite(pokemon.shownForm.id, pokemon.isShiny, name, Modifier.size(Sizes.SpriteM), size = Sizes.SpriteM, animate = !model.stillMotion(), cosmetic = CosmeticForms.artKey(pokemon))

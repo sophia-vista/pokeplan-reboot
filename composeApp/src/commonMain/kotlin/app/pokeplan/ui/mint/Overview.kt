@@ -24,10 +24,9 @@ import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.screens.PixelDropdown
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.ui.theme.GroupBox
 
 @Composable
 internal fun OverviewBreakdownPage(model: AppModel) {
@@ -79,7 +78,7 @@ internal fun OverviewBreakdownPage(model: AppModel) {
 
 @Composable
 private fun <T> BreakdownRows(rows: List<T>, row: @Composable (T) -> Unit) {
-    TextBox {
+    GroupBox {
         Column {
             rows.forEachIndexed { i, item ->
                 if (i > 0) Rule()
@@ -102,9 +101,8 @@ private fun BreakdownRow(title: String, note: String, value: String, onClickLabe
 internal fun OverviewCountsBox(model: AppModel) {
     val mint = model.mint
     val settings = model.mintData.settings
-    Column(Modifier.fillMaxWidth()) {
+    GroupBox("Overview counts") {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Overview counts")
             PixelDropdown(app.pokeplan.mint.OverviewWindow.entries.toList(), settings.overviewWindow, { it?.label ?: "" }, { w -> if (w != null) mint.setOverviewWindow(w) }, Modifier.fillMaxWidth(), key = ModuleAccent.MINT.accent, label = "Bills and installments due")
             PixelDropdown(app.pokeplan.mint.PayLaterCount.entries.toList(), settings.overviewPayLater, { it?.label ?: "" }, { c -> if (c != null) mint.setOverviewPayLater(c) }, Modifier.fillMaxWidth(), key = ModuleAccent.MINT.accent, label = "Pay later in net position")
         }

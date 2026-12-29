@@ -34,7 +34,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
-import androidx.compose.ui.graphics.drawscope.Stroke
+import app.pokeplan.ui.theme.drawPixelDisc
+import app.pokeplan.ui.theme.drawPixelRing
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -221,11 +222,11 @@ private fun VillageMap(run: VillageRun?, picked: Int?, still: Boolean, held: Boo
         Canvas(Modifier.fillMaxSize()) {
             Village.posts.forEachIndexed { i, point ->
                 val taken = run?.at(i) != null
-                drawCircle(Pixel.Outline.copy(alpha = if (taken) 0.25f else 0.55f), POST_RADIUS * unit, at(point))
-                drawCircle(if (i == picked) Pixel.Yellow else Color.White, POST_RADIUS * unit, at(point), style = Stroke(2 * unit))
+                drawPixelDisc(Pixel.Outline.copy(alpha = if (taken) 0.25f else 0.55f), at(point), POST_RADIUS * unit)
+                drawPixelRing(if (i == picked) Pixel.Yellow else Color.White, at(point), POST_RADIUS * unit, 2 * unit)
             }
             val stand = picked?.let { run?.at(it) }
-            if (run != null && stand != null) drawCircle(Color.White, Village.reach(run, stand.kind).toFloat() * unit, at(Village.posts[stand.post]), style = Stroke(2 * unit))
+            if (run != null && stand != null) drawPixelRing(Color.White, at(Village.posts[stand.post]), Village.reach(run, stand.kind).toFloat() * unit, 2 * unit)
         }
         Village.posts.forEachIndexed { i, point ->
             val here = at(point)

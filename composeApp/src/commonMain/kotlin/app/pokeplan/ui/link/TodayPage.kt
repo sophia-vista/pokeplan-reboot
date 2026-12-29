@@ -34,15 +34,13 @@ internal fun LinkToday(model: AppModel) {
     val empty = data.people.isEmpty() && data.followUps.isEmpty()
 
     app.pokeplan.ui.screens.TodayBox {
-        if (onThisDay.isNotEmpty()) LinkColumn {
-            Text("On this day", style = MaterialTheme.typography.titleSmall)
+        if (onThisDay.isNotEmpty()) LinkColumn("On this day") {
             onThisDay.take(2).forEach { m ->
                 val label = link.memoryLabel(m)
                 RecordRow(label, LinkRules.onThisDayLine(data, m, today), lead = { MemoryLead(data, m, label, 72.dp) }, onClick = { model.store.onThisDayOpened(); openMemory(model, m.id) }, onClickLabel = "Open the memory")
             }
         }
-        if (attention) LinkColumn {
-            Text("Coming up", style = MaterialTheme.typography.titleSmall)
+        if (attention) LinkColumn("Coming up") {
             due.take(5).forEachIndexed { i, f ->
                 if (i > 0) Rule()
                 RecordRow(

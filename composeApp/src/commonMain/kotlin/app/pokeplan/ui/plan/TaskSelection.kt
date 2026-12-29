@@ -30,7 +30,7 @@ import app.pokeplan.ui.screens.TabButton
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.ui.theme.GroupBox
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.plus
 import app.pokeplan.app.plan.archiveTasks
@@ -74,7 +74,7 @@ internal fun BulkBar(model: AppModel, tasks: List<Task>, selected: Set<String>, 
     val canArchive = chosen.any(TaskRules::canArchive)
     val canDone = chosen.any { it.isOpen }
     val canDelete = chosen.any { !it.ownedElsewhere }
-    TextBox {
+    GroupBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Text(if (selected.isEmpty()) "Tick tasks" else "${selected.size} ticked", style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {

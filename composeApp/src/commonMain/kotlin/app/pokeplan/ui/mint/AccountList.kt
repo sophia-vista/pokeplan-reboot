@@ -92,7 +92,7 @@ internal fun AccountList(model: AppModel, open: String?, startArranging: Boolean
                     if (owed) "What you owe" else "What you have",
                     MintRules.sideTotals(balances, owed).entries.joinToString(", ") { (c, m) -> mint.show(m, c) },
                 )
-                Column {
+                app.pokeplan.ui.theme.GroupBox {
                         var first = true
                         groups.forEachIndexed { gi, g ->
                             if (headed) {
@@ -109,7 +109,7 @@ internal fun AccountList(model: AppModel, open: String?, startArranging: Boolean
                 }
             }
         }
-        if (rest.isNotEmpty()) Column {
+        if (rest.isNotEmpty()) app.pokeplan.ui.theme.GroupBox {
                 rest.forEachIndexed { i, b ->
                     if (i > 0) Rule()
                     AccountRow(model, b, setOpen, false, false, false, {}, {})
