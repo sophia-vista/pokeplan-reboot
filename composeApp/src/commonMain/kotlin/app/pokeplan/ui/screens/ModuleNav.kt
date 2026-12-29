@@ -68,14 +68,16 @@ internal fun ModuleMenuKey(
 }
 
 @Composable
-fun NavSheet(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {
+fun NavSheet(title: String, onClose: () -> Unit, scroll: Boolean = true, content: @Composable () -> Unit) {
     PixelSheet(onClose) { grip, close ->
         Row(grip.fillMaxWidth().padding(start = Spacing.Page, end = Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             PixelTitle(title, Modifier.weight(1f), maxLines = 2)
             PixelIconButton("close", "Close", close)
         }
         Column(
-            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(start = Spacing.Page, top = Spacing.S, end = Spacing.Page, bottom = Spacing.Page),
+            Modifier.weight(1f, fill = false)
+                .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                .padding(start = Spacing.Page, top = Spacing.S, end = Spacing.Page, bottom = Spacing.Page),
             verticalArrangement = Arrangement.spacedBy(Spacing.M),
         ) { content() }
     }
