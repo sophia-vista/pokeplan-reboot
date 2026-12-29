@@ -314,7 +314,7 @@ internal fun HeldItemKeys(model: AppModel, p: OwnedPokemon) {
         var failed by remember(bag, held) { mutableStateOf<String?>(null) }
         if (holdable.isEmpty()) {
             val message = if (held != null && bag.counts.any { (id, count) -> count > 0 && id != held && Items.holdable(id) }) {
-                "Make room in the Bag for ${Items.name(held)} before swapping."
+                "Free Bag space for ${Items.name(held)}."
             } else if (held != null) "No other held items in the Bag." else "No held items in the Bag."
             Text(message, style = MaterialTheme.typography.bodyMedium)
         }
