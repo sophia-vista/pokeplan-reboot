@@ -29,21 +29,66 @@ class NotesStore(
     fun observe(listener: (NotesData) -> Unit): () -> Unit = document.observe(listener)
 
     fun reload() = document.reload()
+    fun sync() = document.sync()
 
     fun note(id: String): Note? = data.notes.firstOrNull { it.id == id }
 
-    fun write(note: Note): List<Reward> {
-        val old = note(note.id)
-        if (old == null && note.title.isBlank() && note.body.isBlank() && note.fields.isEmpty()) return emptyList()
-        if (old != null && old.copy(updatedAtMillis = note.updatedAtMillis, createdAtMillis = note.createdAtMillis, written = note.written) == note) return emptyList()
-        val id = note.id.ifBlank { newId() }
-        val added = maxOf(0, app.pokeplan.plan.notes.NoteDocs.written(note.body.take(Note.MAX_BODY)) - app.pokeplan.plan.notes.NoteDocs.written(old?.body.orEmpty()))
-        val before = old?.written ?: 0
-        val written = minOf(REWARD_CHARS, before + added)
-        val saved = note.copy(written = written, id = id, title = note.title.take(Note.MAX_TITLE), body = note.body.take(Note.MAX_BODY), createdAtMillis = old?.createdAtMillis ?: now(), updatedAtMillis = now())
-        document.update { d -> d.copy(notes = d.notes.filterNot { it.id == id } + saved) }
+    data class EditResult(val saved: Note?, val rewards: List<Reward>, val copied: Boolean)
+
+    fun write(note: Note): List<Reward> = save(note, null, false).rewards
+
+    fun saveEdit(draft: Note, original: Note?): EditResult = save(draft, original, true)
+
+    private fun Note.withDraft(draft: Note) = copy(
+        title = draft.title, body = draft.body, folder = draft.folder,
+        tags = draft.tags, fields = draft.fields, counting = draft.counting,
+    )
+
+    private fun save(draft: Note, original: Note?, editing: Boolean): EditResult {
+        var saved: Note? = null
+        var copied = false
+        var added = 0
+        var earned = false
+        document.update { data ->
+            val current = data.notes.firstOrNull { it.id == draft.id }
+            if (editing && original != null && original.withDraft(draft) == original) {
+                saved = current
+                return@update data
+            }
+            if (editing && current != null && current.withDraft(draft) == current) {
+                saved = current
+                return@update data
+            }
+            copied = editing && when {
+                current == null -> original != null
+                original == null -> true
+                else -> current.trashed || current.withDraft(original) != current
+            }
+            val old = current.takeUnless { copied }
+            val note = when {
+                copied -> draft.copy(id = newId(), archived = false, trashedAtMillis = null)
+                editing && old != null -> old.withDraft(draft)
+                else -> draft
+            }
+            if (old == null && note.title.isBlank() && note.body.isBlank() && note.fields.isEmpty()) return@update data
+            if (old != null && old.copy(updatedAtMillis = note.updatedAtMillis, createdAtMillis = note.createdAtMillis, written = note.written) == note) {
+                saved = old
+                return@update data
+            }
+            val id = note.id.ifBlank { newId() }
+            val body = note.body.take(Note.MAX_BODY)
+            val previous = if (copied) original else old
+            added = maxOf(0, app.pokeplan.plan.notes.NoteDocs.written(body) - app.pokeplan.plan.notes.NoteDocs.written(previous?.body.orEmpty()))
+            val before = previous?.written ?: 0
+            val written = minOf(REWARD_CHARS, before + added)
+            earned = !copied && before < REWARD_CHARS && written >= REWARD_CHARS
+            val next = note.copy(written = written, id = id, title = note.title.take(Note.MAX_TITLE), body = body, createdAtMillis = old?.createdAtMillis ?: now(), updatedAtMillis = now())
+            saved = next
+            data.copy(notes = data.notes.filterNot { it.id == id } + next)
+        }
         if (added > 0) world.wrote(now())
-        return if (before < REWARD_CHARS && written >= REWARD_CHARS) pay("plan:note:$id") else emptyList()
+        val rewards = if (earned) pay("plan:note:${requireNotNull(saved).id}") else emptyList()
+        return EditResult(saved, rewards, copied)
     }
 
     fun saveGoals(goals: List<app.pokeplan.plan.Goal>): Boolean {

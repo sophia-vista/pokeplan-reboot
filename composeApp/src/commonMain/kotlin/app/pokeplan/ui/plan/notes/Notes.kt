@@ -99,16 +99,17 @@ internal fun AppModel.rewarded(rewards: List<Reward>) {
 }
 
 @Composable
-fun NotesView(model: AppModel) {
+fun NotesView(model: AppModel, onClose: (() -> Unit)? = null) {
     LaunchedEffect(Unit) { model.openNotes() }
+    val close = onClose ?: { model.planSection = null }
     val store = model.notes
     if (store == null) {
-        BackHandler { model.planSection = null }
-        if (model.notesLocked) NotePage("Notes", { model.planSection = null }) { Text("Notes are locked on this run. Restart the phone.", Modifier.padding(Spacing.Page)) }
+        BackHandler(onBack = close)
+        if (model.notesLocked) NotePage("Notes", close) { Text("Notes are locked on this run. Restart the phone.", Modifier.padding(Spacing.Page)) }
         return
     }
     val list = remember { ListState() }
-    val back = { if (model.notesAt == NotesAt.Listing && list.shelf != NotesShelf.NOTES) list.shelf = NotesShelf.NOTES else model.notesBack() }
+    val back = { if (model.notesAt == NotesAt.Listing && list.shelf != NotesShelf.NOTES) list.shelf = NotesShelf.NOTES else if (model.notesAt == NotesAt.Listing && onClose != null) onClose() else model.notesBack() }
     BackHandler { back() }
     if (model.incomingNotes.isNotEmpty()) return ImportBox(model, store)
     when (val at = model.notesAt) {

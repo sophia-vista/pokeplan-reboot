@@ -1,0 +1,5 @@
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/utility_calculator"/>
+    <foreground android:drawable="@drawable/ic_utility_calculator"/>
+    <monochrome android:drawable="@drawable/ic_utility_calculator"/>
+</adaptive-icon>

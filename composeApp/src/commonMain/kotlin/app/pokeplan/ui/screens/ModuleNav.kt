@@ -51,11 +51,13 @@ internal fun ModuleMenuKey(
     page: (@Composable (close: () -> Unit) -> Unit)? = null,
     onPlace: (String?) -> Unit,
 ) {
+    val standalone = app.pokeplan.ui.LocalUtilityApp.current != null
+    if (standalone && page == null) return
     var show by remember { mutableStateOf(false) }
     app.pokeplan.ui.theme.GlyphKey("menu", "Menu", { show = true })
     if (show) SideMenu(module, { show = false }) { close ->
         val today = MenuEntry(TODAY, "poke-ball", "Today", tint = module.look.accent)
-        SideMenuRows(module, listOf(today) + sections, current ?: TODAY, page?.let { offered -> { offered { close {} } } }) { e ->
+        SideMenuRows(module, if (standalone) emptyList() else listOf(today) + sections, current ?: TODAY, page?.let { offered -> { offered { close {} } } }) { e ->
             close {
                 // Choosing a place is moving on: a waiting "back to where the jump started" lapses.
                 model.recordReturn = null

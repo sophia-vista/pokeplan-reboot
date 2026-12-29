@@ -25,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -78,12 +79,12 @@ internal fun CurrencyTool(model: AppModel, onUse: () -> Unit) {
         }
         val codes = remember(rates) { rates.perUsd.keys.toList() }
         val rows = Currencies.rows(home, gear.currencyBoard, rates.perUsd.keys)
-        var active by remember { mutableStateOf(rows.firstOrNull() ?: home) }
-        var text by remember { mutableStateOf("1000") }
+        var active by rememberSaveable { mutableStateOf(rows.firstOrNull() ?: home) }
+        var text by rememberSaveable { mutableStateOf("1000") }
         var pick by remember { mutableStateOf<String?>(null) } // the row whose currency is being changed; "" adds a new row
         var managing by remember { mutableStateOf(false) }
         var query by remember { mutableStateOf("") }
-        var showCost by remember { mutableStateOf(false) }
+        var showCost by rememberSaveable { mutableStateOf(false) }
         if (active !in rows && rows.isNotEmpty()) active = rows.first()
         val amount = (CalcEngine.evaluate(text.replace(',', '.')) as? CalcResult.Value)?.value
         val foreign = active.takeIf { it != home } ?: rows.firstOrNull { it != home } ?: active

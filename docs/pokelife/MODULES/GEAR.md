@@ -1,5 +1,7 @@
 # GEAR: practical tools
 
+PokéLife Calculator and PokéLife Currency Converter also open directly from Android’s launcher. They share the same settings and saved data as GEAR.
+
 ## Purpose
 
 GEAR is PokéLife's set of phone tools: calculators, converters, clocks, picture and video tools, sensors and a camera. Each tool should stand up to a good free app that does the same job, open fast, and be honest about its limits.

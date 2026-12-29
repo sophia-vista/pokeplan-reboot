@@ -25,11 +25,13 @@ class LinkCalendarOverlay(private val model: AppModel) : CalendarOverlay {
 
     override fun open(eventId: String) {
         val target = LinkInPlan.target(model.linkData, eventId) ?: return
-        model.open(Place.LINK, focusTab = false)
-        if (target.personId != null) {
-            model.linkPersonTab = 0
-            model.linkPersonId = target.personId
-            model.linkSection = LinkSection.PEOPLE
-        } else app.pokeplan.ui.link.openReminders(model, dates = !target.followUp)
+        jump(model, null) {
+            model.open(Place.LINK, focusTab = false)
+            if (target.personId != null) {
+                model.linkPersonTab = 0
+                model.linkPersonId = target.personId
+                model.linkSection = LinkSection.PEOPLE
+            } else app.pokeplan.ui.link.openReminders(model, dates = !target.followUp)
+        }
     }
 }

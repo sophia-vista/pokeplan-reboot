@@ -132,6 +132,58 @@
             </intent-filter>
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/camera_shortcuts" />
         </activity>
+        <activity
+            android:name=".NotesActivity"
+            android:exported="true"
+            android:label="@string/utility_notes"
+            android:icon="@mipmap/ic_utility_notes"
+            android:roundIcon="@mipmap/ic_utility_notes"
+            android:taskAffinity="app.pokeplan.notes"
+            android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".CalendarActivity"
+            android:exported="true"
+            android:label="@string/utility_calendar"
+            android:icon="@mipmap/ic_utility_calendar"
+            android:roundIcon="@mipmap/ic_utility_calendar"
+            android:taskAffinity="app.pokeplan.calendar"
+            android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".CalculatorActivity"
+            android:exported="true"
+            android:label="@string/utility_calculator"
+            android:icon="@mipmap/ic_utility_calculator"
+            android:roundIcon="@mipmap/ic_utility_calculator"
+            android:taskAffinity="app.pokeplan.calculator"
+            android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name=".CurrencyActivity"
+            android:exported="true"
+            android:label="@string/utility_currency"
+            android:icon="@mipmap/ic_utility_currency"
+            android:roundIcon="@mipmap/ic_utility_currency"
+            android:taskAffinity="app.pokeplan.currency"
+            android:launchMode="singleTask">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
         <activity-alias
             android:name="ViewPermissionUsageActivity"
             android:exported="true"

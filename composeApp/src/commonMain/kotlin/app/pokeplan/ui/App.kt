@@ -569,6 +569,7 @@ class AppModel(
 
     /** A checklist lives on the task engine; Notes only points to it. */
     fun openChecklist(listId: String) {
+        module = Module.PLAN
         checklistToShow = listId
         tasksView = app.pokeplan.ui.plan.TasksView.ALL
         planSection = PlanSection.TASKS
@@ -740,6 +741,7 @@ class AppModel(
 
     fun tick() {
         store.tick()
+        notes?.sync()
         // Only the modules that are open: a closed module's getter opens it right here on the main thread (its whole document, Keystore calls for sealed rows), or
         // waits for the open already running on another thread. A diagnostics report showed 1 to 8 s freezes from exactly that; a closed module reads what it missed when it opens.
         if (careHandle.ready) care.sync()
@@ -902,6 +904,8 @@ fun App(
     startupDark: Boolean? = null,
     lockedModules: Set<Module> = emptySet(),
     fixedClock: Clock? = null,
+    utility: UtilityApp? = null,
+    closeUtility: () -> Unit = {},
 ) {
     // Survives the process being killed: indexes of the module and section only, never text or records.
     var navSaved by rememberSaveable { mutableStateOf("") }
@@ -1060,10 +1064,13 @@ fun App(
             val clock = store.now
             AppBackdrop(model.data.settings.appBackground, clock.hour, clock.minute, dark)
             CompositionLocalProvider(LocalReduceMotion provides reduceMotion, app.pokeplan.ui.theme.LocalPlainText provides model.data.settings.plainLongText) {
-                if (!model.data.onboarded) {
+                if (!model.data.onboarded && utility == null) {
                     PixelBackground("bw12", Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().safeDrawingPadding()) { OnboardingScreen(store) } }
                 } else {
-                    CompositionLocalProvider(app.pokeplan.ui.plan.LocalTaskLists provides model.data.lists, app.pokeplan.ui.screens.LocalBuddy provides model.data.player.buddy, LocalUiSound provides model::tap, LocalUiHaptic provides model::haptic, app.pokeplan.ui.link.LocalPhotoBytes provides model::linkPhotoBytes) { MainShell(model, focusTab, start, launches) }
+                    CompositionLocalProvider(app.pokeplan.ui.plan.LocalTaskLists provides model.data.lists, app.pokeplan.ui.screens.LocalBuddy provides model.data.player.buddy, LocalUiSound provides model::tap, LocalUiHaptic provides model::haptic, app.pokeplan.ui.link.LocalPhotoBytes provides model::linkPhotoBytes) {
+                        if (utility == null) MainShell(model, focusTab, start, launches)
+                        else UtilityScreen(model, utility, closeUtility)
+                    }
                 }
             }
             if (curtain) StartupCurtain(startupDark ?: dark) { curtain = false }

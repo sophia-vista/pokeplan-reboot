@@ -70,13 +70,14 @@ import app.pokeplan.app.gear.gearUsed
 import app.pokeplan.app.placeOf
 
 @Composable
-fun GearScreen(model: AppModel, start: GearTool? = null, onClose: () -> Unit) = app.pokeplan.ui.theme.ModuleTone(app.pokeplan.ui.theme.ModuleAccent.GEAR) { GearBody(model, start, onClose) }
+fun GearScreen(model: AppModel, start: GearTool? = null, standalone: Boolean = false, onClose: () -> Unit) = app.pokeplan.ui.theme.ModuleTone(app.pokeplan.ui.theme.ModuleAccent.GEAR) { GearBody(model, start, standalone, onClose) }
 
 @Composable
-private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
+private fun GearBody(model: AppModel, start: GearTool?, standalone: Boolean, onClose: () -> Unit) {
     var open by remember { mutableStateOf(start) }
     var used by remember { mutableIntStateOf(0) }
     val tool = open
+    val closeTool: () -> Unit = { if (standalone) onClose() else open = null }
     val store = model.store
     val gear = model.data.gear
     var history by remember(tool) { mutableStateOf(false) }
@@ -112,11 +113,11 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
         if (tool == GearTool.COMPOSITION) {
             app.pokeplan.ui.BackHandler { open = null }
             CompositionCameraTool(model, { used++ }) { HelperBar(model, tool, used, offer = true) { sheet = true } }
-            if (sheet) HelperSheet(model, tool, { sheet = false }) { open = null }
+            if (sheet) HelperSheet(model, tool, { sheet = false }, closeTool)
             return
         }
         SectionScaffold(
-            tool.label, null, { open = null }, color = ModuleAccent.GEAR.header,
+            tool.label, null, closeTool, color = ModuleAccent.GEAR.header,
             trailing = {
                 if (tool == GearTool.CALCULATOR) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -153,7 +154,7 @@ private fun GearBody(model: AppModel, start: GearTool?, onClose: () -> Unit) {
                 GearTool.COMPOSITION -> Unit
             }
             if (tool != GearTool.CALCULATOR) helper()
-            if (sheet) HelperSheet(model, tool, { sheet = false }) { open = null }
+            if (sheet) HelperSheet(model, tool, { sheet = false }, closeTool)
         }
     }
 }

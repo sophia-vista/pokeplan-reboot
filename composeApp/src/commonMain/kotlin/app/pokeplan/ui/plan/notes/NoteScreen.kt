@@ -149,24 +149,26 @@ private fun withSiteNames(text: String): AnnotatedString? {
 private fun tagsOf(text: String) = text.split(',').map { it.trim() }.filter { it.isNotEmpty() }
 
 @Composable
-internal fun NoteScreen(model: AppModel, store: NotesStore, id: String, fresh: Boolean, newType: NoteType? = null) {
+internal fun NoteScreen(model: AppModel, store: NotesStore, initialId: String, fresh: Boolean, newType: NoteType? = null) {
+    var id by remember(initialId) { mutableStateOf(initialId) }
     val back = { model.notesBack() }
     val stored = model.notesData.notes.firstOrNull { it.id == id && !it.trashed }
     if (stored == null && !fresh) return NotePage("Note", back) { Text("That note is gone", Modifier.padding(Spacing.Page)) }
-    val start = remember(id) { store.note(id) ?: Note(id, type = newType, body = newType?.let(NoteFields::starting).orEmpty()) }
-    var fields by remember(id) { mutableStateOf(start.fields) }
-    var counting by remember(id) { mutableStateOf(start.counting) }
-    var title by remember(id) { mutableStateOf(start.title) }
-    var folder by remember(id) { mutableStateOf(start.folder) }
-    var tags by remember(id) { mutableStateOf(start.tags.joinToString(", ")) }
-    var next by remember(id) { mutableStateOf(0) }
-    var lines by remember(id) { mutableStateOf(MarkdownBlocks.parse(start.body).map { Line(next++, it) }) }
-    var focused by remember(id) { mutableStateOf<Int?>(null) }
-    var selection by remember(id) { mutableStateOf(TextRange.Zero) }
-    var wanted by remember(id) { mutableStateOf(if (fresh && start.body.isEmpty()) lines.firstOrNull()?.key else null) }
-    var writing by remember(id) { mutableStateOf(fresh) }
-    var opened by remember(id) { mutableStateOf<Int?>(null) }
-    var touched by remember(id) { mutableStateOf(false) }
+    val start = remember(initialId) { store.note(id) ?: Note(id, type = newType, body = newType?.let(NoteFields::starting).orEmpty()) }
+    var fields by remember(initialId) { mutableStateOf(start.fields) }
+    var counting by remember(initialId) { mutableStateOf(start.counting) }
+    var title by remember(initialId) { mutableStateOf(start.title) }
+    var folder by remember(initialId) { mutableStateOf(start.folder) }
+    var tags by remember(initialId) { mutableStateOf(start.tags.joinToString(", ")) }
+    var next by remember(initialId) { mutableStateOf(0) }
+    var lines by remember(initialId) { mutableStateOf(MarkdownBlocks.parse(start.body).map { Line(next++, it) }) }
+    var focused by remember(initialId) { mutableStateOf<Int?>(null) }
+    var selection by remember(initialId) { mutableStateOf(TextRange.Zero) }
+    var wanted by remember(initialId) { mutableStateOf(if (fresh && start.body.isEmpty()) lines.firstOrNull()?.key else null) }
+    var writing by remember(initialId) { mutableStateOf(fresh) }
+    var opened by remember(initialId) { mutableStateOf<Int?>(null) }
+    var baseline by remember(initialId) { mutableStateOf(store.note(id)) }
+    var lastDraft by remember(initialId) { mutableStateOf(start) }
 
     fun body(): String {
         val last = lines.lastOrNull()
@@ -175,14 +177,17 @@ internal fun NoteScreen(model: AppModel, store: NotesStore, id: String, fresh: B
     }
 
     fun save() {
-        val words = body()
-        if (!touched) touched = fields != start.fields || counting != start.counting || title != start.title || folder != start.folder || tags != start.tags.joinToString(", ") || words != start.body
-        if (!touched) return
-        val now = store.note(id) ?: start
-        model.rewarded(store.write(now.copy(title = title.trim(), folder = folder.trim(), tags = tagsOf(tags), body = words, fields = fields, counting = counting)))
+        val draft = lastDraft.copy(title = title.trim(), folder = folder.trim(), tags = tagsOf(tags), body = body(), fields = fields, counting = counting)
+        if (draft == lastDraft) return
+        val result = store.saveEdit(draft, baseline)
+        baseline = result.saved
+        id = result.saved?.id ?: id
+        lastDraft = draft.copy(id = id)
+        model.rewarded(result.rewards)
+        if (result.copied) model.say("This note changed in another window. Your edits were saved as a copy.")
     }
     LaunchedEffect(title, folder, tags, lines, fields, counting) { delay(800); save() }
-    DisposableEffect(id) { onDispose { save() } }
+    DisposableEffect(initialId) { onDispose { save() } }
 
     fun replace(key: Int, block: Block) { lines = lines.map { if (it.key == key) it.copy(block = block) else it } }
 
@@ -253,10 +258,8 @@ internal fun NoteScreen(model: AppModel, store: NotesStore, id: String, fresh: B
         media.add(picture, model.noteRoom()) { added, problem ->
             if (problem != null) model.say(problem, FeedbackKind.ERROR)
             if (added == null) return@add
-            val now = store.note(id) ?: start
             val line = if (picture) NoteDocs.pictureLine(added.name, added.id) else NoteDocs.fileLine(added.name, added.id)
-            model.rewarded(store.write(now.copy(body = if (now.body.isBlank()) line else now.body + "\n" + line)))
-            lines = MarkdownBlocks.parse(store.note(id)?.body ?: line).map { Line(next++, it) }
+            append(line)
         }
     }
     val quiz = remember(start.body) { Quizzes.of(start.body) }

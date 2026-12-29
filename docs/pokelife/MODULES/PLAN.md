@@ -1,5 +1,7 @@
 # PLAN
 
+PokéLife Notes and PokéLife Calendar also open directly from Android’s launcher. They share the same notes and events as PLAN.
+
 ## Purpose
 
 PLAN captures what needs doing, shows the right amount of it at the right time, and gives focused time to do it. It has three domains: **Tasks** (with Focus), **Events** and **Notes**.
