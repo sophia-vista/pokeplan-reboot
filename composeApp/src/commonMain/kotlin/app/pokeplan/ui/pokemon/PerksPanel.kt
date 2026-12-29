@@ -4,6 +4,8 @@ import app.pokeplan.app.canHold
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -298,29 +300,33 @@ internal fun PokemonPerks(p: OwnedPokemon, eggs: Boolean = true) {
 }
 
 @Composable
-internal fun HeldItemKeys(model: AppModel, p: OwnedPokemon) {
-    val store = model.store
-    val bag = model.data.player.inventory
-    var choosing by remember(p.id) { mutableStateOf(false) }
+internal fun HeldItemKeys(model: AppModel, p: OwnedPokemon, pick: () -> Unit) {
     val held = p.heldItem
     PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         if (held != null) {
-            PixelButton("Take item", { if (!store.takeItem(p.id)) model.say("The Bag has no room for another ${Items.name(held)}.") }, color = Pixel.InkSoft, compact = true)
-            PixelButton(if (choosing) "Close" else "Swap item", { choosing = !choosing }, color = Pixel.InkSoft, compact = true)
-        } else PixelButton(if (choosing) "Close" else "Give item", { choosing = !choosing }, color = Pixel.Tone, compact = true)
-    }
-    if (choosing) {
-        val holdable = bag.counts.filter { it.value > 0 && store.canHold(p.id, it.key) }.keys.sorted()
-        var failed by remember(bag, held) { mutableStateOf<String?>(null) }
-        if (holdable.isEmpty()) {
-            val message = if (held != null && bag.counts.any { (id, count) -> count > 0 && id != held && Items.holdable(id) }) {
-                "Free Bag space for ${Items.name(held)}."
-            } else if (held != null) "No other held items in the Bag." else "No held items in the Bag."
-            Text(message, style = MaterialTheme.typography.bodyMedium)
+            PixelButton("Take item", { if (!model.store.takeItem(p.id)) model.say("The Bag has no room for another ${Items.name(held)}.") }, color = Pixel.InkSoft, compact = true)
         }
-        holdable.forEach { id ->
+        PixelButton(if (held == null) "Give item" else "Swap item", pick, color = Pixel.Tone, compact = true)
+    }
+}
+
+@Composable
+internal fun HeldItemPicker(model: AppModel, p: OwnedPokemon, done: () -> Unit) {
+    val store = model.store
+    val bag = model.data.player.inventory
+    val held = p.heldItem
+    val holdable = bag.counts.filter { it.value > 0 && store.canHold(p.id, it.key) }.keys.sorted()
+    var failed by remember(bag, held) { mutableStateOf<String?>(null) }
+    if (holdable.isEmpty()) {
+        val message = if (held != null && bag.counts.any { (id, count) -> count > 0 && id != held && Items.holdable(id) }) {
+            "Free Bag space for ${Items.name(held)}."
+        } else if (held != null) "No other held items in the Bag." else "No held items in the Bag."
+        Text(message, style = MaterialTheme.typography.bodyMedium)
+    }
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+        items(holdable, key = { it }) { id ->
             val perk = HeldItems.perks[id]?.let { " (${pct(it.percent)} ${it.bucket.label()})" } ?: ""
-            ListRow(lead = { ItemIcon(id, size = Sizes.Icon) }, onClick = { if (store.holdItem(p.id, id)) choosing = false else failed = id }, onClickLabel = "Give ${Items.name(id)}") {
+            ListRow(lead = { ItemIcon(id, size = Sizes.Icon) }, onClick = { if (store.holdItem(p.id, id)) done() else failed = id }, onClickLabel = "Give ${Items.name(id)}") {
                 Text("${Items.name(id)}$perk", style = MaterialTheme.typography.bodyMedium)
                 if (failed == id) Text("Couldn’t give this item. Check the Bag.", style = MaterialTheme.typography.bodyMedium)
             }
