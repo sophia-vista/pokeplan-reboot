@@ -5,6 +5,8 @@ import app.pokeplan.app.grantPokemon
 import app.pokeplan.app.world.athlonHeat
 import app.pokeplan.app.world.athlonLeave
 import app.pokeplan.app.world.athlonStart
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import app.pokeplan.app.platform.BackupAccess
 import app.pokeplan.app.platform.BackupEntry
@@ -134,7 +136,12 @@ class ScreenshotTest {
     @org.junit.After
     fun restoreZone() = java.util.TimeZone.setDefault(originalZone)
 
-    private fun render(name: String, frames: Int = 60, fontScale: Float = 1f, height: Int = 1080, width: Int = 540, density: Float = 1.5f, minBytes: Int = 5_000, timer: kotlinx.coroutines.test.TestDispatcher? = null, interact: (ImageComposeScene) -> Unit = {}, content: @Composable () -> Unit) {
+    private fun ImageComposeScene.nodes(): List<SemanticsNode> {
+        fun collect(node: SemanticsNode): List<SemanticsNode> = listOf(node) + node.children.flatMap(::collect)
+        return semanticsOwners.flatMap { collect(it.rootSemanticsNode) }
+    }
+
+    private fun render(name: String, frames: Int = 60, fontScale: Float = 1f, height: Int = 1080, width: Int = 540, density: Float = 1.5f, minBytes: Int = 5_000, timer: kotlinx.coroutines.test.TestDispatcher? = null, advanceDelays: Boolean = false, verify: (ImageComposeScene) -> Unit = {}, interact: (ImageComposeScene) -> Unit = {}, content: @Composable () -> Unit) {
         if (name in ScreenshotCompare.GOLDEN) warmImages(width, height, Density(density, fontScale), frames, content)
         val scale = Density(density, fontScale)
         val scene = if (timer == null) ImageComposeScene(width = width, height = height, density = scale) { content() }
@@ -143,9 +150,10 @@ class ScreenshotTest {
             var nanos = 0L
             repeat(frames) {
                 timer?.scheduler?.runCurrent()
+                androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
                 scene.render(nanos).close()
                 nanos += 50_000_000
-                Thread.sleep(20)
+                if (advanceDelays) requireNotNull(timer).scheduler.advanceTimeBy(50L) else Thread.sleep(20)
             }
             frameNanos = nanos
             interact(scene)
@@ -157,7 +165,11 @@ class ScreenshotTest {
                 if (timer != null) timer.scheduler.advanceTimeBy(50L) else Thread.sleep(20)
             }
             timer?.scheduler?.runCurrent()
-            val bytes = scene.render(nanos).encodeToData(EncodedImageFormat.PNG)!!.bytes
+            androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+            val bytes = scene.render(nanos).use { image ->
+                image.encodeToData(EncodedImageFormat.PNG)!!.use { it.bytes }
+            }
+            verify(scene)
             File("build/screenshots/$name.png").apply { parentFile.mkdirs() }.writeBytes(bytes)
             // Golden gate: compare with the committed baseline (or write it under UPDATE_SCREENSHOTS=1). See
             // ScreenshotCompare and section 12 of docs/pokelife/ARCHITECTURE/TEST_STRATEGY.md.
@@ -2117,13 +2129,19 @@ class ScreenshotTest {
         }
     }
 
-    private fun cutscene(name: String, frames: Int, still: Boolean, scene: (GameStore) -> app.pokeplan.ui.screens.Cutscene) {
+    private fun cutscene(name: String, frames: Int, still: Boolean, finishEvolution: Boolean = false, scene: (GameStore) -> app.pokeplan.ui.screens.Cutscene) {
         val store = storeWithTeam(hatched = 1)
         store.changeSettings { it.copy(reduceMotion = still) }
         store.markRewardsSeen()
         val model = AppModel(store)
         model.cutscene = scene(store)
-        render(name, frames = frames) {
+        val timer = if (finishEvolution) kotlinx.coroutines.test.StandardTestDispatcher() else null
+        render(name, frames = frames, timer = timer, advanceDelays = finishEvolution, verify = { rendered ->
+            if (finishEvolution) {
+                val lines = rendered.nodes().flatMap { it.config.getOrNull(SemanticsProperties.Text).orEmpty() }
+                assertTrue(lines.any { it.text.endsWith("evolved into Charmeleon!") }, "Missing evolution result: $lines")
+            }
+        }) {
             PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.CutsceneHost(model) } }
         }
     }
@@ -2184,7 +2202,7 @@ class ScreenshotTest {
     }
 
     @Test
-    fun evolutionAnimatedEnds() = cutscene("evolution-end", frames = 360, still = false) {
+    fun evolutionAnimatedEnds() = cutscene("evolution-end", frames = 360, still = false, finishEvolution = true) {
         val before = it.grantPokemon(4, "test")
         app.pokeplan.ui.screens.Cutscene.Evolve(before, before.evolvedInto(5, "charmeleon"))
     }
@@ -5019,7 +5037,12 @@ class ScreenshotTest {
         render("launcher-forecast") { PixelTheme { app.pokeplan.ui.launcher.ForecastPage(sample, app.pokeplan.ui.launcher.LauncherPrefs(), 2, true, shownAt, {}, {}) } }
         render("launcher-widgets") { PixelTheme { app.pokeplan.ui.launcher.WidgetsPage(app.pokeplan.ui.launcher.LauncherPrefs(), {}, fakeHost, 2, {}) } }
         val moody = app.pokeplan.ui.launcher.BuddyMood().also { m -> m.meet(phone.data.player.pokemon.last(), app.pokeplan.ui.Emotion.SURPRISED, app.pokeplan.ui.Emotion.HAPPY) }
-        render("launcher-buddy") { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Night)) { androidx.compose.foundation.layout.Column(Modifier.padding(20.dp)) {
+        val buddy = requireNotNull(phone.data.player.buddy)
+        val visitor = requireNotNull(moody.visitor).pokemon
+        render("launcher-buddy", timer = kotlinx.coroutines.test.StandardTestDispatcher(), verify = { rendered ->
+            val portraits = rendered.nodes().flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+            assertTrue("${buddy.nickname}, level ${buddy.level}" in portraits && visitor.nickname in portraits, "Missing buddy or visitor: $portraits")
+        }) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Night)) { androidx.compose.foundation.layout.Column(Modifier.padding(20.dp)) {
             app.pokeplan.ui.launcher.WidgetBody(app.pokeplan.ui.launcher.WidgetSlot(app.pokeplan.ui.launcher.WidgetArea.HOME_TOP, app.pokeplan.ui.launcher.WidgetKind.BUDDY), env(AppModel(phone)).let { e -> app.pokeplan.ui.launcher.WidgetEnv(e.model, e.apps, e.prefs, e.host, null, 2, e.today, moody, false, false, {}, {}, {}, {}, {}, {}, {}, {}) })
         } } } }
         render("launcher-towns") { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.launcher.TownPicker("meadow", {}, {}) } } }

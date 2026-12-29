@@ -12,7 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 import org.junit.Rule
 
-@OptIn(ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalComposeUiApi::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class StartupScreenTest {
     @get:Rule val uiThread = UiThread()
     private fun words(node: SemanticsNode): String =
@@ -25,12 +25,15 @@ class StartupScreenTest {
     @Test
     fun theStartupScreenTurnsIntoTheApp() {
         val storage = MemoryStorage()
-        val scene = ImageComposeScene(width = 540, height = 1080, density = Density(1.5f)) {
-            App(storage, asyncModel = true)
+        val timer = kotlinx.coroutines.test.StandardTestDispatcher()
+        val scene = ImageComposeScene(coroutineContext = timer, width = 540, height = 1080, density = Density(1.5f)) {
+            App(storage, asyncModel = true, startupDispatcher = timer)
         }
         var nanos = 0L
         try {
             for (frame in 0 until 120) {
+                timer.scheduler.runCurrent()
+                androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
                 scene.render(nanos).close()
                 if (frame == 0) assertTrue(starting(scene), "the first frame was not the startup screen")
                 if (!starting(scene)) {
@@ -39,10 +42,10 @@ class StartupScreenTest {
                     if (naming && nodes.any { SemanticsActions.SetText in it.config && SemanticsProperties.Disabled !in it.config }) return
                     val dialogue = nodes.mapNotNull { it.config.getOrNull(SemanticsActions.OnClick) }
                         .firstOrNull { it.label == "Show all" || it.label == "Next" }
-                    if (dialogue != null) assertTrue(dialogue.action?.invoke() == true, "the greeting must advance")
+                    if (dialogue != null) performUiAction("advance greeting") { dialogue.action?.invoke() == true }
                 }
                 nanos += 50_000_000
-                Thread.sleep(5)
+                timer.scheduler.advanceTimeBy(50L)
             }
             kotlin.test.fail("a fresh launch must reach the editable trainer name")
         } finally {
