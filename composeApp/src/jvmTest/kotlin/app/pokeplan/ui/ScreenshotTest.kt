@@ -5151,7 +5151,7 @@ class ScreenshotTest {
                 }
             }
             val node = requireNotNull(found.minByOrNull { allNodes(it).size }) { "No control says $label" }
-            node.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
+            performUiAction(label) { node.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke() }
             repeat(20) { frameNanos += 50_000_000; scene.render(frameNanos).close(); Thread.sleep(15) }
         }
     }

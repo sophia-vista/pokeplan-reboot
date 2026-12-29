@@ -41,29 +41,37 @@ class TasksPageTest {
     private fun model() = AppModel(GameStore(MemoryStorage(), clock).also { it.start("Trainer", 25); it.markRewardsSeen() })
         .also { it.module = Module.PLAN; it.planSection = PlanSection.TASKS }
 
-    private class Page(val scene: ImageComposeScene) {
+    private class Page(val scene: ImageComposeScene, val queue: TestThreadQueue) {
         private var nanos = 0L
-        fun settle() = repeat(40) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(8) }
+        private fun frame() {
+            queue.drain()
+            scene.render(nanos).close()
+            nanos += 50_000_000
+        }
+        fun settle() = repeat(40) { frame(); Thread.sleep(8) }
         private fun SemanticsNode.tree(): List<SemanticsNode> = listOf(this) + children.flatMap { it.tree() }
         private fun nodes() = scene.semanticsOwners.flatMap { it.rootSemanticsNode.tree() }
         private fun SemanticsNode.words() = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
         fun words() = nodes().flatMap { it.words() }
         fun has(label: String) = label in words()
         fun type(old: String, new: String) {
-            nodes().first { it.config.getOrNull(SemanticsProperties.EditableText)?.text == old }.config[SemanticsActions.SetText].action!!.invoke(androidx.compose.ui.text.AnnotatedString(new))
-            scene.render(nanos).close(); nanos += 50_000_000
+            val field = nodes().first { it.config.getOrNull(SemanticsProperties.EditableText)?.text == old }
+            performUiAction("text entry") { field.config[SemanticsActions.SetText].action!!.invoke(androidx.compose.ui.text.AnnotatedString(new)) }
+            frame()
         }
         fun click(label: String) {
             val found = nodes().first { n -> SemanticsActions.OnClick in n.config && n.words().any { it == label } }
-            found.config[SemanticsActions.OnClick].action!!.invoke(); settle()
+            performUiAction(label) { found.config[SemanticsActions.OnClick].action!!.invoke() }
+            settle()
         }
     }
 
     private fun page(model: AppModel, block: (Page) -> Unit) {
-        val scene = ImageComposeScene(width = 540, height = 1500, density = Density(1.5f, 1f)) {
+        val queue = TestThreadQueue()
+        val scene = ImageComposeScene(width = 540, height = 1500, density = Density(1.5f, 1f), coroutineContext = queue) {
             PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } }
         }
-        try { block(Page(scene).also { it.settle() }) } finally { scene.close() }
+        try { block(Page(scene, queue).also { it.settle() }) } finally { scene.close() }
     }
 
     @Test

@@ -61,7 +61,7 @@ class WorldPagesTest {
             while (scene.semanticsOwners.none { nodes(it.rootSemanticsNode).any(::matches) } && System.nanoTime() < deadline) settle(5)
             val all = scene.semanticsOwners.flatMap { nodes(it.rootSemanticsNode) }
             val node = assertNotNull(all.filter(::matches).minByOrNull { words(it).trim().length }, "no control says $label among ${all.filter { it.config.contains(SemanticsActions.OnClick) }.map { words(it).trim() }}")
-            node.config[SemanticsActions.OnClick].action?.invoke()
+            performUiAction(label) { node.config[SemanticsActions.OnClick].action!!.invoke() }
             settle()
         }
     }
