@@ -57,7 +57,8 @@ import app.pokeplan.ui.Stage
 import app.pokeplan.ui.SceneStage
 import app.pokeplan.ui.SpriteAction
 import app.pokeplan.ui.Acquisition
-import app.pokeplan.ui.acquisitionOf
+import app.pokeplan.ui.acquisitionOfSource
+import app.pokeplan.ui.arrivalText
 import app.pokeplan.app.BuddyScene
 import androidx.compose.foundation.layout.offset
 import app.pokeplan.ui.TypePlate
@@ -73,7 +74,7 @@ import app.pokeplan.app.evolve
 import app.pokeplan.app.markScenePlayed
 
 sealed interface Cutscene {
-    data class Hatch(val pokemon: OwnedPokemon, val fromTask: Boolean, val how: app.pokeplan.app.Origin.How? = null) : Cutscene
+    data class Hatch(val pokemon: OwnedPokemon, val fromTask: Boolean, val how: app.pokeplan.app.Origin.How? = null, val source: String = "") : Cutscene
 
     data class Evolve(val before: OwnedPokemon, val after: OwnedPokemon, val option: app.pokeplan.core.pokemon.EvolutionOption? = null) : Cutscene
 
@@ -88,15 +89,18 @@ private val FlashGold = Color(0xFFFFE27A)
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun CutsceneHost(model: AppModel) {
-    val waiting = model.data.rewardLog.filter { !it.seen && !it.scenePlayed && it.source != GameStore.WORLD_SOURCE }
-        .flatMap { it.rewards.filterIsInstance<Reward.Hatched>() }
-        .firstOrNull { it.pokemon.id !in model.playedHatches }
+    val waiting = model.data.rewardLog.asSequence().filter { !it.seen && !it.scenePlayed && it.source != GameStore.WORLD_SOURCE }
+        .firstNotNullOfOrNull { entry ->
+            entry.rewards.filterIsInstance<Reward.Hatched>().firstOrNull { it.pokemon.id !in model.playedHatches }?.let {
+                Cutscene.Hatch(it.pokemon, it.fromTask, model.data.origins[it.pokemon.id]?.how, entry.source)
+            }
+        }
     val idle = model.cutscene == null
     LaunchedEffect(waiting?.pokemon?.id, idle) {
         if (idle && waiting != null) {
             model.playedHatches += waiting.pokemon.id
             model.store.markScenePlayed(waiting.pokemon.id)
-            model.cutscene = Cutscene.Hatch(waiting.pokemon, waiting.fromTask, model.data.origins[waiting.pokemon.id]?.how)
+            model.cutscene = waiting
         }
     }
     val inWorld = model.currentTab == app.pokeplan.ui.Tab.MODULES && model.module == Module.WORLD
@@ -111,11 +115,11 @@ fun CutsceneHost(model: AppModel) {
     }
     BackHandler(enabled = true, onBack = close)
     when (scene) {
-        is Cutscene.Hatch -> if (acquisitionOf(scene.how) == Acquisition.EGG) {
+        is Cutscene.Hatch -> if (acquisitionOfSource(scene.source, scene.how) == Acquisition.EGG) {
             val visitor = model.data.origins[scene.pokemon.id]?.visitor?.takeIf { scene.how == app.pokeplan.app.Origin.How.BEFRIENDED }
             var left by remember(scene.pokemon.id) { mutableStateOf(visitor == null) }
             if (left) HatchScene(model, scene, close) else VisitorLeavesEggScene(model, visitor!!) { left = true }
-        } else ArrivalScene(model, scene, acquisitionOf(scene.how), close)
+        } else ArrivalScene(model, scene, acquisitionOfSource(scene.source, scene.how), close)
         is Cutscene.Evolve -> EvolutionScene(model, scene, close)
         is Cutscene.World -> WorldMomentScene(model, scene.moment, close)
         is Cutscene.Mythical -> {
@@ -227,10 +231,13 @@ private fun HatchScene(model: AppModel, scene: Cutscene.Hatch, close: () -> Unit
     }
 
     val name = p.nickname
-    val egg = when {
-        scene.fromTask -> "Task Egg"
-        scene.how == app.pokeplan.app.Origin.How.BEFRIENDED -> "Egg a visitor left"
-        else -> "Egg"
+    val egg = when (scene.how) {
+        app.pokeplan.app.Origin.How.BEFRIENDED -> "Egg a visitor left"
+        app.pokeplan.app.Origin.How.POKEMON_CENTER -> "nurse's Egg"
+        app.pokeplan.app.Origin.How.SAFARI_EGG -> "Safari Zone Egg"
+        app.pokeplan.app.Origin.How.FOCUS_EGG -> "Focus Egg"
+        app.pokeplan.app.Origin.How.TASK_EGG -> "Task Egg"
+        else -> if (scene.fromTask) "Task Egg" else "Egg"
     }
     PlaceFrame(
         EvolutionPlace.of(p.form.types.firstOrNull()),
@@ -397,19 +404,10 @@ private fun ArrivalScene(model: AppModel, scene: Cutscene.Hatch, kind: Acquisiti
                 }
             }
         }
-        val prefix = if (shiny) "shiny " else ""
         SceneText(
             text = when {
                 !arrived -> when (kind) { Acquisition.ARRIVAL -> "Oh? Someone is coming over the meadow..."; Acquisition.FIELD -> "Oh? Something is running along the route..."; Acquisition.HABITAT -> "Oh? Something has settled into the habitat..."; Acquisition.POSTCARD -> "Oh? Delibird is bringing something..."; Acquisition.SAFARI -> "Oh? Something rustles in the tall grass..."; Acquisition.MET -> "Oh? Someone is here..."; else -> "Oh? The coins have turned something up..." }
-                else -> when (kind) {
-                    Acquisition.ARRIVAL -> "A ${prefix}new friend wandered over: $name!"
-                    Acquisition.FIELD -> "Poké Radar found a $prefix$name!"
-                    Acquisition.HABITAT -> "A $prefix$name dropped into your Secret Base!"
-                    Acquisition.POSTCARD -> "Delibird mail brought a $prefix$name!"
-                    Acquisition.SAFARI -> "A Friend Safari had a $prefix$name!"
-                    Acquisition.MET -> "A $prefix$name joined you!"
-                    else -> "Gimmighoul coins drew a $prefix$name!"
-                }
+                else -> kind.arrivalText(name, shiny)
             },
             detail = if (arrived) p.species.genus.takeIf { it.isNotEmpty() }?.let { "$name, the $it." } else null,
             done = arrived, skip = { arrived = true }, close = close,

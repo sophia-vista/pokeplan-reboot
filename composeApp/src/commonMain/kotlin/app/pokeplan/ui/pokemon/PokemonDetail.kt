@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -193,13 +195,13 @@ private const val MOOD_MILLIS = 2_500L
 
 private enum class DetailTab(val label: String) { GROWTH("Growth"), STATS("Stats"), MOVES("Moves"), ABOUT("About") }
 
-private enum class Sheet(val title: String) { MENU("Menu"), LEVEL("Level up"), ITEM("Use item"), EVOLVE("Evolve") }
+private enum class Sheet(val title: String) { MENU("Menu"), MOVES("Change moves"), LEVEL("Level up"), ITEM("Use item"), EVOLVE("Evolve") }
 
 @Composable
 internal fun PokemonDetail(model: AppModel, p: OwnedPokemon, back: () -> Unit) {
     var sheet by remember(p.id) { mutableStateOf<Sheet?>(null) }
     BackHandler(enabled = true, onBack = back)
-    BackHandler(enabled = sheet != null) { sheet = null }
+    BackHandler(enabled = sheet != null) { sheet = if (sheet == Sheet.MOVES) Sheet.MENU else null }
     DetailPage(model, p, back, sheet) { sheet = it }
 }
 
@@ -292,10 +294,11 @@ private fun DetailPage(model: AppModel, p: OwnedPokemon, back: () -> Unit, sheet
             if (evolves) PixelButton("Evolve", { show(Sheet.EVOLVE) }, Modifier.weight(1f), if (ready.isEmpty()) Pixel.InkSoft else Pixel.Gold, enabled = options.isNotEmpty(), main = ready.isNotEmpty(), maxLines = 2)
         }
     }
-    val close = { show(null) }
-    if (sheet != null) NavSheet(sheet.title, close) {
+    val close = { show(if (sheet == Sheet.MOVES) Sheet.MENU else null) }
+    if (sheet != null) NavSheet(sheet.title, close, scroll = sheet != Sheet.MOVES) {
         when (sheet) {
-            Sheet.MENU -> CompositionLocalProvider(LocalOpenSections provides true) { DetailMenu(model, p, back) }
+            Sheet.MENU -> CompositionLocalProvider(LocalOpenSections provides true) { DetailMenu(model, p, back) { show(Sheet.MOVES) } }
+            Sheet.MOVES -> MovePicker(model, p, close)
             Sheet.LEVEL -> LevelUp(model, p, ready, { show(Sheet.EVOLVE) }, close)
             Sheet.ITEM -> UseItems(model, p, items, close)
             Sheet.EVOLVE -> EvolutionChoices(model, p, options, close)
@@ -400,10 +403,13 @@ private fun MoveStrip(m: app.pokeplan.core.dex.MoveInfo, mastered: Boolean) {
 }
 
 @Composable
-private fun DetailMenu(model: AppModel, p: OwnedPokemon, back: () -> Unit) {
+private fun DetailMenu(model: AppModel, p: OwnedPokemon, back: () -> Unit, changeMoves: () -> Unit) {
     val isGuardian = Guardians.canBe(p)
     NameBox(model, p)
-    MovesBox(model, p)
+    DetailBox("Moves") {
+        if (p.moves.isNotEmpty()) PixelButton("Natural moves", { model.store.setMoves(p.id, emptyList()) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        PixelButton("Change moves", changeMoves, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
+    }
     RoleBox(model, p, isGuardian)
     if (model.data.world.honours[p.id] != null) {
         Rule()
@@ -442,24 +448,20 @@ private fun moveText(m: app.pokeplan.core.dex.MoveInfo): String =
     m.name + ", " + m.category.titleCased + (m.power?.let { ", power $it" } ?: "")
 
 @Composable
-private fun MovesBox(model: AppModel, p: OwnedPokemon) = DetailBox("Moves") {
+internal fun MovePicker(model: AppModel, p: OwnedPokemon, done: () -> Unit) {
     val store = model.store
-    var choosing by remember(p.id) { mutableStateOf(false) }
     val active = p.activeMoves
-    if (p.moves.isNotEmpty()) PixelButton("Natural moves", { store.setMoves(p.id, emptyList()) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-    if (!choosing) PixelButton("Change moves", { choosing = true }, Modifier.fillMaxWidth(), Pixel.Tone, compact = true)
-    else {
-        Rule()
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text("Choose up to ${Moveset.MAX}", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
-            PixelButton("Done", { choosing = false }, color = Pixel.Tone, compact = true)
-        }
-        val chosen = active.map { it.identifier }
-        val available = Moveset.learnable(p)
-        var replace by remember(p.id, chosen) { mutableStateOf<String?>(null) }
-        var notice by remember(p.id, chosen) { mutableStateOf<Pair<String, String>?>(null) }
-        if (available.isEmpty()) Text("No moves available at this level.", style = MaterialTheme.typography.bodyMedium)
-        available.forEach { m ->
+    val chosen = active.map { it.identifier }
+    val available = remember(p.form, p.level) { Moveset.learnable(p) }
+    var replace by remember(p.id, chosen) { mutableStateOf<app.pokeplan.core.dex.MoveInfo?>(null) }
+    var notice by remember(p.id, chosen) { mutableStateOf<Pair<String, String>?>(null) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        Text("Chosen ${chosen.size} / ${Moveset.MAX}", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
+        PixelButton("Done", done, color = Pixel.Tone, compact = true)
+    }
+    if (available.isEmpty()) Text("No moves available at this level.", style = MaterialTheme.typography.bodyMedium)
+    LazyColumn(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
+        items(available, key = { it.identifier }) { m ->
             val on = m.identifier in chosen
             ListRow(
                 lead = { TypePlate(m.type, width = 56.dp) },
@@ -468,7 +470,7 @@ private fun MovesBox(model: AppModel, p: OwnedPokemon) = DetailBox("Moves") {
                     replace = null
                     when {
                         on && chosen.size == 1 -> notice = m.identifier to "Keep one move. Add another first."
-                        !on && chosen.size >= Moveset.MAX -> replace = m.identifier
+                        !on && chosen.size >= Moveset.MAX -> replace = m
                         else -> {
                             val next = if (on) chosen - m.identifier else chosen + m.identifier
                             if (!store.setMoves(p.id, next)) notice = m.identifier to "Try resetting to natural moves first."
@@ -480,19 +482,19 @@ private fun MovesBox(model: AppModel, p: OwnedPokemon) = DetailBox("Moves") {
                 Text(moveText(m) + if (on) " (chosen)" else "", style = MaterialTheme.typography.bodyLarge, color = if (on) Pixel.Green else Pixel.Ink)
                 notice?.takeIf { it.first == m.identifier }?.let { Text(it.second, style = MaterialTheme.typography.bodyMedium) }
             }
-            if (replace == m.identifier) {
-                Text("Which move should ${m.name} replace?", style = MaterialTheme.typography.bodyLarge)
-                PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    active.forEach { old ->
-                        PixelButton(old.name, {
-                            val next = chosen.map { if (it == old.identifier) m.identifier else it }
-                            if (!store.setMoves(p.id, next)) notice = m.identifier to "Try resetting to natural moves first."
-                            replace = null
-                        }, color = Pixel.InkSoft, compact = true)
-                    }
-                    PixelButton("Cancel", { replace = null }, color = Pixel.InkSoft, compact = true)
-                }
+        }
+    }
+    replace?.let { move ->
+        NavSheet("Teach ${move.name}", { replace = null }) {
+            Text("Which move should it replace?", style = MaterialTheme.typography.bodyLarge)
+            active.forEach { old ->
+                PixelButton(old.name, {
+                    val next = chosen.map { if (it == old.identifier) move.identifier else it }
+                    if (!store.setMoves(p.id, next)) notice = move.identifier to "Try resetting to natural moves first."
+                    replace = null
+                }, Modifier.fillMaxWidth(), color = Pixel.InkSoft, compact = true)
             }
+            PixelButton("Cancel", { replace = null }, Modifier.fillMaxWidth(), color = Pixel.InkSoft, compact = true)
         }
     }
 }

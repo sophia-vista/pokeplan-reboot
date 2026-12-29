@@ -51,11 +51,13 @@ internal fun ModuleMenuKey(
     page: (@Composable (close: () -> Unit) -> Unit)? = null,
     onPlace: (String?) -> Unit,
 ) {
+    val standalone = app.pokeplan.ui.LocalUtilityApp.current != null
+    if (standalone && page == null) return
     var show by remember { mutableStateOf(false) }
     app.pokeplan.ui.theme.GlyphKey("menu", "Menu", { show = true })
     if (show) SideMenu(module, { show = false }) { close ->
         val today = MenuEntry(TODAY, "poke-ball", "Today", tint = module.look.accent)
-        SideMenuRows(module, listOf(today) + sections, current ?: TODAY, page?.let { offered -> { offered { close {} } } }) { e ->
+        SideMenuRows(module, if (standalone) emptyList() else listOf(today) + sections, current ?: TODAY, page?.let { offered -> { offered { close {} } } }) { e ->
             close {
                 // Choosing a place is moving on: a waiting "back to where the jump started" lapses.
                 model.recordReturn = null
@@ -66,14 +68,16 @@ internal fun ModuleMenuKey(
 }
 
 @Composable
-fun NavSheet(title: String, onClose: () -> Unit, content: @Composable () -> Unit) {
+fun NavSheet(title: String, onClose: () -> Unit, scroll: Boolean = true, content: @Composable () -> Unit) {
     PixelSheet(onClose) { grip, close ->
         Row(grip.fillMaxWidth().padding(start = Spacing.Page, end = Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             PixelTitle(title, Modifier.weight(1f), maxLines = 2)
             PixelIconButton("close", "Close", close)
         }
         Column(
-            Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(start = Spacing.Page, top = Spacing.S, end = Spacing.Page, bottom = Spacing.Page),
+            Modifier.weight(1f, fill = false)
+                .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                .padding(start = Spacing.Page, top = Spacing.S, end = Spacing.Page, bottom = Spacing.Page),
             verticalArrangement = Arrangement.spacedBy(Spacing.M),
         ) { content() }
     }

@@ -27,10 +27,10 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.ScreenHeader
 
 @Composable
-fun NotesFullScreen(model: AppModel) {
+fun NotesFullScreen(model: AppModel, onClose: (() -> Unit)? = null) {
     ModuleTone(ModuleAccent.PLAN) {
         Box(Modifier.fillMaxSize().background(Pixel.Paper).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}) {
-            NotesView(model)
+            NotesView(model, onClose)
             Column(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars)) {
                 FeedbackHost(model)
                 app.pokeplan.ui.screens.UndoBar(model)

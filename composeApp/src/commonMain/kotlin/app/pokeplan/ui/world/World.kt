@@ -985,7 +985,7 @@ private fun WorldGains(model: AppModel, log: List<app.pokeplan.app.RewardEntry>,
                 entry.rewards.filterIsInstance<app.pokeplan.core.reward.Reward.Hatched>().forEach { r ->
                     val p = model.data.player.pokemon.firstOrNull { it.id == r.pokemon.id }
                     FactRow(
-                        r.describe(entry.source).removeSuffix("!"), tag,
+                        r.describe(entry.source, model.data.origins).removeSuffix("!"), tag,
                         lead = { Sprite(r.pokemon.shownForm.id, r.pokemon.isShiny, r.pokemon.nickname, size = Spacing.Target, cosmetic = CosmeticForms.artKey(r.pokemon)) },
                         chevron = p != null, onClick = p?.let { { openPokemon(it.id) } },
                     )

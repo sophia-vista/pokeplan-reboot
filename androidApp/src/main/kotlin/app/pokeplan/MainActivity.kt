@@ -67,7 +67,9 @@ import app.pokeplan.platform.AndroidTextFiles
 import app.pokeplan.platform.AndroidTorch
 import app.pokeplan.platform.androidGearServices
 
-class MainActivity : ComponentActivity() {
+open class MainActivity : ComponentActivity() {
+
+    protected open val utility: app.pokeplan.ui.UtilityApp? = null
 
     private val resumes = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
@@ -170,7 +172,7 @@ class MainActivity : ComponentActivity() {
                     CompositionLocalProvider(app.pokeplan.ui.base.LocalShareText provides ::shareText) {
                         App(
                             storage, careStorage = care, healStorage = heal, mintStorage = mint, baseStorage = base, linkStorage = link, integrationsStorage = integrations, notesStorage = notes, noteFiles = noteFiles, noteMedia = noteMedia, recipePhotos = recipePhotos, placesStorage = places, placeServices = placeServices, startNotes = first.notes, focusTab = true, motion = motion, start = place, startPokemon = first.pokemon, startAddTask = first.addTask, startNewNote = first.newNote, startFromLauncher = first.fromLauncher, startSharedText = first.sharedText, startTarget = first.target, startFocusNow = first.startFocus, launches = launches, externalChanges = resumes,
-                            cries = AndroidCryPlayer(this@MainActivity), haptics = AndroidHaptics(this@MainActivity), files = AndroidFileSaver(this@MainActivity), calendars = calendars, phone = AndroidPhoneState(this@MainActivity), torch = torch, capabilities = AndroidCapabilities(this@MainActivity), sensors = sensors, services = gearServices, camera = cameraHost, backups = backups, deviceGate = gate, health = health, textFiles = textFiles, images = images, galleryPhotos = galleryPhotos, filePhotos = filePhotos, imageViewer = app.pokeplan.platform.AndroidImageViewer(this@MainActivity), appLauncher = app.pokeplan.platform.AndroidAppLauncher(this@MainActivity), updates = updates, launcher = app.pokeplan.launcher.AndroidLauncherAccess(this@MainActivity), capture = capture, huawei = app.pokeplan.huawei.AndroidHuaweiReader(this@MainActivity), contacts = contacts, onDataChanged = ::keepWidgetsCurrent, onCareChanged = ::careChanged, onBreathing = ::holdForBreathing, onHealChanged = ::healChanged, onMintChanged = ::mintChanged, onBaseChanged = ::homeChanged, onLinkChanged = ::linkChanged, onDark = ::matchSystemBars, asyncModel = true, startupDark = startupDark, lockedModules = locked,
+                            cries = AndroidCryPlayer(this@MainActivity), haptics = AndroidHaptics(this@MainActivity), files = AndroidFileSaver(this@MainActivity), calendars = calendars, phone = AndroidPhoneState(this@MainActivity), torch = torch, capabilities = AndroidCapabilities(this@MainActivity), sensors = sensors, services = gearServices, camera = cameraHost, backups = backups, deviceGate = gate, health = health, textFiles = textFiles, images = images, galleryPhotos = galleryPhotos, filePhotos = filePhotos, imageViewer = app.pokeplan.platform.AndroidImageViewer(this@MainActivity), appLauncher = app.pokeplan.platform.AndroidAppLauncher(this@MainActivity), updates = updates, launcher = app.pokeplan.launcher.AndroidLauncherAccess(this@MainActivity), capture = capture, huawei = app.pokeplan.huawei.AndroidHuaweiReader(this@MainActivity), contacts = contacts, onDataChanged = ::keepWidgetsCurrent, onCareChanged = ::careChanged, onBreathing = ::holdForBreathing, onHealChanged = ::healChanged, onMintChanged = ::mintChanged, onBaseChanged = ::homeChanged, onLinkChanged = ::linkChanged, onDark = ::matchSystemBars, asyncModel = true, startupDark = startupDark, lockedModules = locked, utility = utility, closeUtility = ::finish,
                         )
                     }
                 }
@@ -416,6 +418,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun launchFrom(intent: Intent?): AppLaunch {
+        if (utility != null) return AppLaunch(place = null)
         // Shared to "Note (PokéLife)": the file or text is imported as a note (PLAN.md 9A).
         // Anything shared to PokéLife goes to the one Add screen, which saves nothing until the player says where.
         val send = intent?.takeIf { it.action == Intent.ACTION_SEND }
