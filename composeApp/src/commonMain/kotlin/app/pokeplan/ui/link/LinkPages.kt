@@ -68,6 +68,8 @@ internal fun dayMonth(day: LocalDate): String = app.pokeplan.ui.AppFormats.dayMo
 internal fun weekdayShort(day: LocalDate): String = AppFormats.weekdayShort(day)
 
 @Composable
-internal fun LinkColumn(content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) { content() }
+internal fun LinkColumn(title: String? = null, content: @Composable () -> Unit) {
+    app.pokeplan.ui.theme.GroupBox(title) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) { content() }
+    }
 }

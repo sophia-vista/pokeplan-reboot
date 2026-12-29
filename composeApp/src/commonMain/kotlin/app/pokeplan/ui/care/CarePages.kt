@@ -68,7 +68,7 @@ import app.pokeplan.ui.Glyph
 import app.pokeplan.ui.theme.ListRow
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.PillFlow
-import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
@@ -293,7 +293,7 @@ internal fun CheckInPage(model: AppModel, page: CarePage.CheckIn) {
                     model.haptic()
                 }
             }
-            if (chosen.isNotEmpty()) TextBox {
+            if (chosen.isNotEmpty()) GroupBox {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
                     chosen.forEach { e ->
                         Strength(e.label, feelings[e]) { v ->

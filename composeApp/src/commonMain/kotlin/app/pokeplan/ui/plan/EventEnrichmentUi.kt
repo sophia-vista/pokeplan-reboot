@@ -55,7 +55,7 @@ import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.PixelShape
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.ui.theme.GroupBox
 import kotlinx.coroutines.delay
 import app.pokeplan.app.plan.newEventId
 
@@ -189,7 +189,7 @@ internal fun KeptNotesBox(model: AppModel, startOpen: Boolean = false) {
     var confirming by remember { mutableStateOf<String?>(null) }
     PixelButton(if (shown) "Hide kept notes" else "Kept notes (${kept.size})", { shown = !shown }, color = Pixel.InkSoft, compact = true)
     if (!shown) return
-    TextBox {
+    GroupBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             kept.sortedByDescending { it.seen?.day.orEmpty() }.forEach { e ->
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {

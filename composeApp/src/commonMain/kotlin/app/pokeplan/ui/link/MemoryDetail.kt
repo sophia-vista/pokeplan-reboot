@@ -36,6 +36,7 @@ import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.theme.TextBox
 
 private val accent get() = ModuleAccent.LINK.accent
@@ -63,13 +64,12 @@ internal fun MemoryDetail(model: AppModel, memory: Memory, onEdit: () -> Unit, o
         }
     }
     androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.theme.LocalOpenSections provides true) {
-        if (photos.isNotEmpty()) TextBox {
+        if (photos.isNotEmpty()) GroupBox("Photos") {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                FieldLabel("Photos")
                 PhotoGrid(photos) { openPhotos(model, photos, it) }
             }
         }
-        if (people.isNotEmpty() || chapters.isNotEmpty() || events.isNotEmpty()) TextBox {
+        if (people.isNotEmpty() || chapters.isNotEmpty() || events.isNotEmpty()) GroupBox {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 if (people.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     FieldLabel("People")
@@ -91,7 +91,7 @@ internal fun MemoryDetail(model: AppModel, memory: Memory, onEdit: () -> Unit, o
         }
         val tied = listOf(RecordRef.JOURNAL, RecordRef.BILL, RecordRef.CHORE, RecordRef.ACTIVITY)
         val self = RecordRef(RecordRef.MEMORY, memory.id)
-        if (model.integrationData.linksOf(self).any { it.module in tied }) TextBox {
+        if (model.integrationData.linksOf(self).any { it.module in tied }) GroupBox {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) { LinkedRecordsSection(model, self, tied, editable = false) }
         }
         if (canStart(model, app.pokeplan.ui.screens.Module.CARE)) PixelButton(

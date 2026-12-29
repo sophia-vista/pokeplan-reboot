@@ -172,7 +172,19 @@ internal fun TasksPage(model: AppModel, onBack: () -> Unit, onFocus: ((Task) -> 
         }
         Column(Modifier.fillMaxSize()) {
             PageTabs(TasksView.entries, view, { it.label }, app.pokeplan.ui.screens.TabsUnderHeader, ::go)
-            val coming = if (view == TasksView.UPCOMING) TaskViews.upcoming(live, store.now) else emptyList()
+            val completed = remember(model.data.tasks, model.data.pending) {
+                model.data.tasks.filter { it.state == TaskState.DONE }.mapTo(mutableSetOf()) { it.id }.apply {
+                    model.data.pending.mapTo(this) { it.original.id }
+                }
+            }
+            val (finishing, shown) = key(view, filter, selecting) {
+                app.pokeplan.ui.theme.rememberFinishing(
+                    if (view == TasksView.TODAY) today else live,
+                    { it.id }, { it.isOpen },
+                    { it.id in completed },
+                )
+            }
+            val coming = if (view == TasksView.UPCOMING) TaskViews.upcoming(shown, store.now) else emptyList()
             val tops = remember { mutableStateMapOf<LocalDate, Int>() }
             if (view == TasksView.UPCOMING) {
                 val scope = rememberCoroutineScope()
@@ -191,13 +203,13 @@ internal fun TasksPage(model: AppModel, onBack: () -> Unit, onFocus: ((Task) -> 
                 if (view == TasksView.ALL || view == TasksView.DONE) PullRevealSlot(reveal, reduce) {
                     TaskFilterBox(model, filter, { filter = it }, filtering, { filtering = it })
                 }
-                val rows = taskRows(model)
+                val rows = finishingTasks(finishing, taskRows(model))
                 when (view) {
                     TasksView.TODAY -> {
-                        TodayTasks(model, today, late.toSet(), rows)
+                        TodayTasks(model, shown, TaskViews.overdue(shown, store.now).toSet(), rows)
                     }
                     TasksView.UPCOMING -> {
-                        val before = TaskViews.overdue(live, store.now)
+                        val before = TaskViews.overdue(shown, store.now)
                         if (before.isNotEmpty()) Group { TaskGroup("From before", before, color = Pixel.Warning, card = rows) }
                         coming.groupBy { it.planned ?: it.due!!.date }.forEach { (day, ts) ->
                             Column(Modifier.fillMaxWidth().onGloballyPositioned { tops[day] = it.positionInParent().y.toInt() }) {
@@ -208,18 +220,18 @@ internal fun TasksPage(model: AppModel, onBack: () -> Unit, onFocus: ((Task) -> 
                     }
                     TasksView.ALL -> {
                         // Up and Down need the whole list in view, so they wait for a search or a difficulty filter to be cleared (PLAN.md 4.8).
-                        val inList = taskRows(model, showList = false, reorder = filter.query.isBlank() && filter.rank == null, nextOnly = true)
+                        val inList = finishingTasks(finishing, taskRows(model, showList = false, reorder = filter.query.isBlank() && filter.rank == null, nextOnly = true))
                         val pickable: @Composable (Task, LocalDate?) -> Unit = { t, _ ->
                             SelectableTaskRow(model, t, t.id in ticked) { on -> ticked = if (on) ticked + t.id else ticked - t.id }
                         }
                         if (list != null && list.kind != ListKind.TASKS) {
-                            val items = live.filter { it.listId == list.id && filter.copy(status = TaskFilter.Status.ANY).matches(it) }
+                            val items = shown.filter { it.listId == list.id && filter.copy(status = TaskFilter.Status.ANY).matches(it) }
                                 .sortedWith(compareBy<Task>({ !it.isOpen }, { it.createdAtMillis }))
                             if (items.isEmpty()) EmptyState("Nothing in ${list.name}", icon = list.icon)
                             else Group { TaskGroup(checklistTitle(model, list), items, card = if (selecting) pickable else inList, folded = isFolded(list.id), onFold = fold(list.id)) }
                             if (selecting) BulkBar(model, items, ticked) { selecting = false; ticked = emptySet() }
                         } else {
-                            val groups = TaskViews.outstanding(live, lists.map { it.id }, filter)
+                            val groups = TaskViews.outstanding(shown, lists.map { it.id }, filter)
                             if (groups.isEmpty()) EmptyState(
                                 if (filter.isNarrowed) "Nothing matches" else "No open tasks",
                                 icon = "journal",
@@ -268,6 +280,14 @@ internal fun TasksPage(model: AppModel, onBack: () -> Unit, onFocus: ((Task) -> 
             )
         }
     }
+}
+
+@Composable
+private fun finishingTasks(
+    finishing: app.pokeplan.ui.theme.Finishing<Task>,
+    row: @Composable (Task, LocalDate?) -> Unit,
+): @Composable (Task, LocalDate?) -> Unit = { task, day ->
+    app.pokeplan.ui.theme.FinishingRow(finishing.holds(task) && task.isOpen, { finishing.gone(task) }) { row(task, day) }
 }
 
 @Composable

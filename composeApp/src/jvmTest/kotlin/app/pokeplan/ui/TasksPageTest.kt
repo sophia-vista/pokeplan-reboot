@@ -78,6 +78,19 @@ class TasksPageTest {
     }
 
     @Test
+    fun completingATaskRemovesOnlyThatRowFromTheGroup() {
+        val m = model()
+        val task = m.store.addTask("Feed the cat", planned = m.store.today)
+        m.store.addTask("Water the plants", planned = m.store.today)
+        page(m) { p ->
+            p.click("Mark Feed the cat done")
+            assertTrue(!p.has("Mark Feed the cat done"), p.words().toString())
+            assertTrue(p.has("Mark Water the plants done"), p.words().toString())
+            assertEquals(TaskState.DONE, m.data.tasks.first { it.id == task.id }.state)
+        }
+    }
+
+    @Test
     fun aRowOpensTheTaskPageAndBackReturnsToTheSameTab() {
         val m = model()
         val task = m.store.addTask("Write the report", planned = m.store.today)

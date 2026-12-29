@@ -34,7 +34,6 @@ import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
-import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
@@ -84,8 +83,7 @@ internal fun OtherRecords(model: AppModel, query: String, onForm: (RecordForm) -
 
 @Composable
 private fun RecordSection(title: String, rows: @Composable () -> Unit) {
-    Column {
-        SectionLabel(title)
+    app.pokeplan.ui.theme.GroupBox(title) {
         rows()
     }
 }

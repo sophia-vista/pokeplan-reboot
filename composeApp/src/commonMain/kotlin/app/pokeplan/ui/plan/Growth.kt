@@ -32,7 +32,7 @@ import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.Accordion
 import app.pokeplan.ui.theme.PixelBar
-import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.pokemon.pct
 import app.pokeplan.ui.screens.TabButton
@@ -53,7 +53,7 @@ internal fun GrowthView(model: AppModel) {
         growthRanges.forEach { d -> TabButton("$d days", d == days, { days = d }, Modifier.weight(1f), role = androidx.compose.ui.semantics.Role.RadioButton) }
     }
     Accordion("Where your effort went", startOpen = true) {
-    TextBox {
+    GroupBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             val lists = model.data.lists
             val busy = wheel.lists.filter { wheel.score(it) > 0 }.sortedByDescending { wheel.score(it) }
@@ -80,7 +80,7 @@ internal fun GrowthView(model: AppModel) {
     }
     PlanInsights.estimateAccuracy(model.data.tasks)?.let { acc ->
         Accordion("Your estimates") {
-        TextBox {
+        GroupBox {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 val pct = (acc.averageRatio * 100).roundToInt()
                 Text(
@@ -113,7 +113,7 @@ internal fun GrowthView(model: AppModel) {
 private fun WeekBars(
     title: String, weeks: List<PlanInsights.WeekPoint>, value: (PlanInsights.WeekPoint) -> Int, label: (Int) -> String, color: Color,
 ) {
-    TextBox {
+    GroupBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             val max = (weeks.maxOfOrNull(value) ?: 0).coerceAtLeast(1)

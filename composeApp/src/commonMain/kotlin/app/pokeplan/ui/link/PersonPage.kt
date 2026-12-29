@@ -43,6 +43,7 @@ import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.theme.ToggleRow
 
@@ -93,7 +94,7 @@ internal fun PersonScreen(model: AppModel, personId: String) {
         footModifier = if (sub == null) Modifier.pokemonBarBand() else Modifier,
     ) {
         if (choosing) { UpTo { choosing = false }; PersonPicture(model, p) { choosing = false }; return@SectionScaffold }
-        if (editing) { UpTo { editing = false }; TextBox { PersonForm(model, p) { editing = false } }; return@SectionScaffold }
+        if (editing) { UpTo { editing = false }; GroupBox { PersonForm(model, p) { editing = false } }; return@SectionScaffold }
         val page = sub
         if (page == null && asking) DeletePerson(model, p, onKeep = { asking = false }, onClose = close)
         else if (page == null && archiving) ArchivePerson(model, p, onKeep = { archiving = false }, onClose = close)
@@ -216,7 +217,7 @@ private fun PersonLines(model: AppModel, p: Person, onPicture: () -> Unit, onPag
     app.pokeplan.ui.integrations.PersonEvents(model, p.id)
 
     FormDisclosure("More", moreOpen, { moreOpen = !moreOpen }) {
-        LinkColumn {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             val uri = androidx.compose.ui.platform.LocalUriHandler.current
             if (p.phones.isNotEmpty() || p.emails.isNotEmpty() || p.address.isNotBlank()) FormDisclosure("Contact", contactOpen, { contactOpen = !contactOpen }) {
                 LinkColumn {

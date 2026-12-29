@@ -41,7 +41,7 @@ import app.pokeplan.core.pokemon.Items
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.ui.theme.GroupBox
 
 private val bitmaps = mutableMapOf<String, ImageBitmap?>()
 
@@ -118,7 +118,7 @@ internal fun BerryLine(model: AppModel, onlyRipe: Boolean = false) {
 
 @Composable
 internal fun BerryPlotsPanel(plots: List<Plot>, now: Long, note: String?, onGather: (String) -> Unit) {
-    TextBox(Modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = Spacing.M, vertical = Spacing.M)) {
+    GroupBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Text("Berry plots", style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
             Text(

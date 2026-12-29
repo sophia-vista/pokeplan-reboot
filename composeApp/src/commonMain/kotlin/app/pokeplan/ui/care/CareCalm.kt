@@ -59,7 +59,7 @@ import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.app.careBuddy
 
 private const val BREATHE_IN_MILLIS = 4_000
@@ -78,7 +78,7 @@ internal fun CalmStage(model: AppModel, openPokemon: (String) -> Unit) {
     var seconds by model::calmBreakSeconds
     CareScene(model, openPokemon, CareStage.CALM)
     CareMethodBox(model, app.pokeplan.core.life.PokemonMethod.HOT_SPRING)
-    model.calmBreakResult?.let { line -> TextBox { Text(line, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) } }
+    model.calmBreakResult?.let { line -> GroupBox { Text(line, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) } }
     FormBox {
         FormStack {
             PixelChoice(listOf(60, 120), seconds, { if (it == 60) "1 minute" else "2 minutes" }, { s -> if (s != null) seconds = s }, label = "How long", key = ModuleAccent.CARE.accent)

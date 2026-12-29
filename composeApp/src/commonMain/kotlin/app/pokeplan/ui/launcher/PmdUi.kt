@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.pokeplan.ui.theme.DialogueColors
 import app.pokeplan.ui.theme.Pixel
+import app.pokeplan.ui.theme.groupPlate
 import app.pokeplan.ui.theme.PmdGlyph
 import app.pokeplan.ui.theme.PmdFont
 import app.pokeplan.ui.theme.PmdText
@@ -79,7 +80,7 @@ internal enum class PmdTone(val edge: Color, val band: Color, val deep: Color) {
 @Composable
 internal fun PmdBox(
     pixel: Int, modifier: Modifier = Modifier, tone: PmdTone = PmdTone.BLUE, inset: Int = 3, compact: Boolean = false,
-    alignTop: Boolean = false,
+    alignTop: Boolean = false, grouped: Boolean = false,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val density = LocalDensity.current.density
@@ -87,7 +88,8 @@ internal fun PmdBox(
     val band = LocalPlainBand.current
     val flush = LocalFlushRows.current
     Box(
-        modifier.then(if (fill) Modifier.fillMaxHeight() else Modifier).entrance().drawBehind { if (band == null) pmdFrame(pixel, tone) else drawRect(band) }
+        modifier.then(if (fill) Modifier.fillMaxHeight() else Modifier).entrance()
+            .then(if (grouped && band == null) Modifier.groupPlate(PmdPalette.Fill) else Modifier.drawBehind { if (band == null) pmdFrame(pixel, tone) else drawRect(band) })
             .padding(horizontal = ((SIDE + inset) * pixel / density).dp.let { if (compact) it else maxOf(it, Spacing.BoxX) }, vertical = if (flush) 0.dp else pmdBoxRoomY(pixel, density, inset).let { if (compact || fill) it else maxOf(it, Spacing.BoxY) }),
         content = if (!fill) content else { {
             Box(Modifier.fillMaxSize().clipToBounds(), contentAlignment = if (alignTop) Alignment.TopStart else Alignment.CenterStart) {

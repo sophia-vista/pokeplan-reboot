@@ -89,8 +89,7 @@ internal fun RemindersPage(model: AppModel, openPokemon: (String) -> Unit) {
         val open = link.openFollowUps()
         val months = LinkRules.reminderMonths(data, today)
         if (open.isEmpty() && months.isEmpty()) Text("Nothing to do and no dates yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        if (open.isNotEmpty()) LinkColumn {
-            Heading("To do")
+        if (open.isNotEmpty()) LinkColumn("To do") {
             open.forEach { f ->
                 val task = planTask(model, f)
                 androidx.compose.runtime.key(f.id) {
