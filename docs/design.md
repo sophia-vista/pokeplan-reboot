@@ -171,3 +171,7 @@ The full collection is one ordinary and one shiny copy of each, each a separate 
 
 - **Perfect builds** as a collection of their own: 31 IVs, a full EV spread, a fitting nature and ability.
 - Secret Base scenes with a photo mode, contests and seasonal days. See the ideas in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`.
+
+## Paldea Ace Tournament
+
+The battle copy keeps the matching Mega Stone form or Dynamax Band from team selection. The simulator resolves one transformation per player across the team. A Mega Stone enables its matching Mega form, while a Band enables three turns of Dynamax with Max Moves. Switching ends Dynamax. The battle log and current typing are reconstructed from the seed and saved choices when a battle resumes.

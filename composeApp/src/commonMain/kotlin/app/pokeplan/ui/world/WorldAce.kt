@@ -61,6 +61,7 @@ import app.pokeplan.world.AceEngine
 import app.pokeplan.world.AceFoe
 import app.pokeplan.world.AceFoes
 import app.pokeplan.world.AceMon
+import app.pokeplan.world.AceMove
 import app.pokeplan.world.AceSide
 import app.pokeplan.world.AceState
 import app.pokeplan.world.AceTournament
@@ -281,7 +282,7 @@ private fun TeamPick(foe: AceFoe, roster: List<OwnedPokemon>, battleBox: Set<Str
 }
 
 @Composable
-private fun Court(foe: FormInfo, mine: FormInfo, shiny: Boolean, strike: Int, still: Boolean) {
+private fun Court(foe: FormInfo, mine: FormInfo, shiny: Boolean, maxed: Boolean, strike: Int, still: Boolean) {
     val court = gamePicture("paldea/court")
     var rested by remember { mutableIntStateOf(strike) }
     val striking = strike != rested && !still
@@ -296,9 +297,11 @@ private fun Court(foe: FormInfo, mine: FormInfo, shiny: Boolean, strike: Int, st
                 action = if (striking) SpriteAction.ATTACK else SpriteAction.IDLE, actionKey = strike,
             )
         }
-        Box(Modifier.offset(middle, maxHeight * MINE_FOOT - box)) {
+        val mineScale = if (maxed) scale + (scale / 2).coerceAtLeast(1) else scale
+        val mineBox = pixelsDp(SPRITE_BOX * mineScale)
+        Box(Modifier.offset((maxWidth - mineBox) / 2, maxHeight * MINE_FOOT - mineBox)) {
             AnimatedSprite(
-                mine.id, shiny, Dex.species(mine.speciesId).name, size = box, animate = !still, ground = pixelsDp(0), fixedScale = scale,
+                mine.id, shiny, Dex.species(mine.speciesId).name, size = mineBox, animate = !still, ground = pixelsDp(0), fixedScale = mineScale,
                 action = if (striking) SpriteAction.ATTACK_UP else SpriteAction.IDLE_UP, actionKey = strike, onActionDone = { rested = strike },
             )
         }
@@ -311,25 +314,88 @@ private fun label(name: String, level: Int, side: AceSide): String =
 private fun share(side: AceSide): Float = side.hp / side.maxhp.coerceAtLeast(1).toFloat()
 
 @Composable
+private fun BattleDetails(view: AceView, team: List<AceMon>, foe: AceFoe, moves: List<AceMove>, onClose: () -> Unit) {
+    app.pokeplan.ui.BackHandler { onClose() }
+    Page {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Turn ${view.turn}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
+            PixelButton("Close", onClose, compact = true)
+        }
+        if (view.field.isNotEmpty()) Text(view.field.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
+        if (moves.isNotEmpty()) {
+            Text("Moves", style = MaterialTheme.typography.titleSmall, color = Pixel.Ink)
+            Text("Multipliers show type matchups only.", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+            moves.forEach { move ->
+                GamePanel(Modifier.fillMaxWidth()) {
+                    Text("${move.name}  ${move.info.match}", style = MaterialTheme.typography.titleSmall, color = Pixel.Ink)
+                    Text(move.info.summary, style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
+                    if (move.info.description.isNotEmpty()) Text(move.info.description, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+                }
+            }
+        }
+        for ((title, sides) in listOf("Your team" to view.mine, foe.teamName to view.foe)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, color = Pixel.Ink)
+            sides.sortedByDescending { it.active }.forEach { side ->
+                val own = sides === view.mine
+                val name = if (own) team[side.slot].set.name else Dex.species(foe.forms[side.slot].speciesId).name
+                val hp = if (own) "${side.hp}/${side.maxhp}" else percent(side)
+                GamePanel(Modifier.fillMaxWidth(), edge = if (side.active) Pixel.Violet else Pixel.Border) {
+                    Text("$name  $hp  ${side.status.uppercase()}", style = MaterialTheme.typography.titleSmall, color = Pixel.Ink)
+                    Text(listOf(side.types, side.changes).filter { it.isNotEmpty() }.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
+                    side.details.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft) }
+                }
+            }
+        }
+    }
+}
+
+private fun percent(side: AceSide): String = "${(100 * side.hp + side.maxhp - 1) / side.maxhp.coerceAtLeast(1)}%"
+
+@Composable
 private fun Battle(
     state: AceState, foe: AceFoe, team: List<AceMon>, view: AceView, strike: Int, busy: Boolean, prize: Boolean, still: Boolean,
     onChoose: (String) -> Unit, onGiveUp: () -> Unit, onDone: () -> Unit,
 ) {
     var switching by remember(view.turn, view.mustSwitch) { mutableStateOf(false) }
-    var tera by remember(view.turn) { mutableStateOf(false) }
+    var power by remember(view.turn, view.mustSwitch) { mutableStateOf("") }
+    val scroll = rememberScrollState()
+    var logOpen by remember { mutableStateOf(false) }
+    if (logOpen) {
+        StoryLog(view.history.map { LoggedLine(null, it) }) { logOpen = false }
+        return
+    }
     var quitting by remember(view.turn) { mutableStateOf(false) }
     val mine = view.mine.firstOrNull { it.active } ?: view.mine.firstOrNull() ?: return
     val theirs = view.foe.firstOrNull { it.active } ?: view.foe.firstOrNull() ?: return
     val mineMon = team.getOrNull(mine.slot) ?: return
     val foeForm = foe.forms.getOrNull(theirs.slot) ?: return
+    val moves = view.moves.map { it.shown(mine.maxed || power == "dynamax") }
+    var details by remember { mutableStateOf(false) }
+    if (details) {
+        BattleDetails(view, team, foe, moves) { details = false }
+        return
+    }
     val accent = Module.WORLD.look.accent
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Court(foeForm, mineMon.info, mineMon.shiny, strike, still)
+    Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
+        val form = if (mine.mega) Dex.form(mineMon.set.mega) ?: mineMon.info else mineMon.info
+        Court(foeForm, form, mineMon.shiny, mine.maxed, strike, still)
         Body {
             BattleBlock(
-                { BattleHealth(label(Dex.species(foeForm.speciesId).name, AceTournament.LEVEL, theirs), share(theirs), view.foe.map { !it.fainted }) },
-                { BattleHealth(label(mineMon.set.name, mineMon.set.level, mine), share(mine), "${mine.hp}/${mine.maxhp}") },
+                {
+                    BattleHealth(label(Dex.species(foeForm.speciesId).name, AceTournament.LEVEL, theirs), share(theirs), view.foe.map { !it.fainted })
+                    Text(listOf(percent(theirs), theirs.types, theirs.changes).filter { it.isNotEmpty() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+                },
+                {
+                    BattleHealth(label(if (mine.mega) form.name else mineMon.set.name, mineMon.set.level, mine), share(mine), "${mine.hp}/${mine.maxhp}")
+                    Text(listOf(mine.types, mine.changes).filter { it.isNotEmpty() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+                },
             )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                Text("Turn ${view.turn}", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = Pixel.Ink)
+                PixelButton("Details", { details = true }, color = accent, compact = true)
+                PixelButton("Battle log", { logOpen = true }, color = accent, compact = true)
+            }
+            if (view.field.isNotEmpty()) Text(view.field.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Pixel.Gold)
             if (view.told.isNotEmpty()) Text(view.told.joinToString(" "), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
             if (view.over) {
                 GamePanel(Modifier.fillMaxWidth(), edge = Pixel.Gold) {
@@ -348,28 +414,45 @@ private fun Battle(
                 }
                 if (!view.mustSwitch) PixelButton("Stay", { switching = false }, Modifier.fillMaxWidth(), color = Pixel.InkSoft)
             } else {
-                MoveKeys(view.moves.size) { at, modifier ->
-                    val move = view.moves[at]
+                if (power.isNotEmpty()) {
+                    val change = when (power) {
+                        "dynamax" -> "Dynamax · 3 turns"
+                        "mega" -> Dex.form(mineMon.set.mega)?.name ?: "Mega Evolution"
+                        else -> "Tera ${mine.teraType}"
+                    }
+                    Text("$change · Pick a move", style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
+                }
+                MoveKeys(moves.size) { at, modifier ->
+                    val move = moves[at]
                     val open = !busy && !move.disabled && move.pp > 0
                     MoveKey(
-                        move.name, AceTournament.type(mineMon, move), modifier, uses = "${move.pp}/${move.maxpp}", ready = !move.disabled && move.pp > 0,
+                        move.name, AceTournament.type(mineMon, move), modifier, mark = move.info.match, uses = "${move.pp}/${move.maxpp}", ready = !move.disabled && move.pp > 0,
                         state = if (move.pp == 0) "Used up" else if (move.disabled) "Cannot be used now" else "", enabled = open,
-                    ) { onChoose("move ${at + 1}" + if (tera) " terastallize" else "") }
+                    ) { onChoose("move ${at + 1}" + if (power.isEmpty()) "" else " $power") }
                 }
                 if (quitting) Confirm("Give up? Your tournament ends.", "Give up", "Battle on", onGiveUp) { quitting = false }
                 else {
+                    val powers = buildList {
+                        if (view.canMega) add("mega" to "Mega Evolve")
+                        if (view.canMax) add("dynamax" to "Dynamax")
+                        if (view.canTera) add("terastallize" to "Terastallize")
+                    }
                     val extra = buildList<@Composable (Modifier) -> Unit> {
-                        if (view.canTera) add { modifier ->
+                        for ((key, title) in powers) add { modifier ->
+                            val selected = power == key
                             PixelButton(
-                                "Terastallize", { tera = !tera }, modifier.semantics { stateDescription = if (tera) "On, pick a move" else "Once a battle" },
-                                color = Pixel.Violet, compact = true, main = tera,
+                                title, { power = if (selected) "" else key },
+                                modifier.semantics { stateDescription = if (selected) "On, pick a move" else "Once a battle" },
+                                color = Pixel.Violet, compact = true, main = selected, enabled = !busy,
                             )
                         }
                         add { modifier -> PixelButton("Switch", { switching = true }, modifier, color = Pixel.InkSoft, enabled = !busy && !view.trapped && view.mine.any { !it.active && !it.fainted }, compact = true) }
                         add { modifier -> PixelButton("Give up", { quitting = true }, modifier, color = Pixel.InkSoft, compact = true) }
                     }
                     if (wideText()) extra.forEach { it(Modifier.fillMaxWidth()) }
-                    else Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) { extra.forEach { it(Modifier.weight(1f)) } }
+                    else extra.chunked(if (extra.size == 3) 3 else 2).forEach { buttons ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) { buttons.forEach { it(Modifier.weight(1f)) } }
+                    }
                 }
             }
         }
