@@ -50,10 +50,12 @@ Until 28 December 2026 a merge was published without a test run on GitHub (REP-3
 - **Three jobs: the tests and the build side by side, then the publish.** Until REP-317 the build waited for the tests, which added about six minutes to every release. Only `publish` can write to the repository, and it starts only when both others passed. The tests keep a read-only token and their own time limit, so a slow test cannot cut a publish in half. A run started by hand on a branch runs the tests and publishes nothing; the other two jobs run on `main` only.
 - **The APK goes from `build` to `publish` through the Actions cache,** not as an artifact, because artifacts hit the storage quota before. The key holds the run and the attempt, and `publish` checks the SHA-256 that `build` reported, so it can only publish what this run built. A missing entry stops the publish. GitHub drops an entry nobody read for a week: then use "Re-run all jobs", not "Re-run failed jobs".
 - **`version.py newest` runs in both jobs.** "Re-run failed jobs" repeats only `publish`, with the version its build got at the time, so `publish` has to check again that no newer version is out.
-- **`-PfreshTests`** turns off Gradle's build cache for tests. Some tests read files Gradle does not track (`androidApp`'s fixtures, `data`'s old databases), so a cached pass could hide a failure. Compiling still uses the cache.
+- **`-PfreshTests`** turns off Gradle's build cache and local up-to-date reuse for tests. Some tests read files Gradle does not track (`androidApp`'s fixtures, `data`'s old databases), so a cached pass could hide a failure. Compiling still uses the cache.
 - **`--continue`** lists every failing test in one run. It still fails.
 - **Changelog fragments are checked in `jvmTest`.** Eight of the 100 runs up to 28 December 2026 failed because a fragment began with `change`, which showed only after the merge.
 - `tools/update/test_release_workflow.py` is part of `jvmTest` and fails when one of these rules is lost.
+
+The [test tiers](../pokelife/ARCHITECTURE/TEST_STRATEGY.md) keep the standard pre-merge gate. Release runs fresh tests with a short list of detailed Compose exclusions. A branch dispatch also runs the complete suite, even after a failed release check. The longer branch job allowance accounts for hundreds of opt-in screenshot scenarios. The release job retains its 40 minute limit. Compare step durations and the JUnit XML counts in the logs separately. Class times overlap across workers.
 
 ### An old commit cannot replace a newer app
 
