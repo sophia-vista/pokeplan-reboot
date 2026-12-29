@@ -52,6 +52,8 @@ A change to storage, rewards, reminders, Pokémon ownership or a privacy boundar
 
 ### Three test tiers
 
+See the [quality audit](../../test-quality-audit.md) and [file and method inventory](../../test-inventory.csv) for verified gaps and fault-injection results.
+
 | Tier | How to run | What it proves |
 |---|---|---|
 | Mandatory release | `./gradlew jvmTest :androidApp:testDebugUnitTest -PtestTier=release -PfreshTests --continue` | Every core module, real database migrations, Android unit tests and the default set of UI checks. GitHub builds the APK alongside this job. Both must pass before publication. |
