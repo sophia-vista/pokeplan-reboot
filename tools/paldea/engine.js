@@ -187,14 +187,14 @@ function tell(battle, from, history = false) {
         health[key] = hp;
         const source = p.find(v => v.startsWith('[from] '))?.slice(7);
         if (history) {
-          const amount = delta ? (delta > 0 ? '+' : '') + delta + ' HP · ' : '';
-          out.push(name(p[2]) + ' · ' + amount + p[3].split(' ')[0] + ' HP' + (source ? ' from ' + source : ''));
+          const amount = delta ? (delta > 0 ? '+' : '') + delta + ' HP, ' : '';
+          out.push(name(p[2]) + ', ' + amount + p[3].split(' ')[0] + ' HP' + (source ? ' from ' + source : ''));
         } else if (p[1] === '-heal' && !source?.includes('Dynamax')) {
           out.push(name(p[2]) + ' got HP back.');
         }
         break;
       }
-      case '-weather': if (!p.includes('[upkeep]')) out.push('Weather · ' + p[2]); break;
+      case '-weather': if (!p.includes('[upkeep]')) out.push('Weather, ' + p[2]); break;
       case '-fieldstart': case '-fieldend': out.push(p[2] + (p[1] === '-fieldstart' ? ' began.' : ' ended.')); break;
       case 'move': out.push(name(p[2]) + ' used ' + p[3] + '.'); break;
       case 'switch': case 'drag': health[key] = parseInt(p[4], 10); out.push(name(p[2]) + ' came out.'); break;
@@ -244,15 +244,15 @@ function changes(pokemon) {
     if (id === 'dynamax') boosts.push('Dynamax (' + state.turns + 't)');
     else boosts.push(pokemon.battle.dex.conditions.get(id).name || id);
   }
-  return boosts.join(' · ');
+  return boosts.join(', ');
 }
 
 function scout(battle, pokemon) {
   if (pokemon.side === battle.p1) {
-    const stats = ['atk', 'def', 'spa', 'spd', 'spe'].map(id => STATS[id] + ' ' + pokemon.storedStats[id]).join(' · ');
+    const stats = ['atk', 'def', 'spa', 'spd', 'spe'].map(id => STATS[id] + ' ' + pokemon.storedStats[id]).join(', ');
     const equipment = pokemon.getItem().name || (pokemon.set.aceBand ? 'Dynamax Band' : '');
-    const moves = pokemon.moveSlots.map(m => m.move + ' ' + m.pp + '/' + m.maxpp).join(' · ');
-    return [[pokemon.getAbility().name, equipment, 'Tera ' + pokemon.teraType].filter(Boolean).join(' · '), stats, moves];
+    const moves = pokemon.moveSlots.map(m => m.move + ' ' + m.pp + '/' + m.maxpp).join(', ');
+    return [[pokemon.getAbility().name, equipment, 'Tera ' + pokemon.teraType].filter(Boolean).join(', '), stats, moves];
   }
   const seen = new Set();
   for (const line of battle.log) {
@@ -260,7 +260,7 @@ function scout(battle, pokemon) {
     const [, , who, move] = line.split('|');
     if (who.endsWith(': ' + pokemon.name)) seen.add(move);
   }
-  return seen.size ? ['Seen moves · ' + [...seen].join(' · ')] : [];
+  return seen.size ? ['Seen moves, ' + [...seen].join(', ')] : [];
 }
 
 function moveInfo(battle, move) {
@@ -276,7 +276,7 @@ function moveInfo(battle, move) {
   return {
     type: move.type,
     match: mult === 1 ? '' : '×' + mult,
-    summary: summary.join(' · '),
+    summary: summary.join(', '),
     description: battle.dex.moves.get(move.id).shortDesc || '',
   };
 }
@@ -297,8 +297,8 @@ function view(game) {
     field: [
       ...conditions(battle, [battle.field.weatherState, battle.field.terrainState].filter(state => state?.id)),
       ...conditions(battle, battle.field.pseudoWeather),
-      ...conditions(battle, battle.p1.sideConditions).map(v => 'You · ' + v),
-      ...conditions(battle, battle.p2.sideConditions).map(v => 'Foe · ' + v),
+      ...conditions(battle, battle.p1.sideConditions).map(v => 'You, ' + v),
+      ...conditions(battle, battle.p2.sideConditions).map(v => 'Foe, ' + v),
     ],
     history: tell(battle, 0, true),
     told: tell(battle, game.from),

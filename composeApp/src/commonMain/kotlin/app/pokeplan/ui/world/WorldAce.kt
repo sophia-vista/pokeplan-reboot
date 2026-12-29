@@ -321,7 +321,7 @@ private fun BattleDetails(view: AceView, team: List<AceMon>, foe: AceFoe, moves:
             Text("Turn ${view.turn}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
             PixelButton("Close", onClose, compact = true)
         }
-        if (view.field.isNotEmpty()) Text(view.field.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
+        if (view.field.isNotEmpty()) Text(view.field.joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
         if (moves.isNotEmpty()) {
             Text("Moves", style = MaterialTheme.typography.titleSmall, color = Pixel.Ink)
             Text("Multipliers show type matchups only.", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
@@ -341,7 +341,7 @@ private fun BattleDetails(view: AceView, team: List<AceMon>, foe: AceFoe, moves:
                 val hp = if (own) "${side.hp}/${side.maxhp}" else percent(side)
                 GamePanel(Modifier.fillMaxWidth(), edge = if (side.active) Pixel.Violet else Pixel.Border) {
                     Text("$name  $hp  ${side.status.uppercase()}", style = MaterialTheme.typography.titleSmall, color = Pixel.Ink)
-                    Text(listOf(side.types, side.changes).filter { it.isNotEmpty() }.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
+                    Text(listOf(side.types, side.changes).filter { it.isNotEmpty() }.joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
                     side.details.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft) }
                 }
             }
@@ -383,11 +383,11 @@ private fun Battle(
             BattleBlock(
                 {
                     BattleHealth(label(Dex.species(foeForm.speciesId).name, AceTournament.LEVEL, theirs), share(theirs), view.foe.map { !it.fainted })
-                    Text(listOf(percent(theirs), theirs.types, theirs.changes).filter { it.isNotEmpty() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+                    Text(listOf(percent(theirs), theirs.types, theirs.changes).filter { it.isNotEmpty() }.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
                 },
                 {
                     BattleHealth(label(if (mine.mega) form.name else mineMon.set.name, mineMon.set.level, mine), share(mine), "${mine.hp}/${mine.maxhp}")
-                    Text(listOf(mine.types, mine.changes).filter { it.isNotEmpty() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+                    Text(listOf(mine.types, mine.changes).filter { it.isNotEmpty() }.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
                 },
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
@@ -395,7 +395,7 @@ private fun Battle(
                 PixelButton("Details", { details = true }, color = accent, compact = true)
                 PixelButton("Battle log", { logOpen = true }, color = accent, compact = true)
             }
-            if (view.field.isNotEmpty()) Text(view.field.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Pixel.Gold)
+            if (view.field.isNotEmpty()) Text(view.field.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = Pixel.Gold)
             if (view.told.isNotEmpty()) Text(view.told.joinToString(" "), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
             if (view.over) {
                 GamePanel(Modifier.fillMaxWidth(), edge = Pixel.Gold) {
@@ -416,11 +416,11 @@ private fun Battle(
             } else {
                 if (power.isNotEmpty()) {
                     val change = when (power) {
-                        "dynamax" -> "Dynamax · 3 turns"
+                        "dynamax" -> "Dynamax, 3 turns"
                         "mega" -> Dex.form(mineMon.set.mega)?.name ?: "Mega Evolution"
                         else -> "Tera ${mine.teraType}"
                     }
-                    Text("$change · Pick a move", style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
+                    Text("$change. Pick a move", style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
                 }
                 MoveKeys(moves.size) { at, modifier ->
                     val move = moves[at]

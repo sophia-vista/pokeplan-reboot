@@ -61,12 +61,12 @@ test('Dynamax HP scaling does not count as healing or damage', () => {
   const player = view.mine[0];
   const lost = player.maxhp - player.hp;
   assert.ok(lost > 0);
-  assert.ok(view.history.includes('Charizard · -' + lost + ' HP · ' + player.hp + '/' + player.maxhp + ' HP'));
+  assert.ok(view.history.includes('Charizard, -' + lost + ' HP, ' + player.hp + '/' + player.maxhp + ' HP'));
   const moves = ['move 1 dynamax', 'move 1', 'move 1'];
   const expired = run(moves);
   const normal = run([...moves, 'move 1']);
   const damage = expired.mine[0].hp - normal.mine[0].hp;
-  assert.ok(normal.history.some(line => line.startsWith('Charizard · -' + damage + ' HP · ' + normal.mine[0].hp + '/')));
+  assert.ok(normal.history.some(line => line.startsWith('Charizard, -' + damage + ' HP, ' + normal.mine[0].hp + '/')));
 });
 
 test('Details shows type hints, Max Move power, field turns and revealed attacks only', () => {
@@ -81,7 +81,7 @@ test('Details shows type hints, Max Move power, field turns and revealed attacks
   assert.match(initial.moves[0].maxInfo.summary, /90 power/);
   assert.equal(initial.moves[1].info.match, '');
   const next = run(['move 1 dynamax']);
-  assert.deepEqual(next.foe[0].details, ['Seen moves · Splash']);
+  assert.deepEqual(next.foe[0].details, ['Seen moves, Splash']);
   assert.match(next.mine[0].changes, /Dynamax \(2t\)/);
   assert.ok(next.field.some(value => value.includes('4t')));
   assert.deepEqual(run(['move 1 dynamax']), next);
