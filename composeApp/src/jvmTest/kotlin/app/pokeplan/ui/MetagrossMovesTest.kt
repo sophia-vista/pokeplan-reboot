@@ -15,7 +15,11 @@ import app.pokeplan.app.grantPokemon
 import app.pokeplan.app.storage.Clock
 import app.pokeplan.app.storage.MemoryStorage
 import app.pokeplan.core.pokemon.Moveset
+import app.pokeplan.ui.pokemon.HeldItemPicker
 import app.pokeplan.ui.pokemon.MovePicker
+import app.pokeplan.core.pokemon.HeldItems
+import app.pokeplan.core.pokemon.Inventory
+import app.pokeplan.core.pokemon.Items
 import app.pokeplan.ui.screens.NavSheet
 import app.pokeplan.ui.theme.PixelTheme
 import java.io.File
@@ -100,4 +104,50 @@ class MetagrossMovesTest {
             scene.close()
         }
     }
+    @Test
+    fun tapsEquipTheLastHeldItemAndSwapIt() {
+        val clock = object : Clock { override fun nowMillis() = 1_760_000_000_000L }
+        val base = GameStore(MemoryStorage(), clock).also { it.start("Tester", 25) }
+        val id = base.data.player.buddyId!!
+        val choices = HeldItems.perks.keys.sorted()
+        assertTrue(choices.size > 6)
+        val data = base.data.copy(player = base.data.player.copy(inventory = Inventory(choices.associateWith { 1 })))
+        val model = AppModel(GameStore(MemoryStorage(GameStore.json.encodeToString(AppData.serializer(), data)), clock))
+        fun current() = model.data.player.pokemon.single { it.id == id }
+        val queue = TestThreadQueue()
+        var saves = 0
+        val scene = ImageComposeScene(width = 1080, height = 2160, density = Density(3f, 1f), coroutineContext = queue) {
+            PixelTheme { NavSheet("Held item", {}, scroll = false) { HeldItemPicker(model, current()) { saves++ } } }
+        }
+        var nanos = 0L
+        fun settle(count: Int = 8) = repeat(count) {
+            queue.drain()
+            scene.render(nanos).close()
+            nanos += 50_000_000
+        }
+        fun nodes(node: SemanticsNode): List<SemanticsNode> = listOf(node) + node.children.flatMap(::nodes)
+        fun controls() = scene.semanticsOwners.flatMap { nodes(it.rootSemanticsNode) }
+        fun equip(item: String, index: Int) {
+            val scroll = controls().single { SemanticsActions.ScrollToIndex in it.config }
+            assertTrue(scroll.config[SemanticsActions.ScrollToIndex].action!!.invoke(index))
+            settle()
+            val target = controls().single { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Give ${Items.name(item)}" }
+            val point = target.boundsInRoot.center
+            scene.sendPointerEvent(PointerEventType.Press, point, type = PointerType.Touch)
+            settle(2)
+            scene.sendPointerEvent(PointerEventType.Release, point, type = PointerType.Touch)
+            settle()
+            assertEquals(item, current().heldItem)
+        }
+        try {
+            settle(20)
+            equip(choices.last(), choices.lastIndex)
+            equip(choices[choices.lastIndex - 1], choices.lastIndex - 1)
+            assertEquals(2, saves)
+            assertEquals(1, model.data.player.inventory[choices.last()])
+        } finally {
+            scene.close()
+        }
+    }
+
 }

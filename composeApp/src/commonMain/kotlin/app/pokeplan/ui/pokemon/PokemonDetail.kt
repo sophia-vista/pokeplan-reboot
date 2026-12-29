@@ -195,13 +195,16 @@ private const val MOOD_MILLIS = 2_500L
 
 private enum class DetailTab(val label: String) { GROWTH("Growth"), STATS("Stats"), MOVES("Moves"), ABOUT("About") }
 
-private enum class Sheet(val title: String) { MENU("Menu"), MOVES("Change moves"), LEVEL("Level up"), ITEM("Use item"), EVOLVE("Evolve") }
+private enum class Sheet(val title: String) { MENU("Menu"), MOVES("Change moves"), HELD("Held item"), LEVEL("Level up"), ITEM("Use item"), EVOLVE("Evolve");
+
+    val picker get() = this == MOVES || this == HELD
+}
 
 @Composable
 internal fun PokemonDetail(model: AppModel, p: OwnedPokemon, back: () -> Unit) {
     var sheet by remember(p.id) { mutableStateOf<Sheet?>(null) }
     BackHandler(enabled = true, onBack = back)
-    BackHandler(enabled = sheet != null) { sheet = if (sheet == Sheet.MOVES) Sheet.MENU else null }
+    BackHandler(enabled = sheet != null) { sheet = if (sheet?.picker == true) Sheet.MENU else null }
     DetailPage(model, p, back, sheet) { sheet = it }
 }
 
@@ -294,11 +297,12 @@ private fun DetailPage(model: AppModel, p: OwnedPokemon, back: () -> Unit, sheet
             if (evolves) PixelButton("Evolve", { show(Sheet.EVOLVE) }, Modifier.weight(1f), if (ready.isEmpty()) Pixel.InkSoft else Pixel.Gold, enabled = options.isNotEmpty(), main = ready.isNotEmpty(), maxLines = 2)
         }
     }
-    val close = { show(if (sheet == Sheet.MOVES) Sheet.MENU else null) }
-    if (sheet != null) NavSheet(sheet.title, close, scroll = sheet != Sheet.MOVES) {
+    val close = { show(if (sheet?.picker == true) Sheet.MENU else null) }
+    if (sheet != null) NavSheet(sheet.title, close, scroll = !sheet.picker) {
         when (sheet) {
-            Sheet.MENU -> CompositionLocalProvider(LocalOpenSections provides true) { DetailMenu(model, p, back) { show(Sheet.MOVES) } }
+            Sheet.MENU -> CompositionLocalProvider(LocalOpenSections provides true) { DetailMenu(model, p, back, { show(Sheet.MOVES) }, { show(Sheet.HELD) }) }
             Sheet.MOVES -> MovePicker(model, p, close)
+            Sheet.HELD -> HeldItemPicker(model, p, close)
             Sheet.LEVEL -> LevelUp(model, p, ready, { show(Sheet.EVOLVE) }, close)
             Sheet.ITEM -> UseItems(model, p, items, close)
             Sheet.EVOLVE -> EvolutionChoices(model, p, options, close)
@@ -403,7 +407,7 @@ private fun MoveStrip(m: app.pokeplan.core.dex.MoveInfo, mastered: Boolean) {
 }
 
 @Composable
-private fun DetailMenu(model: AppModel, p: OwnedPokemon, back: () -> Unit, changeMoves: () -> Unit) {
+private fun DetailMenu(model: AppModel, p: OwnedPokemon, back: () -> Unit, changeMoves: () -> Unit, pickHeldItem: () -> Unit) {
     val isGuardian = Guardians.canBe(p)
     NameBox(model, p)
     DetailBox("Moves") {
@@ -415,7 +419,7 @@ private fun DetailMenu(model: AppModel, p: OwnedPokemon, back: () -> Unit, chang
         Rule()
         HonoursBox(model, p)
     }
-    if (model.store.sees(Feature.HELD_ITEMS)) DetailBox("Held item") { HeldItemKeys(model, p) }
+    if (model.store.sees(Feature.HELD_ITEMS)) DetailBox("Held item") { HeldItemKeys(model, p, pickHeldItem) }
     TransferBox(model, p, back)
 }
 
