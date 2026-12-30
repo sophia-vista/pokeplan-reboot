@@ -18,6 +18,13 @@ class ActivitiesTest {
         Hatching.create(id, HatchOption(species, Dex.defaultForm(species).identifier), OwnedPokemon.PARTY_SIZE, 0L, 60, Random(1)).copy(level = level, heldItem = held)
 
     @Test
+    fun legacyZygardeStoneCannotTransformInBattleOrOnDisplay() {
+        val p = mon("z", 718, held = "mega-stone-zygarde-mega")
+        assertEquals(null, app.pokeplan.core.pokemon.FormRoutes.megaForm(p))
+        assertTrue(BattleIdentity.transformations(listOf(p), emptySet()).isEmpty())
+    }
+
+    @Test
     fun aPickedTransformationWinsOverTheDefaultOrder() {
         val team = listOf(mon("a", 6, held = Items.megaStone("charizard-mega-y")), mon("b", 143, held = Items.DYNAMAX_BAND))
         val options = BattleIdentity.transformations(team, emptySet())

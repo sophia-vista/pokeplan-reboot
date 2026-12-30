@@ -901,6 +901,7 @@ fun App(
     onLinkChanged: ((LinkData) -> Unit)? = null,
     onDark: ((Boolean) -> Unit)? = null,
     asyncModel: Boolean = false,
+    startupDispatcher: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.Default,
     startupDark: Boolean? = null,
     lockedModules: Set<Module> = emptySet(),
     fixedClock: Clock? = null,
@@ -948,7 +949,7 @@ fun App(
         val ready = built
         if (ready == null) {
             LaunchedEffect(Unit) {
-                val started = withContext(Dispatchers.Default) { warmStartup(); buildModel() }
+                val started = withContext(startupDispatcher) { warmStartup(); buildModel() }
                 started.startHere()
                 // The startup screen is drawn at least once before it hands over: the first frame callback runs before that
                 // frame is drawn, so wait for a second one. A save that opens faster than the first frame would otherwise

@@ -193,6 +193,26 @@ class UpdatesTest {
     }
 
     @Test
+    fun anUnreadableResponseCannotReuseAnEarlierSuccessfulCheck() = runTest {
+        var healthy = true
+        val client = UpdateClient(HttpClient(MockEngine { request ->
+            if (healthy && request.url.toString() == UPDATE_MANIFEST_URL) respond(manifest())
+            else respond("<html>Service unavailable</html>")
+        }))
+        try {
+            assertEquals(344L, assertNotNull(client.latest()).build)
+            healthy = false
+            assertNull(client.latest())
+            assertEquals("The release could not be read.", client.problem)
+            healthy = true
+            assertEquals(344L, assertNotNull(client.latest()).build)
+            assertNull(client.problem)
+        } finally {
+            client.close()
+        }
+    }
+
+    @Test
     fun theClientSaysWhenGitHubCannotBeReached() = runTest {
         val http = HttpClient(MockEngine { respondError(HttpStatusCode.ServiceUnavailable) })
         val client = UpdateClient(http)

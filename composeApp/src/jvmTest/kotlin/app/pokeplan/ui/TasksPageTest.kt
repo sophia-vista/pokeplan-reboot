@@ -34,47 +34,46 @@ import app.pokeplan.app.plan.seriesOf
 import app.pokeplan.app.markRewardsSeen
 import org.junit.Rule
 
-@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class TasksPageTest {
     @get:Rule val uiThread = UiThread()
     private val clock = object : Clock { override fun nowMillis() = 1_760_000_000_000L }
     private fun model() = AppModel(GameStore(MemoryStorage(), clock).also { it.start("Trainer", 25); it.markRewardsSeen() })
         .also { it.module = Module.PLAN; it.planSection = PlanSection.TASKS }
 
-    private class Page(val scene: ImageComposeScene) {
+    private class Page(val scene: ImageComposeScene, val queue: kotlinx.coroutines.test.TestDispatcher) {
         private var nanos = 0L
-        fun settle() = repeat(40) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(8) }
+        private fun frame() {
+            queue.scheduler.runCurrent()
+            androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+            scene.render(nanos).close()
+            nanos += 50_000_000
+            queue.scheduler.advanceTimeBy(50L)
+        }
+        fun settle() = repeat(40) { frame() }
         private fun SemanticsNode.tree(): List<SemanticsNode> = listOf(this) + children.flatMap { it.tree() }
         private fun nodes() = scene.semanticsOwners.flatMap { it.rootSemanticsNode.tree() }
         private fun SemanticsNode.words() = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
         fun words() = nodes().flatMap { it.words() }
         fun has(label: String) = label in words()
         fun type(old: String, new: String) {
-            nodes().first { it.config.getOrNull(SemanticsProperties.EditableText)?.text == old }.config[SemanticsActions.SetText].action!!.invoke(androidx.compose.ui.text.AnnotatedString(new))
-            scene.render(nanos).close(); nanos += 50_000_000
+            val field = nodes().first { it.config.getOrNull(SemanticsProperties.EditableText)?.text == old }
+            performUiAction("text entry") { field.config[SemanticsActions.SetText].action!!.invoke(androidx.compose.ui.text.AnnotatedString(new)) }
+            frame()
         }
         fun click(label: String) {
             val found = nodes().first { n -> SemanticsActions.OnClick in n.config && n.words().any { it == label } }
-            found.config[SemanticsActions.OnClick].action!!.invoke(); settle()
+            performUiAction(label) { found.config[SemanticsActions.OnClick].action!!.invoke() }
+            settle()
         }
     }
 
     private fun page(model: AppModel, block: (Page) -> Unit) {
-        val scene = ImageComposeScene(width = 540, height = 1500, density = Density(1.5f, 1f)) {
+        val queue = kotlinx.coroutines.test.StandardTestDispatcher()
+        val scene = ImageComposeScene(width = 540, height = 1500, density = Density(1.5f, 1f), coroutineContext = queue) {
             PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } }
         }
-        try { block(Page(scene).also { it.settle() }) } finally { scene.close() }
-    }
-
-    @Test
-    fun fourTabsAndOneKeyThatOpensTheQuickAdd() {
-        val m = model()
-        page(m) { p ->
-            listOf("Today", "Upcoming", "All", "Done", "Add task").forEach { assertTrue(p.has(it), it) }
-            assertTrue(!p.has("Add a task (date, #list)"))
-            p.click("Add task")
-            assertTrue(p.has("Add a task (date, #list)"), p.words().toString())
-        }
+        try { block(Page(scene, queue).also { it.settle() }) } finally { scene.close() }
     }
 
     @Test
@@ -232,7 +231,10 @@ class TasksPageTest {
         val m = model()
         val home = m.store.addList("Home", app.pokeplan.plan.TaskList.COLORS[0], app.pokeplan.plan.TaskList.ICONS[0])!!
         page(m) { p ->
+            listOf("Today", "Upcoming", "All", "Done", "Add task").forEach { assertTrue(p.has(it), it) }
+            assertTrue(!p.has("Add a task (date, #list)"))
             p.click("Add task")
+            assertTrue(p.has("Add a task (date, #list)"), p.words().toString())
             p.type("", "Call the dentist tomorrow 15:00 #home")
             p.settle()
             assertTrue(p.words().any { it.startsWith("Tomorrow, ") && it.endsWith(", list Home") }, p.words().toString())
@@ -304,7 +306,7 @@ class TasksPageTest {
     }
 
     @Test
-    fun theFocusStartPageKeepsEveryLength() {
+    fun theFocusStartPageStartsTheSelectedFiveMinutes() {
         val m = model()
         m.planSection = PlanSection.FOCUS
         page(m) { p ->

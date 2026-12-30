@@ -41,7 +41,7 @@
 1 tap plan/MonthView.kt
 1 tap plan/Planner.kt
 1 tap plan/RepeatPage.kt
-2 tap plan/TaskPage.kt
+1 tap plan/TaskPage.kt
 3 tap plan/TrackedDays.kt
 3 tap plan/notes/NoteDocuments.kt
 1 tap plan/notes/NoteLinks.kt

@@ -3076,3 +3076,9 @@ A quick tap inside a scrolling page sends its press and its release almost toget
 ### Guild Expedition's next turn waits for the last one
 
 `DiveScene` plays a turn, then asks for the next. The walk so follows the animation instead of a timer, stops with the app in the background, and cannot run ahead of what is shown. With Reduce motion it waits the same time without drawing it.
+
+### WORLD backup completion and type controls
+
+In [run 52447971355](https://github.com/sophia-vista/pokeplan-reboot/actions/runs/52447971355) both restart failures were at the backup result message. The UI thread drains the scene queue, but cannot drain a backup sent to Dispatchers.Default. Hold the fake backup on a second queue, assert the old XP while pending, then release it and require one call, the message and the resulting save state. The phone continues to use Dispatchers.Default.
+
+The same log listed five empty type controls. TypePlate supplied the only label and emitted nothing until decodeAsset completed. A failed decode can also leave it empty. Put the label on the clickable box and suppress duplicate image speech there. Both operations used Default, but the log cannot distinguish pool starvation, a slow decode or another shared worker problem. It provides no evidence of lost saves. The 17 earlier REP-401 failures included other controls and remain a separate investigation.

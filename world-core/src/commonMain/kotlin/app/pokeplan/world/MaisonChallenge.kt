@@ -2,7 +2,6 @@ package app.pokeplan.world
 
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.dex.FormInfo
-import app.pokeplan.core.dex.FormKind
 import app.pokeplan.core.pokemon.Items
 import kotlin.random.Random
 import kotlinx.serialization.Serializable
@@ -71,7 +70,7 @@ object MaisonChallenge {
 
     fun prize(challenger: MaisonChallenger, wins: Int): String {
         if (challenger.prize != "mega-stone") return challenger.prize
-        val megas = challenger.team.flatMap { Dex.formsOf(it) }.filter { it.kind == FormKind.MEGA }
+        val megas = challenger.team.flatMap { Dex.formsOf(it) }.filter(app.pokeplan.core.pokemon.FormRoutes::supportedMega)
         return if (megas.isEmpty()) Items.BOTTLE_CAP else Items.megaStone(megas[wins / MaisonChallenger.entries.size % megas.size].identifier)
     }
 

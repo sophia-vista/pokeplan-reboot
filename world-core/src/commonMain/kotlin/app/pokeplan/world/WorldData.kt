@@ -149,6 +149,8 @@ data class WorldData(
     val ace: AceState = AceState(),
     val village: VillageState = VillageState(),
     val stadium: StadiumState = StadiumState(),
+    val battlePoints: Long = 0,
+    val prizes: Map<ShopPrize, Int> = emptyMap(),
     val lookouts: Map<String, Int> = emptyMap(),
     val regions: List<String>? = null,
 ) {

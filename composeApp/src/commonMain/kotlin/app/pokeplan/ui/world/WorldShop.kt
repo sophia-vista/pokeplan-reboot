@@ -29,6 +29,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.pokeplan.app.world.shopDay
+import app.pokeplan.app.world.Payment
+import app.pokeplan.app.world.canBuy
 import app.pokeplan.app.world.worldBuy
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.pokemon.Items
@@ -44,23 +46,36 @@ import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.app.world.worldSell
 import app.pokeplan.world.KecleonShop
+import app.pokeplan.world.BattleShop
 import app.pokeplan.world.PmdArt
 import app.pokeplan.world.ShopOffer
 
-internal enum class ShopTab(val label: String) { TODAY("Today"), MEGA("Mega Stones"), FORMS("Forms") }
+internal enum class ShopTab(val label: String, val payment: Payment = Payment.POKE) {
+    TODAY("Today"), MEGA("Mega Stones"), FORMS("Forms"), SUPPLIES("Supplies"),
+    BATTLE("Battle Shop", Payment.BP), PRIZES("Prizes", Payment.PRIZE)
+}
 
 internal class ShopState {
     var tab by mutableStateOf(ShopTab.TODAY)
     var picked by mutableStateOf<String?>(null)
     var says by mutableStateOf(ShopLines.KECLEON_WELCOME)
 
-    fun offers(day: Long): List<ShopOffer> = when (tab) {
-        ShopTab.TODAY -> KecleonShop.shelf(day) + KecleonShop.fixed
+    fun offers(model: AppModel): List<ShopOffer> = when (tab) {
+        ShopTab.TODAY -> KecleonShop.today(model.store.shopDay)
         ShopTab.MEGA -> KecleonShop.megaStones
         ShopTab.FORMS -> KecleonShop.formItems
+        ShopTab.SUPPLIES -> KecleonShop.supplies
+        ShopTab.BATTLE -> BattleShop.stock
+        ShopTab.PRIZES -> BattleShop.choices(model.data.world)
     }
 
-    fun chosen(day: Long): ShopOffer? = offers(day).let { all -> all.firstOrNull { it.itemId == picked } ?: all.firstOrNull() }
+    fun chosen(offers: List<ShopOffer>) = offers.firstOrNull { it.itemId == picked } ?: offers.firstOrNull()
+
+    fun price(o: ShopOffer): String = when (tab.payment) {
+        Payment.POKE -> o.price.toString()
+        Payment.BP -> "${o.price} BP"
+        Payment.PRIZE -> "Free"
+    }
 }
 
 @Composable
@@ -71,12 +86,20 @@ internal fun KecleonPage(model: AppModel, state: ShopState) {
         FactRow("${Items.name(id)} x$n", "Kecleon buys these for $price each", lead = { ItemIcon(id, size = Sizes.Icon, description = null) },
             action = "Sell ${price * n}", onClick = { if (model.store.worldSell(id)) model.effect(Sfx.BOUGHT) })
     }
-    val day = model.store.shopDay
     Box(Modifier.fillMaxWidth().height(96.dp).clipToBounds()) { SquarePicture(Modifier.fillMaxSize()) }
     ShopVoice(Dex.defaultForm(Keepers.KECLEON).id, "Kecleon", state.says)
-    app.pokeplan.ui.screens.PageTabs(ShopTab.entries, state.tab, { it.label }) { state.tab = it; state.picked = null }
-    val offers = state.offers(day)
-    val chosen = state.chosen(day)
+    val tabs = ShopTab.entries.filter { it != ShopTab.PRIZES || model.data.world.prizes.isNotEmpty() }
+    app.pokeplan.ui.screens.PageTabs(tabs, state.tab, { it.label }) {
+        state.tab = it
+        state.picked = null
+        state.says = when (it) {
+            ShopTab.BATTLE -> "Shared BP from battles. Maison stays local."
+            ShopTab.PRIZES -> "Claim one item for each prize."
+            else -> ShopLines.KECLEON_WELCOME
+        }
+    }
+    val offers = state.offers(model)
+    val chosen = state.chosen(offers)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val columns = if (maxWidth < 320.dp) 2 else 3
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -91,7 +114,7 @@ internal fun KecleonPage(model: AppModel, state: ShopState) {
                         ) {
                             ItemIcon(PmdArt.town(o.itemId), size = Sizes.Icon, description = null)
                             Text(named(o), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
-                            Text("${o.price}", style = MaterialTheme.typography.titleSmall)
+                            Text(state.price(o), style = MaterialTheme.typography.titleSmall)
                         }
                     }
                     repeat(columns - row.size) { Box(Modifier.weight(1f)) }
@@ -103,17 +126,31 @@ internal fun KecleonPage(model: AppModel, state: ShopState) {
 
 @Composable
 internal fun KecleonFoot(model: AppModel, state: ShopState) {
-    val o = state.chosen(model.store.shopDay) ?: return
+    val o = state.chosen(state.offers(model)) ?: return
+    val payment = state.tab.payment
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
         Rule()
         Text(named(o), style = MaterialTheme.typography.titleSmall)
-        val about = ShopLines.itemText(Items.name(o.itemId))
+        val about = if (payment == Payment.PRIZE) {
+            val prize = model.data.world.prizes.entries.firstOrNull { o.itemId in it.key.items }
+            prize?.let { "${it.key.label} choices left: ${it.value}" }
+        } else ShopLines.itemText(Items.name(o.itemId))
         Text(listOfNotNull(about?.trimEnd('.'), "You have ${model.data.player.inventory[o.itemId]}").joinToString(". ") + ".", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        PixelButton("Buy for ${o.price}", {
-            val bought = model.store.worldBuy(o.itemId)
+        val action = when {
+            !BattleShop.unlocked(model.data.world, o.itemId) -> "Reach Dusty Bowl floor 9"
+            model.data.player.inventory.addCapped(o.itemId, o.count).second > 0 -> "Bag full"
+            payment == Payment.PRIZE -> "Claim"
+            else -> "Buy for ${state.price(o)}"
+        }
+        PixelButton(action, {
+            val bought = model.store.worldBuy(o.itemId, payment)
             if (bought) model.effect(Sfx.BOUGHT)
+            if (bought && payment == Payment.PRIZE && model.store.data.world.prizes.isEmpty()) {
+                state.tab = ShopTab.TODAY
+                state.picked = null
+            }
             state.says = if (bought) ShopLines.KECLEON_BOUGHT else ShopLines.KECLEON_BROKE
-        }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true, enabled = model.data.player.coins >= o.price)
+        }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true, enabled = model.data.canBuy(o, payment))
     }
 }
 

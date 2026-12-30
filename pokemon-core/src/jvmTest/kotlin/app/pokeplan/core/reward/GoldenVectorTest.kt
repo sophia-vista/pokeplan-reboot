@@ -68,6 +68,7 @@ class GoldenVectorTest {
             file.writeText(Json { prettyPrint = true }.encodeToString(JsonObject.serializer(), actual) + "\n")
         }
         val expected = json.parseToJsonElement(file.readText()) as JsonObject
+        assertEquals(expected.keys, actual.keys, "each reward scenario must still run")
         for (key in actual.keys) {
             assertEquals((expected.getValue(key) as JsonPrimitive).content, (actual.getValue(key) as JsonPrimitive).content, "$key differs from pokemon-core/src/jvmTest/resources/golden.json")
         }

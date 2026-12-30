@@ -958,8 +958,11 @@ internal fun WorldSettings(model: AppModel) {
     WorldRestart(model)
 }
 
+internal val LocalRestartDispatcher = androidx.compose.runtime.staticCompositionLocalOf<kotlinx.coroutines.CoroutineDispatcher> { Dispatchers.Default }
+
 @Composable
 private fun WorldRestart(model: AppModel) {
+    val dispatcher = LocalRestartDispatcher.current
     val scope = rememberCoroutineScope()
     var asking by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
@@ -971,7 +974,7 @@ private fun WorldRestart(model: AppModel) {
             if (asking) Confirm("Restart WORLD? Teams come home, and jobs not done yet are dropped. A backup is made first.", "Restart", "Keep it", { // copy-ok: warning or legal
                 asking = false; busy = true
                 scope.launch {
-                    val saved = model.backups?.let { b -> withContext(Dispatchers.Default) { b.backupNow() } } ?: "No backup folder."
+                    val saved = model.backups?.let { b -> withContext(dispatcher) { b.backupNow() } } ?: "No backup folder."
                     note = if (saved.startsWith("Backed up")) { model.store.worldRestart(); "WORLD has started again. $saved" } else "Nothing was changed. $saved"
                     busy = false
                 }

@@ -1,5 +1,11 @@
 # Game mechanics
 
+## Battle Points and item access
+
+Kecleon sells evolution requirements, supported form items, Lures, fossils, Apricorns and held perks permanently. The Camp crafts a Ball from the matching Apricorn. The Battle Shop uses shared BP for training and battle items. Regional prize choices wait at the same counter. The first Dynamax Band still comes from Dusty Bowl floor 9. Old Mega Zygarde stones stay in saves without granting a form or bonus while its art is missing.
+
+The shared balance and unspent choices live alongside the saved WORLD games. Each settlement commits them with its battle result, medal, card, isle, floor or wave. Reopening a report does not pay it. The Maison counts new defence wins independently of local upgrade money and pending away reports. Old saves default to zero shared BP and no choices. Rates and simulation assumptions are in `economy.md`.
+
 ## Purpose
 
 The formulas and tables behind the Pokémon game, as the code runs them at 0.525.0. The rules they serve are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`, and that file wins where they differ. Amounts paid and prices are in `economy.md`. How focus, tasks and habits work is in `pokelife/MODULES/PLAN.md`; screens are in `pokelife/FEATURES/DESIGN_SYSTEM.md`; WORLD's numbers are in `pokelife/MODULES/WORLD.md`.

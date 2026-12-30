@@ -126,10 +126,12 @@ object FormRoutes {
 
     internal val noArt = setOf("zygarde-mega")
 
+    fun supportedMega(form: FormInfo) = form.kind == FormKind.MEGA && form.identifier !in noArt
+
     fun megaForm(p: OwnedPokemon): FormInfo? {
         val held = p.heldItem ?: return null
         if (p.form.kind == FormKind.REGIONAL) return null
-        return Dex.formsOf(p.speciesId).firstOrNull { it.kind == FormKind.MEGA && it.identifier !in noArt && Items.megaStone(it.identifier) == held }
+        return Dex.formsOf(p.speciesId).firstOrNull { supportedMega(it) && Items.megaStone(it.identifier) == held }
     }
 
     fun shownForm(p: OwnedPokemon): FormInfo = heldForm(p) ?: megaForm(p) ?: p.form

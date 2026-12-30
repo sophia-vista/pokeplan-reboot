@@ -66,11 +66,13 @@ class UpdatePatchTest {
 
     @Test
     fun aRealReleaseApkIsRebuiltWhenAsked() {
-        val base = System.getenv("POKELIFE_PATCH_PROBE") ?: return
+        val base = System.getenv("POKELIFE_PATCH_PROBE")
+        org.junit.Assume.assumeTrue("real APK probe needs a fixture directory", base != null)
+        require(!base.isNullOrBlank())
         val old = File(base, "old.apk")
         val new = File(base, "new.apk")
         val patch = File(base, "patch.patch.gz")
-        if (!old.isFile || !new.isFile || !patch.isFile) return
+        assertTrue(old.isFile && new.isFile && patch.isFile, "POKELIFE_PATCH_PROBE needs old.apk, new.apk and patch.patch.gz")
         val plan = assertNotNull(parseUpdatePatch(GZIPInputStream(patch.inputStream()).readBytes(), old.length()))
         assertEquals(new.length(), plan.targetSize)
         assertEquals(sha256(new.readBytes()), plan.targetSha256Hex)

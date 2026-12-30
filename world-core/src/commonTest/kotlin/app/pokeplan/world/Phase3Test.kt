@@ -160,14 +160,18 @@ class ChoicesTest {
 
     @Test
     fun anAnswerPaysTheChosenOptionOnceAndNothingIsEverTaken() {
-        val r = WorldSim.settle(start(), roster, 1_000L + 6 * 3_600_000L)
-        val waiting = r.data.choices.firstOrNull() ?: return
-        val before = r.data
+        val waiting = PendingChoice("tiny-woods:1000:1:3", "FORK", "tiny-woods", 3, 1_000L, 1_000L + Choices.WAIT_MILLIS)
+        val before = start().copy(choices = listOf(waiting))
         val answered = before.resolveChoice(waiting.id, 1, 5_000_000L)!!
         assertTrue(answered.choices.none { it.id == waiting.id }, "it is gone once answered")
-        assertTrue(answered.pokeEarned >= before.pokeEarned && answered.xp >= before.xp && (answered.items.values.sum() >= before.items.values.sum()) && answered.treasure.values.sum() >= before.treasure.values.sum())
+        assertEquals(before.pokeEarned, answered.pokeEarned)
+        assertEquals(before.xp, answered.xp)
+        assertEquals(before.items, answered.items)
+        assertEquals(before.treasure.values.sum() + 1, answered.treasure.values.sum())
         assertNull(answered.resolveChoice(waiting.id, 0, 5_000_000L), "answering twice does nothing")
         val first = before.resolveChoice(waiting.id, 0, 5_000_000L)!!
+        assertTrue(first.pokeEarned > before.pokeEarned)
+        assertEquals(before.treasure, first.treasure)
         assertEquals(before.resolveChoice(waiting.id, 0, 9_000_000L)!!.pokeEarned, first.pokeEarned, "the answer's reward does not depend on when it is given")
     }
 

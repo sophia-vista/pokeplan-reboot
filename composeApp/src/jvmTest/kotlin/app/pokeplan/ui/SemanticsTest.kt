@@ -19,7 +19,6 @@ import app.pokeplan.ui.theme.PixelTheme
 import app.pokeplan.ui.theme.Spacing
 import kotlin.math.roundToInt
 import kotlin.test.Test
-import kotlin.test.assertTrue
 import kotlin.test.fail
 import app.pokeplan.app.markRewardsSeen
 import org.junit.Rule
@@ -59,53 +58,30 @@ class SemanticsTest {
     )
 
     @Test
-    fun everyMainScreenHasLabelledControlsAtNormalAndLargeText() {
+    fun everyMainScreenHasLabelsAtBothSizesAndLargeEnoughIconControls() {
+        val problems = mutableListOf<String>()
         for (fontScale in listOf(1f, 1.3f)) {
-            for (place in places()) {
-                val problems = renderPlace(place, fontScale)
-                if (problems.isNotEmpty()) {
-                    fail("screen-reader labels missing at fontScale $fontScale on $place (${problems.size}):\n" + problems.take(12).joinToString("\n"))
-                }
-            }
-        }
-    }
-
-    @Test
-    fun iconOnlyControlsAreAtLeastTheTouchTarget() {
-        val minimum = Spacing.Target.value * density
-        for (place in places()) {
-            val small = mutableListOf<String>()
-            sceneFor(place, 1f) { root ->
-                root.nodes.filter { it.isInteractive }.forEach { node ->
+            for (place in places()) sceneFor(place, fontScale) { root ->
+                val interactive = root.nodes.filter { it.isInteractive }
+                val where = "$place at font scale $fontScale"
+                if (interactive.isEmpty()) problems += "$where rendered no interactive control at all"
+                interactive.forEach { node ->
                     val label = node.label()
+                    if (label.isBlank()) problems += "$where: a ${node.config.getOrNull(SemanticsProperties.Role) ?: "control"} has no label"
                     val hasVisibleText = node.config.getOrNull(SemanticsProperties.Text).orEmpty().isNotEmpty()
-                    val clickable = node.config.contains(SemanticsActions.OnClick)
                     val bounds = node.touchBoundsInRoot
-                    if (clickable && !hasVisibleText && label.isNotEmpty() && bounds.width > 1f && bounds.height > 1f) {
+                    if (fontScale == 1f && node.config.contains(SemanticsActions.OnClick) && !hasVisibleText && label.isNotEmpty() && bounds.width > 1f && bounds.height > 1f) {
                         val side = minOf(bounds.width, bounds.height)
-                        if (side + 1f < minimum) small += "$label is ${(side / density).roundToInt()} dp"
+                        if (side + 1f < Spacing.Target.value * density) problems += "$where: $label is ${(side / density).roundToInt()} dp"
                     }
                 }
             }
-            if (small.isNotEmpty()) fail("icon-only controls below 48 dp on $place:\n" + small.take(12).joinToString("\n"))
         }
-    }
-
-    private fun renderPlace(place: Place, fontScale: Float): List<String> {
-        val problems = mutableListOf<String>()
-        sceneFor(place, fontScale) { root ->
-            val interactive = root.nodes.filter { it.isInteractive }
-            if (interactive.isEmpty()) problems += "$place rendered no interactive control at all"
-            interactive.forEach { node ->
-                if (node.label().isBlank()) problems += "$place: a ${node.config.getOrNull(SemanticsProperties.Role) ?: "control"} has no text, content description or labelled child"
-            }
-        }
-        return problems
+        if (problems.isNotEmpty()) fail("Accessibility failures (${problems.size}):\n" + problems.take(20).joinToString("\n"))
     }
 
     private fun sceneFor(place: Place, fontScale: Float, block: (ComposeSceneRoot) -> Unit) {
-        val store = GameStore(MemoryStorage(), clock).also { it.start("Sophia", 25); it.markRewardsSeen() }
-        val storage = MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), store.data))
+        val storage = storage()
         val scene = ImageComposeScene(width = 540, height = 1080, density = Density(density, fontScale)) {
             PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { App(storage, focusTab = true, start = place) } }
         }

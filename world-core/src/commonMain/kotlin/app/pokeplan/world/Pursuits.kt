@@ -472,6 +472,15 @@ object Battling {
                     items = items + (bonusItem to ((items[bonusItem] ?: 0) + 1))
                 }
                 val floor = index + 1
+                if (first) {
+                    val training = when {
+                        floor % 10 == 0 -> Items.BOTTLE_CAP
+                        floor % 5 == 0 -> Items.ABILITY_CAPSULE
+                        floor % 2 == 0 -> Items.vitamins.keys.elementAt(index / 2 % Items.vitamins.size)
+                        else -> Items.feathers.keys.elementAt(index / 2 % Items.feathers.size)
+                    }
+                    items = items + (training to (items.getOrElse(training) { 0 } + if (training in Items.feathers) 3 else 1))
+                }
                 if (tower) out = out.honour(team.members) { it.copy(tower = maxOf(it.tower, floor)) }
                 if (first && tower && floor % Tower.PRIZE_EVERY == 0) {
                     val prize = Tower.prizeItem(floor)
@@ -483,6 +492,7 @@ object Battling {
                 record(WorldEvent.Fought(ladder.id, foe.name, foe.title, true, poke, bonusItem))
                 out = out.copy(
                     ladderWins = out.ladderWins + (ladder.id to index + 1), ladderBest = out.ladderBest + (ladder.id to maxOf(index + 1, best)),
+                    battlePoints = out.battlePoints + BattleShop.WORLD_WIN,
                     battleXp = out.battleXp + Pursuits.BATTLE_XP_BASE + if (first) Pursuits.BATTLE_XP_STEP * (index % size.coerceAtLeast(8)) else 0,
                     pokeEarned = out.pokeEarned + poke, items = items,
                 )

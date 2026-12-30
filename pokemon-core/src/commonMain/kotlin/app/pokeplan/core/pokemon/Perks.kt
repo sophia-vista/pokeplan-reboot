@@ -1,7 +1,5 @@
 package app.pokeplan.core.pokemon
 
-import app.pokeplan.core.dex.Dex
-import app.pokeplan.core.dex.FormKind
 import app.pokeplan.core.dex.PokemonType
 
 enum class PerkBucket {
@@ -147,10 +145,7 @@ object Perks {
         return result
     }
 
-    fun megaReady(p: OwnedPokemon): Boolean {
-        val held = p.heldItem ?: return false
-        return Dex.formsOf(p.speciesId).any { it.kind == FormKind.MEGA && Items.megaStone(it.identifier) == held }
-    }
+    fun megaReady(p: OwnedPokemon): Boolean = FormRoutes.megaForm(p) != null
 
     private fun applies(condition: PerkCondition, ctx: PerkContext): Boolean = when (condition) {
         PerkCondition.ALWAYS -> true

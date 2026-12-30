@@ -22,7 +22,7 @@ One Pokémon world runs under every module. Doing something in real life finds, 
 ### What always holds
 
 1. **One collection.** Every Pokémon exists once. Parties, teams and helpers point to it and never copy it.
-2. **One Bag, one currency (Poké), one reward history.** No module keeps its own.
+2. **One Bag, shared Poké and Battle Points, one reward history.** Regional upgrade money stays local. Pay new milestones on crossing them. A fully grown Pelago still offers a Z-Crystal choice each 72nd settled hour with an occupied cave.
 3. **One action pays once.** Undo, edit, restore and import never pay a second time.
 4. **Nothing is lost.** No decay, expiry, hunger, attendance pressure or lost Pokémon. The one exception is a failed focus session, which loses that egg.
 5. **Rewards read that something happened, never what it says.** See "Privacy".
@@ -174,7 +174,7 @@ A Pokémon is in exactly one place. Putting it somewhere takes it out of where i
 ### Forms
 
 - **Regional forms** come from their own region in WORLD. A find keeps its form when it joins.
-- **Forms that need an item** show while the Pokémon holds it. **Mega** forms use their stone. **Gigantamax** forms use the Dynamax Band, found once in Galar.
+- **Forms that need an item** show while the Pokémon holds it. **Mega** forms use their stone. Exclude Mega Zygarde from awards, sales and effects until it has real art. **Gigantamax** forms use the Dynamax Band. Dusty Bowl floor 9 unlocks additional Bands from Galar and the Battle Shop.
 - **Arceus and Silvally change their look with a held item:** a Plate for Arceus, a memory for Silvally. Taking it away brings back the look the Pokémon had. Both come from WORLD treasure boxes and the Kecleon Shop.
 - **Burmy takes its cloak from the last WORLD place it was sent to:** Sandy in mountains, caves and deserts, Trash in buildings (battle teams count), Plant anywhere else. **Mothim has one look.**
 - Pokémon already owned keep the look they have.
@@ -239,7 +239,7 @@ Built. Numbers are starting values *(tune)*. Lures work everywhere, not only in 
 | Task drops | each type Lure at weight 1, Super Lure 1, each region Lure 0.25 |
 | Module drops | one type Lure at weight 1: Care Fairy, Heal Water, Mint Steel, Base Normal, Link Flying |
 | WORLD Farm, level 2 | type Lures, as before |
-| Kecleon, daily shelf | type Lure 400 Poké, Super Lure and region Lures 600. Rare Lures are never sold |
+| Kecleon, daily shelf and permanent stock | type Lure 400 Poké, Super Lure and region Lures 600. Rare Lures cost 2,000 Poké in permanent stock |
 | Great outbreak claimed | 8% a Max Lure, 2% Shiny Lure, 1% Special Lure |
 | Gold treasure box | 4% a Max Lure, 1% Shiny Lure, 0.5% Special Lure |
 | Sure ones, once each | a module region half caught: 1 Shiny Lure. All caught: 1 Shiny and 1 Special Lure |

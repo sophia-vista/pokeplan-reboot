@@ -47,7 +47,9 @@ The menu is Today, Map, Teams, Town, Journal, Game Corner. Each region's own gam
 
 **The other pages**
 
-- **Kecleon's is one shop** for today's shelf, Mega Stones and Form Items. The Poké held is in the header, items are a grid, and a tap shows what one does with **Buy** at the foot.
+- **Kecleon's is one shop** for today's shelf, Mega Stones, Form Items, supplies, regional prize choices and the Battle Shop. Items are a grid, and a tap shows what one does with **Buy** at the foot. A full stack blocks a purchase or claim.
+- Keep the rotation. Always sell trade and trial held items for 500 Poké, all Lures, Apricorns for 100, fossils and halves for 1,000 and held perks. One offer per item per listing. Scroll of Waters is 400 in both categories. Treasure prefers supported Mega Stones missing from both Bag and holders, then allows repeats.
+- Shared BP buys each feather, vitamin, Power Item, Mint, Capsule, Patch, Bottle Cap, Tera Shard, standard Z-Crystal, held battle perk and additional Band individually. No meeting keys or local supplies. See `../../economy.md` for rates. Each ladder or Tower win pays BP, even on repeats. First clears add training items alongside all existing prizes. Loss and exit keep winnings.
 - **A team** is picked from pictures. Its four places are on top, then how it suits the dungeon and how far it may get, then the Pokémon, best first. **Save** and **Best team** are at the foot.
 - **The journal** is a diary by day, with the next research reward on top, and Story and Records below.
 - **Every game** has one frame: its name, the team it helps, the score, the board and one line of rules. Going back counts what was done.
@@ -57,7 +59,7 @@ The menu is Today, Map, Teams, Town, Journal, Game Corner. Each region's own gam
 
 - One region shows at a time. Each has its own places, story and Guardians. Teams, rank, Poké, Bag and Town are shared by all.
 - The regions are Rescue Team, Explorers, Kanto, Johto, Hoenn, Sinnoh, Unova, Kalos, Alola, Galar, Paldea and Hisui.
-- **A dungeon** has floors, a floor time, a rank it needs, a chapter it needs, favoured types, a table of wild Pokémon, and two one-time milestones: berries at a middle floor, Rare Candies and Poké at the top. A few give something special instead.
+- **A dungeon** has floors, a floor time, a rank it needs, a chapter it needs, favoured types, a table of wild Pokémon, and two one-time milestones: berries at a middle floor, Exp. Candies and Poké at the top. A few give something special instead.
 - Each dungeon lists **Pokémon found here**: every species in its table, most common first, each marked caught or not, with a count. The list is the same before and after a trip.
 - A map uses real game map art, unsmoothed, and always has a list beside it. A marker's state never depends on colour alone. A locked dungeon says what opens it and never makes the region look locked.
 - **A dungeon pays by the time its floors take and by its rank** (*Pay*, below), so a harder place that the team clears is always the better one, and the same rank pays the same in every region. A new region is simulated before it is added.
@@ -127,7 +129,7 @@ A one-time reward is never paid a second time: not a floor's milestone, a Guardi
 | Weekly | After 7 days |
 | Daily berry run | At the player's midnight |
 
-- **A daily offer pays** Poké by the floor asked and one prize: Rare Candy, a vitamin, a Nature Mint, an Ability Capsule or an evolution stone. One offer in ten brings a Pokémon instead of an item.
+- **A daily offer pays** Poké by the floor asked and one prize: Exp. Candy, a vitamin, a Nature Mint, an Ability Capsule or an evolution stone. One offer in ten brings a Pokémon instead of an item.
 
 ### Teams
 
@@ -232,7 +234,7 @@ They are sent and shown exactly like Exploring. They differ in what a floor pays
 
 | Style | Level 1 | Level 2 adds | Level 3 adds |
 |---|---|---|---|
-| **Farm** | Berries | Lures of the place's types | Nature Mint, Rare Candy |
+| **Farm** | Berries | Lures of the place's types | Nature Mint, Exp. Candy |
 | **Mine** | Berries, stones of the place's types | Fossils, Pearls, Stardust | Z-Crystals, Bottle Cap, Nugget |
 | **Fish** | Berries, Pearls | Big Pearls, Stardust, a water Pokémon now and then | Nuggets, Vitamins |
 
@@ -244,7 +246,7 @@ Anything besides a berry is a rare draw: one in 24 for the level 1 and level 2 i
 
 - **A trip repeats** until it is recalled. A lost fight keeps everything won and starts again from the first team of the tier.
 - **Five tiers** for each ladder. After the eighth team the ladder starts again with teams 25% stronger each tier. A first win in a tier pays Poké equal to the team's strength and a prize; a repeat win pays a sixth. After tier five, tier five repeats.
-- **Battle Tower:** endless floors, open with Battling. A floor asks 40 + 12 × floor power. A loss starts again from floor 1. The best floor is recorded. A first clear of a floor pays Poké equal to what it asks; a repeat pays a sixth. A first clear of every fifth floor also pays a prize: Rare Candies, a vitamin, an Ability Capsule, a Bottle Cap, then a Pokémon, then round again.
+- **Battle Tower:** endless floors, open with Battling. A floor asks 40 + 12 × floor power. A loss starts again from floor 1. The best floor is recorded. A first clear of a floor pays Poké equal to what it asks; a repeat pays a sixth. A first clear of every fifth floor also pays a prize: 2 Exp. Candy, a vitamin, an Ability Capsule, a Bottle Cap, then a Pokémon, then round again.
 - **Ladders:** Kanto and Johto open at Battle Rank 1, Hoenn and Sinnoh at 2, Unova and Kalos at 3, Alola and Galar at 4, Paldea at 5. Rescue Team, Explorers and Hisui have none.
 - An opposing team is a fixed set of Pokémon named after its strongest member ("Team Onix"), taken from the games. Fights are automatic.
 - No player against player, and no leaderboards.

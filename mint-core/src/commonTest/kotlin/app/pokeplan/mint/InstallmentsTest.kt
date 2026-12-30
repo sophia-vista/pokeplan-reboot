@@ -4,6 +4,7 @@ import app.pokeplan.kit.Check
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 class InstallmentsTest {
     private val nov10 = LocalDate(2026, 11, 10)
@@ -41,12 +42,42 @@ class InstallmentsTest {
     fun aRequestIsCheckedForTheAccountTypeTheCountAndTheFee() {
         assertEquals(Check.Ok, Installments.checkRequest(AccountType.PAY_LATER, 100, 12, FeeRule.None))
         assertEquals(Check.Ok, Installments.checkRequest(AccountType.CREDIT_CARD, 100, 1, FeeRule.RatePerPeriod(0)))
-        assert(Installments.checkRequest(AccountType.EWALLET, 100, 3, FeeRule.None) is Check.Refused)
-        assert(Installments.checkRequest(AccountType.PAY_LATER, 0, 3, FeeRule.None) is Check.Refused)
-        assert(Installments.checkRequest(AccountType.PAY_LATER, 100, 0, FeeRule.None) is Check.Refused)
-        assert(Installments.checkRequest(AccountType.PAY_LATER, 100, 37, FeeRule.None) is Check.Refused)
-        assert(Installments.checkRequest(AccountType.PAY_LATER, 100, 3, FeeRule.PerInstallment(-1)) is Check.Refused)
-        assert(Installments.checkRequest(AccountType.PAY_LATER, 100, 3, FeeRule.RatePerPeriod(10_001)) is Check.Refused)
+        assertIs<Check.Refused>(Installments.checkRequest(AccountType.EWALLET, 100, 3, FeeRule.None))
+        assertIs<Check.Refused>(Installments.checkRequest(AccountType.PAY_LATER, 0, 3, FeeRule.None))
+        assertIs<Check.Refused>(Installments.checkRequest(AccountType.PAY_LATER, 100, 0, FeeRule.None))
+        assertIs<Check.Refused>(Installments.checkRequest(AccountType.PAY_LATER, 100, 37, FeeRule.None))
+        assertIs<Check.Refused>(Installments.checkRequest(AccountType.PAY_LATER, 100, 3, FeeRule.PerInstallment(-1)))
+        assertIs<Check.Refused>(Installments.checkRequest(AccountType.PAY_LATER, 100, 3, FeeRule.RatePerPeriod(10_001)))
+    }
+
+    @Test
+    fun interestRoundsAtHalfACentavoOnTheRemainingPrincipal() {
+        val rows = Installments.generate(100, 2, PlanEvery.MONTH, nov10, FeeRule.RatePerPeriod(100))
+        assertEquals(listOf(1L, 1L), rows.map { it.feeMinor })
+        assertEquals(0L, Installments.generate(49, 1, PlanEvery.MONTH, nov10, FeeRule.RatePerPeriod(100)).single().feeMinor)
+    }
+
+    @Test
+    fun requestLimitsIncludeTheEndpointAndRejectOneBeyond() {
+        val type = AccountType.CREDIT_CARD
+        assertEquals(Check.Ok, Installments.checkRequest(type, Money.MAX_MINOR, 36, FeeRule.RatePerPeriod(10_000)))
+        assertEquals(Check.Ok, Installments.checkRequest(type, 100, 1, FeeRule.Total(Money.MAX_MINOR)))
+        assertIs<Check.Refused>(Installments.checkRequest(type, 100, 1, FeeRule.Total(Money.MAX_MINOR + 1)))
+        assertIs<Check.Refused>(Installments.checkRequest(type, Money.MAX_MINOR + 1, 1, FeeRule.None))
+        assertIs<Check.Refused>(Installments.checkRequest(type, 100, 1, FeeRule.RatePerPeriod(-1)))
+    }
+
+    @Test
+    fun existingPlansNeedOrderedPositiveRowsWithinTheTotalLimit() {
+        val type = AccountType.PAY_LATER
+        val first = Installment(1, nov10, 100)
+        val next = Installment(2, LocalDate(2026, 12, 10), 100)
+        assertEquals(Check.Ok, Installments.checkExisting(type, listOf(first, next)))
+        assertIs<Check.Refused>(Installments.checkExisting(type, emptyList()))
+        assertIs<Check.Refused>(Installments.checkExisting(type, listOf(first, next.copy(dueDay = LocalDate(2026, 11, 9)))))
+        assertIs<Check.Refused>(Installments.checkExisting(type, listOf(first.copy(principalMinor = 0))))
+        assertIs<Check.Refused>(Installments.checkExisting(type, listOf(first, next.copy(feeMinor = -1))))
+        assertIs<Check.Refused>(Installments.checkExisting(type, listOf(first, next.copy(principalMinor = Money.MAX_MINOR))))
     }
 
     @Test
