@@ -682,6 +682,22 @@ class ScreenshotTest {
     }
 
     @Test
+    fun battleShop() {
+        val base = worldMenuModel().store
+        for (dark in listOf(false, true)) {
+            for (tab in listOf("Today", "Battle Shop", "Prizes", "Supplies", "Forms")) {
+                val model = AppModel(worldOf(base) { it.copy(battlePoints = 148, prizes = mapOf(app.pokeplan.world.ShopPrize.POWER to 1)) })
+                model.worldSection = app.pokeplan.ui.world.WorldSection.SHOP
+                val taps = if (tab == "Forms") arrayOf(tab, "Scroll of Waters") else arrayOf(tab)
+                render("shop-${tab.substringBefore(' ')}-$dark", frames = 25, fontScale = if (dark) 1.3f else 1f,
+                    height = if (dark) 1440 else 1080, interact = pressing(*taps)) {
+                    PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } }
+                }
+            }
+        }
+    }
+
+    @Test
     fun world() {
         val model = worldMenuModel()
         app.pokeplan.ui.world.WorldSection.entries.forEach { section ->
