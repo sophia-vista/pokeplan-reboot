@@ -5008,6 +5008,7 @@ class ScreenshotTest {
 
     @Test
     fun launcherHomeChrome() {
+        clock.millis = 1_798_632_000_000L
         val store = started()
         store.addTask("Water the plants", Rank.D, planned = store.today)
         val model = AppModel(store)
@@ -5061,6 +5062,16 @@ class ScreenshotTest {
             )
         }
         val apps = fakeApps + utilities + app.pokeplan.ui.launcher.LauncherApp("other.planner", "Trip Planner")
+        val appArt = mapOf(
+            "Calendar" to "town-map", "Camera" to "zoom-lens", "Chess" to "star-piece", "Clock" to "timer-ball",
+            "Maps" to "town-map", "Messages" to "oaks-letter", "Music" to "gb-sounds", "News" to "member-card",
+            "Notes" to "journal", "Phone" to "xtransceiver--red", "Photos" to "scope-lens", "Settings" to "explorer-kit",
+            "Tasks" to "oaks-parcel", "Weather" to "sun-stone", "Trip Planner" to "town-map",
+        )
+        val artwork = apps.associate { it.key to (it.utility?.icon ?: appArt[it.label] ?: "poke-ball") }
+        val drawerHost = object : app.pokeplan.ui.launcher.LauncherHost by fakeHost {
+            override suspend fun icon(key: String) = artwork[key]?.let { decodeAsset(itemPath(it)) }
+        }
         val prefs = app.pokeplan.ui.launcher.LauncherPrefs().recordLaunch("pkg.Settings").recordLaunch("pkg.Messages").recordLaunch("pkg.Maps")
         listOf(false, true).forEach { dark ->
             val palette = if (dark) "dark" else "light"
@@ -5074,7 +5085,7 @@ class ScreenshotTest {
                 render("drawer-$name-$palette", fontScale = scale, interact = interact, verify = verify) {
                     PixelTheme(dark) {
                         var current by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(start) }
-                        app.pokeplan.ui.launcher.AppListPage(apps, current, fakeHost, {}, {}, onDrawerPrefs = { current = current.copy(drawer = it) })
+                        app.pokeplan.ui.launcher.AppListPage(apps, current, drawerHost, {}, {}, onDrawerPrefs = { current = current.copy(drawer = it) })
                     }
                 }
             }

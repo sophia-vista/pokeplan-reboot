@@ -106,7 +106,7 @@ enum class AppCategory(val label: String, val icon: String) {
     }
 }
 
-enum class BandShade(val label: String, val alpha: Float) { DARK("Dark", 0.65f), LIGHT("Light", 0.4f), NONE("None", 0f) }
+enum class BandShade(val label: String) { DARK("Strong"), LIGHT("Soft"), NONE("None") }
 
 enum class ClockStyle(val label: String) { LARGE("Large"), SMALL("Small"), DATE_ONLY("Date only") }
 

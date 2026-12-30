@@ -3,6 +3,7 @@ package app.pokeplan.ui.launcher
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -34,6 +35,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +48,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
@@ -69,6 +72,9 @@ import app.pokeplan.ui.screens.NavSheet
 import app.pokeplan.ui.screens.PixelChoice
 import app.pokeplan.ui.theme.DialogueShape
 import app.pokeplan.ui.theme.GlyphKey
+import app.pokeplan.ui.theme.LocalPmdOnLight
+import app.pokeplan.ui.theme.StairShape
+import app.pokeplan.ui.theme.pixelRound
 import app.pokeplan.ui.theme.OnBand
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
@@ -83,7 +89,8 @@ import kotlinx.coroutines.launch
 
 private const val SUITE_TITLE = "PokéLife Suite"
 private const val RECENTS_TITLE = "Recently Used"
-private val drawerPlate = Color.White.copy(alpha = 0.12f)
+private val searchPlate = Color.White.copy(alpha = 0.16f)
+private val suiteShape = StairShape(pixelRound(8))
 
 private sealed interface DrawerItem {
     val key: String
@@ -161,77 +168,83 @@ internal fun AppListPage(
     }
 
     Box(Modifier.fillMaxSize()) {
-        TownBackdrop(prefs.scene, Modifier.fillMaxSize().blur(24.dp))
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.66f)))
+        TownBackdrop(prefs.scene, Modifier.fillMaxSize().blur(8.dp))
+        Box(Modifier.fillMaxSize().background(Pixel.Night.copy(alpha = 0.62f)))
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             DrawerSearch(query, { query = it }, hidden, pixel, onSettings = {
                 focus.clearFocus()
                 settings = true
             }, onClose = onClose)
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                LazyVerticalGrid(
-                    columns = if (grid) GridCells.Adaptive(Spacing.Target + Spacing.L) else GridCells.Fixed(1),
-                    state = scroll,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(
-                        start = Spacing.Page,
-                        end = if (fastScroll) Spacing.Target else Spacing.Page,
-                        bottom = Spacing.Section,
-                    ),
-                ) {
-                    if (showSuite) item(key = "#suite", span = { GridItemSpan(maxLineSpan) }) {
-                        Column(Modifier.padding(bottom = Spacing.S).clip(DialogueShape).background(drawerPlate)) {
-                            PmdMenuLine(
-                                SUITE_TITLE, pixel,
-                                modifier = Modifier.semantics { stateDescription = if (drawer.suiteExpanded) "Expanded" else "Collapsed" },
-                                icon = if (drawer.suiteExpanded) "pa-chevron-down" else "pa-chevron-right",
-                            ) { onDrawerPrefs(drawer.copy(suiteExpanded = !drawer.suiteExpanded)) }
-                            if (drawer.suiteExpanded) {
-                                if (suite.isEmpty()) PmdMenuLine("Choose shortcuts", pixel) { settings = true }
-                                else DrawerShelf(suite, host, onHold, pixel, utilityStyle = true)
+            Box(Modifier.weight(1f).fillMaxWidth().background(Pixel.Paper)) {
+                CompositionLocalProvider(LocalPmdOnLight provides !Pixel.dark) {
+                    LazyVerticalGrid(
+                        columns = if (grid) GridCells.Adaptive(Spacing.Target + Spacing.L) else GridCells.Fixed(1),
+                        state = scroll,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = Spacing.Page,
+                            end = if (fastScroll) Spacing.Target else Spacing.Page,
+                            bottom = Spacing.Section,
+                        ),
+                    ) {
+                        if (showSuite) item(key = "#suite", span = { GridItemSpan(maxLineSpan) }) {
+                            Column(
+                                Modifier.padding(top = Spacing.S, bottom = Spacing.S)
+                                    .clip(suiteShape).background(lerp(Pixel.Panel, Pixel.Blue, 0.1f))
+                                    .border(Spacing.Tight / 2, Pixel.Border, suiteShape),
+                            ) {
+                                PmdMenuLine(
+                                    SUITE_TITLE, pixel,
+                                    modifier = Modifier.semantics { stateDescription = if (drawer.suiteExpanded) "Expanded" else "Collapsed" },
+                                    icon = if (drawer.suiteExpanded) "pa-chevron-down" else "pa-chevron-right",
+                                ) { onDrawerPrefs(drawer.copy(suiteExpanded = !drawer.suiteExpanded)) }
+                                if (drawer.suiteExpanded) {
+                                    if (suite.isEmpty()) PmdMenuLine("Choose shortcuts", pixel) { settings = true }
+                                    else DrawerShelf(suite, host, onHold, pixel, utilityStyle = true)
+                                }
+                            }
+                        }
+                        if (showRecent) item(key = "#recents", span = { GridItemSpan(maxLineSpan) }) {
+                            Column(Modifier.padding(bottom = Spacing.S)) {
+                                DrawerHeading(RECENTS_TITLE, pixel)
+                                DrawerShelf(recent, host, onHold, pixel)
+                            }
+                        }
+                        if (!searching) {
+                            item(key = "#filters", span = { GridItemSpan(maxLineSpan) }) {
+                                CategoryFilters(categories, category, anyHidden, hidden, pixel) { picked, showHidden ->
+                                    selectedCategory = picked
+                                    hiddenFilter = showHidden
+                                }
+                            }
+                            item(key = "#installed", span = { GridItemSpan(maxLineSpan) }) {
+                                DrawerHeading(if (hidden) "Hidden Apps" else "Installed Apps", pixel)
+                            }
+                        }
+                        items(places, key = { "#place:${it.place.name}" }, span = { GridItemSpan(maxLineSpan) }) { place ->
+                            DrawerDestination(place, host, pixel)
+                        }
+                        items(rows, key = { it.key }, span = { GridItemSpan(if (it is DrawerItem.Letter) maxLineSpan else 1) }) { row ->
+                            when (row) {
+                                is DrawerItem.Letter -> DrawerHeading(row.letter.toString(), pixel)
+                                is DrawerItem.App -> DrawerApp(row.app, host, onHold, pixel, tile = grid)
+                            }
+                        }
+                        if (rows.isEmpty() && places.isEmpty()) item(key = "#empty", span = { GridItemSpan(maxLineSpan) }) {
+                            Column(Modifier.padding(vertical = Spacing.S)) {
+                                DrawerHeading(if (searching) "No matches" else "No apps here", pixel)
+                                if (!searching && (category != null || hidden)) PmdMenuLine("Show all apps", pixel) {
+                                    hiddenFilter = false
+                                    selectedCategory = null
+                                }
                             }
                         }
                     }
-                    if (showRecent) item(key = "#recents", span = { GridItemSpan(maxLineSpan) }) {
-                        Column(Modifier.padding(bottom = Spacing.S)) {
-                            DrawerHeading(RECENTS_TITLE, pixel)
-                            DrawerShelf(recent, host, onHold, pixel)
+                    if (fastScroll) LetterScroller(anchors.keys.toList(), pixel, Modifier.align(Alignment.CenterEnd)) { letter ->
+                        anchors[letter]?.let { index ->
+                            jump?.cancel()
+                            jump = scope.launch { scroll.scrollToItem(index) }
                         }
-                    }
-                    if (!searching) {
-                        item(key = "#filters", span = { GridItemSpan(maxLineSpan) }) {
-                            CategoryFilters(categories, category, anyHidden, hidden, pixel) { picked, showHidden ->
-                                selectedCategory = picked
-                                hiddenFilter = showHidden
-                            }
-                        }
-                        item(key = "#installed", span = { GridItemSpan(maxLineSpan) }) {
-                            DrawerHeading(if (hidden) "Hidden Apps" else "Installed Apps", pixel)
-                        }
-                    }
-                    items(places, key = { "#place:${it.place.name}" }, span = { GridItemSpan(maxLineSpan) }) { place ->
-                        DrawerDestination(place, host, pixel)
-                    }
-                    items(rows, key = { it.key }, span = { GridItemSpan(if (it is DrawerItem.Letter) maxLineSpan else 1) }) { row ->
-                        when (row) {
-                            is DrawerItem.Letter -> DrawerHeading(row.letter.toString(), pixel)
-                            is DrawerItem.App -> DrawerApp(row.app, host, onHold, pixel, tile = grid)
-                        }
-                    }
-                    if (rows.isEmpty() && places.isEmpty()) item(key = "#empty", span = { GridItemSpan(maxLineSpan) }) {
-                        Column(Modifier.padding(vertical = Spacing.S)) {
-                            DrawerHeading(if (searching) "No matches" else "No apps here", pixel)
-                            if (!searching && (category != null || hidden)) PmdMenuLine("Show all apps", pixel) {
-                                hiddenFilter = false
-                                selectedCategory = null
-                            }
-                        }
-                    }
-                }
-                if (fastScroll) LetterScroller(anchors.keys.toList(), pixel, Modifier.align(Alignment.CenterEnd)) { letter ->
-                    anchors[letter]?.let { index ->
-                        jump?.cancel()
-                        jump = scope.launch { scroll.scrollToItem(index) }
                     }
                 }
             }
@@ -262,7 +275,7 @@ private fun DrawerSearch(query: String, onQuery: (String) -> Unit, hidden: Boole
             keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
             decorationBox = { input ->
                 Box(
-                    Modifier.fillMaxWidth().heightIn(min = Spacing.Target).background(drawerPlate, DialogueShape).padding(horizontal = Spacing.M),
+                    Modifier.fillMaxWidth().heightIn(min = Spacing.Target).background(searchPlate, DialogueShape).padding(horizontal = Spacing.M),
                     contentAlignment = Alignment.CenterStart,
                 ) {
                     if (query.isEmpty()) PmdText(label, pixel, Modifier.clearAndSetSemantics {}, alpha = 0.8f, maxLines = 2)
@@ -323,7 +336,11 @@ private fun DrawerApp(
     val utility = app.utility.takeIf { utilityStyle }
     DrawerEntry(utility?.label ?: app.label, pixel, tile, modifier, onClick = { host.open(app.key) }, onHold = { onHold(app) }) {
         if (utility == null) AppIcon(host, app.key, Sizes.IconS)
-        else ItemIcon(utility.icon, size = Sizes.IconS, description = null)
+        else Box(
+            Modifier.defaultMinSize(minWidth = Spacing.Target - Spacing.L, minHeight = Spacing.Target - Spacing.L)
+                .background(Pixel.Panel, DialogueShape),
+            contentAlignment = Alignment.Center,
+        ) { ItemIcon(utility.icon, size = Sizes.IconS, description = null) }
     }
 }
 
@@ -343,7 +360,7 @@ private fun DrawerEntry(
     val ui = LocalUiSound.current
     val source = remember { MutableInteractionSource() }
     val hit = modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target)
-        .pressScale(source).clip(DialogueShape).focusRing(DialogueShape, Color.White)
+        .pressScale(source).clip(DialogueShape).focusRing(DialogueShape, Pixel.Blue)
         .combinedClickable(
             interactionSource = source, indication = LocalIndication.current, role = Role.Button,
             onLongClickLabel = if (onHold != null) "App options" else null,
@@ -389,17 +406,17 @@ private fun CategoryFilters(
 private fun DrawerChip(label: String, picked: Boolean, pixel: Int, icon: String? = null, onClick: () -> Unit) {
     val ui = LocalUiSound.current
     Box(
-        Modifier.defaultMinSize(minWidth = Spacing.Target, minHeight = Spacing.Target).focusRing(DialogueShape, Color.White)
+        Modifier.defaultMinSize(minWidth = Spacing.Target, minHeight = Spacing.Target).focusRing(DialogueShape, Pixel.Blue)
             .selectable(selected = picked, role = Role.Tab) { ui(Sfx.CURSOR); onClick() },
         contentAlignment = Alignment.Center,
     ) {
         Row(
-            Modifier.background(if (picked) Color.White else drawerPlate, DialogueShape)
+            Modifier.background(if (picked) Pixel.Blue else Pixel.Shade, DialogueShape)
                 .padding(horizontal = Spacing.S, vertical = Spacing.XS),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS),
         ) {
             if (icon != null) ItemIcon(icon, size = Spacing.L, description = null)
-            PmdText(label, pixel, onLight = picked)
+            PmdText(label, pixel, onLight = if (picked) Pixel.dark else !Pixel.dark)
         }
     }
 }

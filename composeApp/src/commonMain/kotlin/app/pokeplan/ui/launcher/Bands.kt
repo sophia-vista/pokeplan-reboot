@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -26,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -38,6 +40,7 @@ import app.pokeplan.ui.ItemIcon
 import app.pokeplan.ui.LocalUiSound
 import app.pokeplan.ui.Place
 import app.pokeplan.ui.Sfx
+import app.pokeplan.ui.theme.LocalPmdOnLight
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelDisc
 import app.pokeplan.ui.theme.Sizes
@@ -48,16 +51,25 @@ import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.focusRing
 import app.pokeplan.ui.titleCased
 
-internal fun bandColor(shade: BandShade): Color = Pixel.Night.copy(alpha = shade.alpha)
+internal fun bandColor(shade: BandShade): Color = when (shade) {
+    BandShade.DARK -> Pixel.Paper.copy(alpha = 0.94f)
+    BandShade.LIGHT -> Pixel.Paper.copy(alpha = 0.86f)
+    BandShade.NONE -> Color.Transparent
+}
+
+@Composable
+private fun SurfaceInk(shade: BandShade, content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalPmdOnLight provides (!Pixel.dark && shade != BandShade.NONE), content = content)
 
 private val homePanelShape = StairShape(pixelRound(12))
 private val dockIconShape = StairShape(pixelRound(6))
 private val pageDotShape = StairShape(pixelRound(2))
 internal val launcherPanelWidth = 480.dp
+internal val launcherClockWidth = 280.dp
 
 internal fun Modifier.launcherSurface(shade: BandShade): Modifier =
     if (shade == BandShade.NONE) this
-    else clip(homePanelShape).background(bandColor(shade)).border(Spacing.Tight, Color.White.copy(alpha = 0.18f), homePanelShape)
+    else clip(homePanelShape).background(bandColor(shade)).border(Spacing.Tight, Pixel.Border, homePanelShape)
 
 @Composable
 internal fun ClockBand(env: WidgetEnv, modifier: Modifier = Modifier) {
@@ -67,7 +79,7 @@ internal fun ClockBand(env: WidgetEnv, modifier: Modifier = Modifier) {
         contentAlignment = Alignment.Center,
     ) {
         LauncherClock(env.model, env.prefs, env.pixel, seconds = env.prefs.showSeconds && !env.saver,
-            modifier = Modifier.widthIn(max = launcherPanelWidth).fillMaxWidth()
+            modifier = Modifier.widthIn(max = launcherClockWidth).fillMaxWidth()
                 .pointerInput(Unit) { detectTapGestures(onLongPress = { edit() }) },
         )
     }
@@ -80,18 +92,20 @@ internal fun LauncherClock(model: AppModel, prefs: LauncherPrefs, pixel: Int, se
     val date = "${now.date.dayOfWeek.titleCased} ${AppFormats.dayMonth(now.date)}"
     val time = AppFormats.time(now.hour, now.minute, if (seconds) now.second else null)
     val next = if (model.data.onboarded) nextUp(model) else null
-    Column(
-        modifier.launcherSurface(prefs.shade).padding(horizontal = Spacing.Page, vertical = Spacing.S),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.S),
-    ) {
-        PmdText(date, pixel, alpha = 0.9f)
-        when (prefs.clockStyle) {
-            ClockStyle.LARGE -> PmdText(time, pixel * 2)
-            ClockStyle.SMALL -> PmdText(time, pixel)
-            ClockStyle.DATE_ONLY -> Unit
-        }
-        if (next != null && prefs.clockStyle != ClockStyle.DATE_ONLY) {
-            PmdText(if (next.time == "Task") next.title else "${next.time} ${next.title}", pixel, alpha = 0.8f)
+    SurfaceInk(prefs.shade) {
+        Column(
+            modifier.launcherSurface(prefs.shade).padding(horizontal = Spacing.Page, vertical = Spacing.M),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS),
+        ) {
+            PmdText(date, pixel, alpha = 0.78f)
+            when (prefs.clockStyle) {
+                ClockStyle.LARGE -> PmdText(time, if (time.length <= 8) pixel * 3 else pixel * 2)
+                ClockStyle.SMALL -> PmdText(time, pixel)
+                ClockStyle.DATE_ONLY -> Unit
+            }
+            if (next != null && prefs.clockStyle != ClockStyle.DATE_ONLY) {
+                PmdText(if (next.time == "Task") next.title else "${next.time} ${next.title}", pixel, alpha = 0.8f)
+            }
         }
     }
 }
@@ -101,6 +115,14 @@ private class DockItem(val label: String, val item: String?, val key: String?, v
 private val dockApps = listOf("Phone" to "xtransceiver--red", "Messages" to "oaks-letter", "Camera" to "zoom-lens")
 
 private const val DOCK_LIFE_ICON = "poke-ball"
+
+private fun dockTint(icon: String?): Color = when (icon) {
+    "xtransceiver--red" -> Pixel.Green
+    "oaks-letter" -> Pixel.Blue
+    "zoom-lens" -> Pixel.Violet
+    DOCK_LIFE_ICON -> Pixel.Red
+    else -> Pixel.InkSoft
+}
 
 @Composable
 internal fun AppBand(env: WidgetEnv, selectedPage: Int, modifier: Modifier = Modifier) {
@@ -123,7 +145,9 @@ internal fun AppBand(env: WidgetEnv, selectedPage: Int, modifier: Modifier = Mod
             Modifier.widthIn(max = launcherPanelWidth).fillMaxWidth().launcherSurface(env.prefs.shade).padding(Spacing.S),
             horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Top,
         ) {
-            items.forEach { item -> DockKey(item, env, Modifier.weight(1f)) }
+            SurfaceInk(env.prefs.shade) {
+                items.forEach { item -> DockKey(item, env, Modifier.weight(1f)) }
+            }
         }
     }
 }
@@ -131,6 +155,7 @@ internal fun AppBand(env: WidgetEnv, selectedPage: Int, modifier: Modifier = Mod
 @Composable
 private fun LauncherPageTrack(pages: List<WidgetPage>, selectedPage: Int, shade: BandShade, onPick: (Int) -> Unit) {
     val ui = LocalUiSound.current
+    val ink = if (shade == BandShade.NONE) Color.White else Pixel.Ink
     Box(contentAlignment = Alignment.Center) {
         if (shade != BandShade.NONE) {
             Box(Modifier.matchParentSize().padding(vertical = Spacing.M).background(bandColor(shade), dockIconShape))
@@ -139,12 +164,12 @@ private fun LauncherPageTrack(pages: List<WidgetPage>, selectedPage: Int, shade:
             pages.forEachIndexed { index, page ->
                 val selected = selectedPage == index
                 Box(
-                    Modifier.size(Spacing.Target).focusRing(dockIconShape, Color.White)
+                    Modifier.size(Spacing.Target).focusRing(dockIconShape, ink)
                         .selectable(selected, role = Role.Tab) { ui(Sfx.CURSOR); onPick(index) }
                         .semantics { contentDescription = page.label },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Box(Modifier.size(if (selected) Spacing.M else Spacing.S).background(Color.White.copy(alpha = if (selected) 1f else 0.65f), pageDotShape))
+                    Box(Modifier.size(if (selected) Spacing.M else Spacing.S).background(ink.copy(alpha = if (selected) 1f else 0.35f), pageDotShape))
                 }
             }
         }
@@ -158,10 +183,12 @@ internal fun DockPreview(prefs: LauncherPrefs, pixel: Int, modifier: Modifier = 
         modifier.launcherSurface(prefs.shade).padding(Spacing.S),
         horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Top,
     ) {
-        items.forEach { (label, icon) ->
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                DockIcon(icon, prefs.bigIcons)
-                if (prefs.appNames) PmdText(label, pixel, maxLines = 2, center = true)
+        SurfaceInk(prefs.shade) {
+            items.forEach { (label, icon) ->
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                    DockIcon(icon, prefs.bigIcons)
+                    if (prefs.appNames) PmdText(label, pixel, maxLines = 2, center = true)
+                }
             }
         }
     }
@@ -173,7 +200,7 @@ private fun DockKey(item: DockItem, env: WidgetEnv, modifier: Modifier) {
     val ui = LocalUiSound.current
     val missing = item.key == null && item.label != "PokéLife" && item.item != null
     Column(
-        modifier.defaultMinSize(minHeight = Spacing.Target).focusRing(dockIconShape, Color.White).combinedClickable(
+        modifier.defaultMinSize(minHeight = Spacing.Target).focusRing(dockIconShape, Pixel.Blue).combinedClickable(
             role = Role.Button,
             onLongClick = if (item.item == null) null else ({
                 ui(Sfx.LONG_PRESS)
@@ -191,12 +218,13 @@ private fun DockKey(item: DockItem, env: WidgetEnv, modifier: Modifier) {
 @Composable
 private fun DockIcon(icon: String?, big: Boolean, dim: Boolean = false) {
     val size = if (big) Spacing.Target + Spacing.XS else Spacing.Target - Spacing.XS
+    val face = lerp(Pixel.Panel, dockTint(icon), if (Pixel.dark) 0.34f else 0.16f)
     Box(
-        Modifier.size(size).alpha(if (dim) 0.5f else 1f)
-            .background(Color.White.copy(alpha = if (icon == null) 0.2f else 0.92f), if (icon == null) PixelDisc else dockIconShape),
+        Modifier.size(size).alpha(if (dim) 0.72f else 1f)
+            .background(face, if (icon == null) PixelDisc else dockIconShape),
         contentAlignment = Alignment.Center,
     ) {
-        if (icon == null) Glyph("search", Color.White, size = Sizes.IconS)
+        if (icon == null) Glyph("search", Pixel.Ink, size = Sizes.IconS)
         else ItemIcon(icon, size = size - Spacing.M, description = null)
     }
 }

@@ -79,8 +79,8 @@ The launcher is not a WORLD settlement, a second task list or finance screen, a 
 
 ### How it looks
 
-- The town fills the screen. The date, clock and next thing share a translucent panel at the top of Home. A floating dock carries four shortcuts across the home pages and includes a key to open All apps. The player can turn the clock and dock off independently. The clock and dock use stepped corners, pixel lettering and the same game item icons as the rest of the launcher.
-- The clock, widgets and dock share the same 16 dp side margins on phones. The widget grid and dock use 8 dp gutters. A built-in widget uses a dark translucent surface with stepped corners. Home screen settings can draw widgets in framed boxes. Widgets from other apps keep their own look.
+- The town fills the screen. The date, clock and next thing share a compact, centered panel at the top of Home. A floating dock carries four shortcuts across the home pages and includes a key to open All apps. The player can turn the clock and dock off independently. The clock and dock use stepped corners, pixel lettering and the same game item icons as the rest of the launcher.
+- Widgets and the dock share 16 dp side margins on phones. The clock sits on the same center line. The widget grid and dock use 8 dp gutters. A built-in widget uses a translucent surface with stepped corners that follows the app palette. Home screen settings can draw widgets in framed boxes. Widgets from other apps keep their own look.
 - No Pokémon stands under a band or a widget.
 - **Launcher settings is a short menu of five pages:** Town; Home screen; Gestures; Weather and battery; Apps and reset. Back on a page returns to the menu. Town and Home screen carry a live preview. Between them they hold: scene, number of Pokémon, movement (Still, Calm, Lively), weather, the panel tint or none, app names shown or not, icons normal or large, clock style (large, small, date only), and another scene by time of day (morning, afternoon, night). Town maps can have their own number of Pokémon (4, 8, 12 or 16).
 

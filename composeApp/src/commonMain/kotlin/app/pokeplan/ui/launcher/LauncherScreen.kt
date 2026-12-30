@@ -922,7 +922,7 @@ private fun LookPreview(model: AppModel, prefs: LauncherPrefs, pixel: Int) {
         )
         if (prefs.clockBand) LauncherClock(
             model, prefs, pixel, seconds = prefs.showSeconds,
-            modifier = Modifier.align(Alignment.TopCenter).padding(horizontal = Spacing.Page, vertical = Spacing.S).widthIn(max = launcherPanelWidth).fillMaxWidth(),
+            modifier = Modifier.align(Alignment.TopCenter).padding(horizontal = Spacing.Page, vertical = Spacing.S).widthIn(max = launcherClockWidth).fillMaxWidth(),
         )
         if (prefs.appBand) DockPreview(
             prefs, pixel, Modifier.align(Alignment.BottomCenter).padding(horizontal = Spacing.Page, vertical = Spacing.S).widthIn(max = launcherPanelWidth).fillMaxWidth(),
