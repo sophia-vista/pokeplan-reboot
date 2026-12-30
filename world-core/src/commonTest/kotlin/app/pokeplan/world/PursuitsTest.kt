@@ -94,7 +94,10 @@ class PursuitsTest {
         assertNotNull(end.team(201)!!.expedition, "the trip repeats until recalled")
         val best = end.ladderBest[Ladders.kanto.id]!!
         assertTrue(best >= wins)
-        assertEquals(best, end.items.values.sum(), "one bonus item per first win")
+        assertEquals(best, app.pokeplan.core.pokemon.Items.evolutionItems.sumOf { end.items[it] ?: 0 })
+        assertTrue(end.items.values.sum() > best)
+        assertTrue(end.battlePoints >= best * 2L)
+        assertEquals(end.battlePoints, WorldSim.settle(end, strong, start + 12 * 3_600_000L).data.battlePoints)
     }
 
     @Test
@@ -130,6 +133,7 @@ class PursuitsTest {
             .assign(201, strong.map { it.id })!!.startBattle(201, Tower.ID, start)!!
         val second = WorldSim.settle(again, strong, start + 3_600_000L).data
         assertTrue(second.items.isEmpty(), "a floor's prize is paid once")
+        assertTrue(second.battlePoints > end.battlePoints)
     }
 
     @Test

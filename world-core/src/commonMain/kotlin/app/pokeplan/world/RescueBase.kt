@@ -299,7 +299,7 @@ object RescueBase {
         val now = form(look(state, slot))
         if (now.kind == FormKind.REGIONAL) return emptyList()
         return Dex.formsOf(now.speciesId).filter {
-            (it.kind == FormKind.MEGA && now.kind == FormKind.DEFAULT) || (it.kind == FormKind.GMAX && it.identifier == "${now.identifier}-gmax")
+            (app.pokeplan.core.pokemon.FormRoutes.supportedMega(it) && now.kind == FormKind.DEFAULT) || (it.kind == FormKind.GMAX && it.identifier == "${now.identifier}-gmax")
         }.map { it.id }
     }
 

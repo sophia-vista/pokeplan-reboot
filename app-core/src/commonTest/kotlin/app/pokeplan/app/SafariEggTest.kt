@@ -31,6 +31,22 @@ class SafariEggTest {
     private fun GameStore.owned() = data.player.pokemon.size
 
     @Test
+    fun aThreeStarDayAddsBerriesOnceAlongsideThePrize() {
+        val s = store().also { it.start("Red", 25) }
+        val grass = app.pokeplan.world.SafariPlace.TALL_GRASS
+        s.safariCamp { park ->
+            park.copy(plots = mapOf(0 to app.pokeplan.world.SafariPlot(grass, SafariResident.NIDORAN_M),
+                1 to app.pokeplan.world.SafariPlot(grass, SafariResident.NIDORAN_F)), levels = mapOf(grass to 1))
+        }
+        val before = s.data.player.inventory
+        val over = Safari.tick(Safari.open(s.data.world.safari, now), Safari.OPEN_MILLIS).copy(troubles = emptyList())
+        val prize = assertNotNull(s.safariSave(over).books?.prize)
+        s.safariSave(over)
+        assertEquals(before[prize] + 1, s.data.player.inventory[prize])
+        assertEquals(before["berry-sweet"] + 3, s.data.player.inventory["berry-sweet"])
+    }
+
+    @Test
     fun aDayPaysOnceHoweverOftenItIsSaved() {
         val s = store().also { it.start("Red", 25); it.safariCamp { p -> p } }
         val over = Safari.tick(Safari.open(s.data.world.safari, now), Safari.OPEN_MILLIS)
