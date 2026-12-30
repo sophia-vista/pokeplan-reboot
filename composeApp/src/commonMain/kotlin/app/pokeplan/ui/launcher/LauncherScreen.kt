@@ -3,6 +3,7 @@ package app.pokeplan.ui.launcher
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.layout.plus
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -38,7 +39,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -66,12 +66,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -91,7 +86,6 @@ import app.pokeplan.ui.BackHandler
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
@@ -114,7 +108,6 @@ import app.pokeplan.ui.Glyph
 import app.pokeplan.ui.SceneImage
 import androidx.compose.ui.draw.blur
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.produceState
 import app.pokeplan.ui.theme.PixelButton
@@ -321,7 +314,7 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
     PixelTheme(dark) {
         CompositionLocalProvider(LocalReduceMotion provides (stillMotion || saver), LocalUiSound provides model::tap) {
             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(Pixel.Paper)) {
-                val pixel = townScale(maxWidth.value * LocalDensity.current.density)
+                val pixel = townScale(maxWidth.coerceAtMost(launcherPanelWidth).value * LocalDensity.current.density)
                 val page = remember { androidx.compose.animation.core.Animatable(0f) }
                 val order = prefs.pageOrder
                 val pageCount = order.size
@@ -343,14 +336,14 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                 var appHeight by remember { mutableStateOf(0.dp) }
                 val bandRects = buildList {
                     if (prefs.clockBand && clockHeight > 0.dp) add(androidx.compose.ui.geometry.Rect(left.toFloat(), 0f, left + 1f, clockHeight / maxHeight))
-                    if (prefs.appBand && appHeight > 0.dp) add(androidx.compose.ui.geometry.Rect(left.toFloat(), 1f - appHeight / maxHeight, left + 1f, 1f))
+                    if (prefs.appBand && appHeight > 0.dp) add(androidx.compose.ui.geometry.Rect(0f, 1f - appHeight / maxHeight, pageCount.toFloat(), 1f))
                 }
-                val gridRects = remember(prefs.gridWidgets, order, maxWidth, maxHeight, topInset, clockHeight, prefs.clockBand, prefs.framed) {
-                    val inset = prefs.gridInset
+                val gridRects = remember(prefs.gridWidgets, order, maxWidth, maxHeight, topInset, clockHeight, prefs.clockBand) {
+                    val inset = gridInset
                     val column = (maxWidth - inset * 2) / WidgetGrid.COLUMNS
                     order.flatMapIndexed { i, pg ->
                         val top = when {
-                            pg != WidgetPage.HOME -> topInset + Spacing.XXL
+                            pg != WidgetPage.HOME -> topInset + Spacing.L
                             prefs.clockBand -> clockHeight + Spacing.L
                             else -> topInset + Spacing.L
                         }
@@ -430,36 +423,42 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                             layout(constraints.maxWidth, constraints.maxHeight) { placeable.place((-(page.value + left) * constraints.maxWidth).roundToInt(), 0) }
                         },
                     )
-                    androidx.compose.runtime.CompositionLocalProvider(LocalPlainBand provides if (prefs.framed) null else bandColor(prefs.shade)) {
-                        Box(Modifier.fillMaxSize().graphicsLayer { translationX = -page.value * widthPx0 }) {
-                            val note = when {
-                                !data.onboarded -> "Open PokéLife to meet your first Pokémon" to { host.openApp(Place.HOME) }
-                                !isDefault -> "Make PokéLife your home app" to host::openBaseSettings
-                                else -> null
-                            }
-                            Column(Modifier.fillMaxSize()) {
-                                val measured = LocalDensity.current
-                                if (prefs.clockBand) ClockBand(env, Modifier.onSizeChanged { clockHeight = with(measured) { it.height.toDp() } })
-                                Box(Modifier.weight(1f)) {
-                                    GridHomePage(env, note, underClock = prefs.clockBand, overApps = prefs.appBand)
+                    CompositionLocalProvider(LocalPlainBand provides if (prefs.framed) null else bandColor(prefs.shade)) {
+                        Column(Modifier.fillMaxSize()) {
+                            val measured = LocalDensity.current
+                            Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) {
+                                val note = when {
+                                    !data.onboarded -> "Open PokéLife to meet your first Pokémon" to { host.openApp(Place.HOME) }
+                                    !isDefault -> "Make PokéLife your home app" to host::openBaseSettings
+                                    else -> null
                                 }
-                                if (prefs.appBand) AppBand(env, Modifier.onSizeChanged { appHeight = with(measured) { it.height.toDp() } })
+                                Column(Modifier.fillMaxSize().graphicsLayer { translationX = -page.value * widthPx0 }) {
+                                    if (prefs.clockBand) ClockBand(env, Modifier.onSizeChanged { clockHeight = with(measured) { it.height.toDp() } })
+                                    Box(Modifier.weight(1f)) {
+                                        GridHomePage(env, note, underClock = prefs.clockBand, overApps = prefs.appBand)
+                                    }
+                                }
+                                for (k in visibleSides) {
+                                    androidx.compose.runtime.key(k) {
+                                        Box(Modifier.fillMaxSize().graphicsLayer { translationX = (k - page.value) * widthPx0 }) {
+                                            GridSidePage(env, order[left + k], overApps = prefs.appBand)
+                                        }
+                                    }
+                                }
                             }
-                        }
-                        for (k in visibleSides) {
-                            androidx.compose.runtime.key(k) { Box(Modifier.fillMaxSize().graphicsLayer { translationX = (k - page.value) * widthPx0 }) { GridSidePage(env, order[left + k]) } }
+                            if (prefs.appBand) AppBand(
+                                env, current.coerceIn(order.indices),
+                                Modifier.onSizeChanged { appHeight = with(measured) { it.height.toDp() } },
+                            )
                         }
                     }
                 }
-                val moving by remember { androidx.compose.runtime.derivedStateOf { page.isRunning || abs(page.value - page.value.roundToInt()) > 0.001f } }
-                var lingering by remember { mutableStateOf(false) }
-                LaunchedEffect(moving) { if (moving) lingering = true else { delay(900); lingering = false } }
-                val indicator by androidx.compose.animation.core.animateFloatAsState(if (moving || lingering) 1f else 0f, androidx.compose.animation.core.tween(220, easing = app.pokeplan.ui.Ease.Smooth))
-                if (indicator > 0.01f) Row(Modifier.align(Alignment.TopCenter).safeDrawingPadding().padding(top = Spacing.S).graphicsLayer { alpha = indicator }, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    repeat(pageCount) { i -> Box(Modifier.size(width = 16.dp, height = 4.dp).background(Color.White.copy(alpha = if (current == i) 0.9f else 0.3f))) }
-                }
-                if (editing && !widgetsOpen) Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.BottomCenter) {
-                    GridEditBar(env, order[current.coerceIn(0, pageCount - 1)])
+                if (editing && !widgetsOpen) {
+                    val bottomInset = with(LocalDensity.current) { WindowInsets.safeDrawing.getBottom(this).toDp() }
+                    val dockSpace = if (prefs.appBand) (appHeight - bottomInset).coerceAtLeast(0.dp) else 0.dp
+                    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(bottom = dockSpace), contentAlignment = Alignment.BottomCenter) {
+                        GridEditBar(env, order[current.coerceIn(order.indices)])
+                    }
                 }
                 BackHandler(enabled = true) { if (menuMon != null) menuMon = null else if (pickingTown) pickingTown = false else if (placeOpen) placeOpen = false else if (widgetsOpen) widgetsOpen = false else if (editing) editing = false else if (forecastOpen) forecastOpen = false else if (settingsOpen) settingsOpen = false else if (sheetApp != null) sheetKey = null else if (listOpen) listOpen = false else if (panel.value > 0.01f) closePanel() else if (abs(page.value) > 0.5f) scope.launch { page.animateTo(0f, androidx.compose.animation.core.tween(320, easing = app.pokeplan.ui.Ease.Smooth)) } }
                 val widthPx = maxWidth.value * LocalDensity.current.density
@@ -532,7 +531,14 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                 if (reveal.value < 1f) Box(
                     Modifier.fillMaxSize().graphicsLayer { alpha = shown; translationX = (1f - shown) * 56.dp.toPx() }.then(if (shown < 0.97f && !stillMotion && !saver) Modifier.blur(((1f - shown) * 10f).dp) else Modifier),
                 ) {
-                    AppListPage(apps, prefs, host, onClose = { listOpen = false }, onHold = { sheetRemove = null; sheetKey = it.key }, onTown = { settingsOpen = true }, startHidden = listHidden, pixel = pixel)
+                    AppListPage(
+                        apps, prefs, host, onClose = { listOpen = false },
+                        onHold = { sheetRemove = null; sheetKey = it.key },
+                        onDrawerPrefs = { onPrefs(prefs.copy(drawer = it)) },
+                        onLauncherSettings = { settingsOpen = true },
+                        startHidden = listHidden, pixel = pixel,
+                        active = listOpen && sheetApp == null && !settingsOpen && !pickingTown && !placeOpen && !widgetsOpen,
+                    )
                 }
                 menuMon?.let { mon -> PokemonMenu(mon, mon.id == model.data.player.buddy?.id, pixel, onOpen = { host.openPokemon(mon.id); menuMon = null }, onBuddy = { model.store.setBuddy(mon.id); menuMon = null }, onClose = { menuMon = null }) }
                 val calm = stillMotion
@@ -637,129 +643,6 @@ internal fun edgeColor(image: ImageBitmap): Color {
     for (y in 1 until map.height - 1) { add(map[0, y]); add(map[map.width - 1, y]) }
     val top = buckets.values.maxByOrNull { it[3] }
     return if (top == null || seen < (map.width + map.height) / 2) Color(0xFF3A3A44) else Color(top[0] / top[3] / 255f, top[1] / top[3] / 255f, top[2] / top[3] / 255f)
-}
-
-private sealed interface ListRow {
-    data class Header(val letter: Char) : ListRow
-    data class Entry(val app: LauncherApp) : ListRow
-    data class Destination(val to: LauncherDestination) : ListRow
-}
-
-@OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class)
-@Composable
-internal fun AppListPage(apps: List<LauncherApp>, prefs: LauncherPrefs, host: LauncherHost, onClose: () -> Unit, onHold: (LauncherApp) -> Unit, onTown: () -> Unit = {}, startHidden: Boolean = false, pixel: Int = 2) {
-    val ui = LocalUiSound.current
-    var query by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf<AppCategory?>(null) }
-    var showHidden by remember { mutableStateOf(startHidden) }
-    val categories = remember(apps, prefs) { LauncherList.categories(apps, prefs) }
-    if (category != null && categories.none { it.first == category }) category = null
-    val anyHidden = prefs.hidden.any { key -> apps.any { it.key == key } }
-    if (showHidden && !anyHidden) showHidden = false
-    val shown = remember(apps, prefs, query, category, showHidden) { LauncherList.visible(apps, prefs, query, category, hidden = showHidden) }
-    val sections = query.isBlank()
-    val places = remember(query, category, showHidden) { if (category == null && !showHidden) LauncherSearch.find(query) else emptyList() }
-    val rows = remember(shown, sections, places) { places.map<LauncherDestination, ListRow> { ListRow.Destination(it) } + (if (sections) buildList<ListRow> { shown.forEach { app -> if ((lastOrNull() as? ListRow.Entry)?.app?.letter() != app.letter()) add(ListRow.Header(app.letter())); add(ListRow.Entry(app)) } } else shown.map<LauncherApp, ListRow> { ListRow.Entry(it) }) }
-    val listState = rememberLazyListState()
-    val scope = rememberCoroutineScope()
-    BackHandler(enabled = true) { if (query.isNotEmpty()) query = "" else onClose() }
-    val soft = Color.White.copy(alpha = 0.7f)
-    Box(Modifier.fillMaxSize()) {
-        TownBackdrop(prefs.scene, Modifier.fillMaxSize().blur(24.dp))
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.62f)))
-        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Row(Modifier.padding(start = Spacing.Page, end = Spacing.Page, top = Spacing.L, bottom = Spacing.M), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                Box(
-                    Modifier.weight(1f).height(Spacing.Target).background(Color.White.copy(alpha = 0.14f), rowShape).padding(horizontal = Spacing.L),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    if (query.isEmpty()) PmdText("Search apps and PokéLife", pixel, alpha = 0.7f)
-                    BasicTextField(
-                        query, { query = it }, singleLine = true, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Search apps and PokéLife" },
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.White), cursorBrush = SolidColor(Color.White),
-                    )
-                }
-                Box(Modifier.size(Spacing.Target).clip(rowShape).clickable(role = Role.Button, onClickLabel = "Launcher settings") { ui(Sfx.CURSOR); onTown() }, contentAlignment = Alignment.Center) {
-                    Glyph("settings-cog", Color.White, size = 24.dp, description = "Settings")
-                }
-                Box(Modifier.size(Spacing.Target).clip(rowShape).clickable(role = Role.Button, onClickLabel = "Close") { ui(Sfx.BACK); onClose() }, contentAlignment = Alignment.Center) {
-                    Glyph("close", Color.White, size = 24.dp, description = "Close")
-                }
-            }
-            LazyRow(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = Spacing.Page, vertical = Spacing.XS), horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                item(key = "#all") { Chip("All", "", category == null && !showHidden, pixel) { category = null; showHidden = false } }
-                items(categories, key = { (c, _) -> "#c${c.name}" }) { (c, n) -> Chip(c.label, "$n", category == c && !showHidden, pixel, icon = c.icon) { category = c; showHidden = false } }
-                if (anyHidden) item(key = "#hidden") { Chip("Hidden", "", showHidden, pixel) { showHidden = true; category = null } }
-            }
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                if (rows.isEmpty()) Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-                    PmdText(if (query.isBlank()) "No apps here" else "Nothing matches " + query.trim(), pixel, alpha = 0.7f)
-                    if (query.isBlank() && (category != null || showHidden)) PmdMenuLine("Show all apps", pixel, center = true) { category = null; showHidden = false }
-                }
-                LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(start = Spacing.Page, end = Spacing.Page + 32.dp, top = Spacing.M, bottom = Spacing.XXL)) {
-                    items(rows, key = { row -> when (row) { is ListRow.Header -> "#h${row.letter}"; is ListRow.Entry -> row.app.key; is ListRow.Destination -> "#p${row.to.place.name}" } }) { row ->
-                        when (row) {
-                            is ListRow.Destination -> Row(
-                                Modifier.fillMaxWidth().clip(rowShape).clickable(role = Role.Button, onClickLabel = "Open ${row.to.label} in PokéLife") { ui(Sfx.CONFIRM); host.openApp(row.to.place) }.padding(vertical = Spacing.M, horizontal = Spacing.S),
-                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.L),
-                            ) {
-                                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { ItemIcon(row.to.icon, size = 32.dp, description = null) }
-                                PmdText(row.to.label, pixel, Modifier.weight(1f))
-                                PmdText("PokéLife", pixel, alpha = 0.6f)
-                            }
-                            is ListRow.Header -> PmdText(row.letter.toString(), pixel, Modifier.padding(top = Spacing.XL, bottom = Spacing.S, start = Spacing.S), alpha = 0.7f)
-                            is ListRow.Entry -> { val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }; Row(
-                                Modifier.fillMaxWidth().pressScale(source).clip(rowShape).combinedClickable(interactionSource = source, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Button, onLongClick = { ui(Sfx.LONG_PRESS); onHold(row.app) }, onClick = { ui(Sfx.CONFIRM); host.open(row.app.key) })
-                                    .padding(vertical = Spacing.M, horizontal = Spacing.S),
-                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.L),
-                            ) {
-                                AppIcon(host, row.app.key, 40.dp)
-                                PmdText(row.app.label, pixel, Modifier.weight(1f))
-                            } }
-                        }
-                    }
-                }
-                if (sections && rows.size > 12) LetterScroller(LauncherList.letters(shown).map { it.first }, pixel, Modifier.align(Alignment.CenterEnd)) { letter ->
-                    val at = rows.indexOfFirst { it is ListRow.Header && it.letter == letter }
-                    if (at >= 0) scope.launch { listState.scrollToItem(at) }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Chip(label: String, count: String, selected: Boolean, pixel: Int, icon: String? = null, onClick: () -> Unit) {
-    val shape = DialogueShape
-    Row(
-        Modifier.height(Spacing.Target).clip(shape).background(if (selected) Color.White else Color.White.copy(alpha = 0.14f), shape)
-            .clickable(role = Role.Tab, onClick = onClick).semantics { this.selected = selected }.padding(horizontal = Spacing.L),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS),
-    ) {
-        if (icon != null) ItemIcon(icon, size = 20.dp, description = null)
-        PmdText(if (count.isEmpty()) label else "$label $count", pixel, onLight = selected)
-    }
-}
-
-@Composable
-private fun LetterScroller(letters: List<Char>, pixel: Int, modifier: Modifier, onLetter: (Char) -> Unit) {
-    if (letters.isEmpty()) return
-    var height by remember { mutableStateOf(1f) }
-    var last by remember { mutableStateOf<Char?>(null) }
-    val ui = LocalUiSound.current
-    fun pick(y: Float) {
-        val letter = letters[(y / height * letters.size).toInt().coerceIn(0, letters.lastIndex)]
-        if (letter != last) { last = letter; ui(Sfx.CURSOR); onLetter(letter) }
-    }
-    Column(
-        modifier.width(32.dp).fillMaxHeight().padding(vertical = Spacing.S)
-            .onSizeChanged { height = it.height.toFloat().coerceAtLeast(1f) }
-            .pointerInput(letters) { detectDragGestures(onDragStart = { pick(it.y) }, onDragEnd = { last = null }, onDragCancel = { last = null }) { change, _ -> change.consume(); pick(change.position.y) } }
-            .pointerInput(letters) { detectTapGestures { pick(it.y); last = null } },
-        verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        letters.forEach { PmdText(it.toString(), pixel, alpha = 0.85f) }
-    }
 }
 
 @Composable
@@ -952,23 +835,23 @@ internal fun LauncherSettings(
                     LookPreview(model, prefs, pixel)
                     Group("Widgets and pages") {
                         PmdMenuLine("Widgets: ${prefs.gridWidgets.size}", pixel, icon = "pa-grid-2x2-2", onClick = onWidgets)
-                        PmdChoiceLine("Widgets", if (prefs.framed) "Framed boxes" else "Plain bands", pixel, icon = "pa-layout") {
-                            choose("How widgets are drawn", listOf(ChoiceOption(false, "Plain bands"), ChoiceOption(true, "Framed boxes")), prefs.framed) { onPrefs(prefs.copy(framed = it)) }
+                        PmdChoiceLine("Widgets", if (prefs.framed) "Framed boxes" else "Translucent", pixel, icon = "pa-layout") {
+                            choose("How widgets are drawn", listOf(ChoiceOption(false, "Translucent"), ChoiceOption(true, "Framed boxes")), prefs.framed) { onPrefs(prefs.copy(framed = it)) }
                         }
                         PmdToggleLine("Swipe between pages", prefs.pageSwipe, pixel, icon = "pa-sliders") { onPrefs(prefs.withPageSwipe(it)) }
                         PmdToggleLine("Side panel handle", prefs.panelHandle, pixel, icon = "pa-layout") { on ->
                             if (on || GestureTrigger.entries.any { prefs.action(it) == GestureAction.PANEL }) onPrefs(prefs.withPanelHandle(on))
                         }
                     }
-                    Group("Bands and clock") {
-                        PmdToggleLine("Clock band at the top", prefs.clockBand, pixel, icon = "pa-clock") { onPrefs(prefs.copy(clockBand = it)) }
+                    Group("Clock and dock") {
+                        PmdToggleLine("Clock panel at the top", prefs.clockBand, pixel, icon = "pa-clock") { onPrefs(prefs.copy(clockBand = it)) }
                         PmdChoiceLine("Clock", prefs.clockStyle.label, pixel, icon = "pa-clock") {
                             choose("Clock style", ClockStyle.entries.map { ChoiceOption(it, it.label) }, prefs.clockStyle) { onPrefs(prefs.copy(clockStyle = it)) }
                         }
                         PmdToggleLine("Show seconds", prefs.showSeconds, pixel, icon = "pa-eye") { onPrefs(prefs.withShowSeconds(it)) }
-                        PmdToggleLine("Four apps at the bottom", prefs.appBand, pixel, icon = "pa-layout") { onPrefs(prefs.copy(appBand = it)) }
-                        PmdChoiceLine("Bands", prefs.shade.label, pixel, icon = "pa-sliders") {
-                            choose("How dark the bands are", BandShade.entries.map { ChoiceOption(it, it.label) }, prefs.shade) { onPrefs(prefs.copy(shade = it)) }
+                        PmdToggleLine("Dock", prefs.appBand, pixel, icon = "pa-layout") { onPrefs(prefs.copy(appBand = it)) }
+                        PmdChoiceLine("Panel tint", prefs.shade.label, pixel, icon = "pa-sliders") {
+                            choose("Panel tint", BandShade.entries.map { ChoiceOption(it, it.label) }, prefs.shade) { onPrefs(prefs.copy(shade = it)) }
                         }
                     }
                     Group("Apps on screen") {
@@ -1037,10 +920,13 @@ private fun LookPreview(model: AppModel, prefs: LauncherPrefs, pixel: Int) {
             weather = prefs.weather.takeUnless { it == Weather.LIVE || it == Weather.GUARDIAN } ?: Weather.CLEAR, activity = prefs.activity,
             interactive = false, reactions = false, collects = false,
         )
-        if (prefs.clockBand) Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().background(bandColor(prefs.shade)).padding(Spacing.L)) {
-            PmdText(app.pokeplan.ui.AppFormats.time(model.store.now.hour, model.store.now.minute), if (prefs.clockStyle == ClockStyle.LARGE) pixel * 2 else pixel)
-        }
-        if (prefs.appBand) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(Spacing.Target + Spacing.L).background(bandColor(prefs.shade)))
+        if (prefs.clockBand) LauncherClock(
+            model, prefs, pixel, seconds = prefs.showSeconds,
+            modifier = Modifier.align(Alignment.TopCenter).padding(horizontal = Spacing.Page, vertical = Spacing.S).widthIn(max = launcherPanelWidth).fillMaxWidth(),
+        )
+        if (prefs.appBand) DockPreview(
+            prefs, pixel, Modifier.align(Alignment.BottomCenter).padding(horizontal = Spacing.Page, vertical = Spacing.S).widthIn(max = launcherPanelWidth).fillMaxWidth(),
+        )
     }
 }
 

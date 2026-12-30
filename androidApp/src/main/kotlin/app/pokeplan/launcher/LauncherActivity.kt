@@ -26,9 +26,14 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.lifecycleScope
 import app.pokeplan.platform.AndroidCryPlayer
 import app.pokeplan.platform.AndroidHaptics
+import app.pokeplan.CalculatorActivity
+import app.pokeplan.CalendarActivity
+import app.pokeplan.CurrencyActivity
 import app.pokeplan.MainActivity
+import app.pokeplan.NotesActivity
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Sfx
+import app.pokeplan.ui.UtilityApp
 import app.pokeplan.ui.Place
 import app.pokeplan.ui.launcher.AppCategory
 import app.pokeplan.ui.launcher.HostedWidgetSpec
@@ -217,6 +222,13 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
                     null
                 } ?: return@withContext null
                 val byKey = found.associateBy { key(it) }
+                val utilities = mapOf(
+                    ComponentName(this@LauncherActivity, NotesActivity::class.java) to UtilityApp.NOTES,
+                    ComponentName(this@LauncherActivity, CalendarActivity::class.java) to UtilityApp.CALENDAR,
+                    ComponentName(this@LauncherActivity, CalculatorActivity::class.java) to UtilityApp.CALCULATOR,
+                    ComponentName(this@LauncherActivity, CurrencyActivity::class.java) to UtilityApp.CURRENCY,
+                )
+                val personalProfile = android.os.Process.myUserHandle()
                 val list = found.map { info ->
                     val label = info.label?.toString().orEmpty().ifBlank { info.componentName.packageName }
                     val removable = info.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM == 0 || info.applicationInfo.flags and ApplicationInfo.FLAG_UPDATED_SYSTEM_APP != 0
@@ -224,6 +236,7 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
                         key(info), label,
                         AppCategory.guess(info.applicationInfo.category, info.componentName.packageName, label, system = !removable),
                         removable = removable,
+                        utility = utilities[info.componentName].takeIf { info.user == personalProfile },
                     )
                 }
                 byKey to list

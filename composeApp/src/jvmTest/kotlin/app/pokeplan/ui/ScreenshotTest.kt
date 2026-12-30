@@ -55,6 +55,7 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.plus
 import kotlinx.datetime.minus
 import kotlinx.datetime.toInstant
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import app.pokeplan.app.gear.assignGearHelper
 import app.pokeplan.app.gear.changeGear
@@ -5001,6 +5002,93 @@ class ScreenshotTest {
                         app.pokeplan.ui.launcher.GridEditBar(env, shown)
                     }
                 }
+            }
+        }
+    }
+
+    @Test
+    fun launcherHomeChrome() {
+        val store = started()
+        store.addTask("Water the plants", Rank.D, planned = store.today)
+        val model = AppModel(store)
+        val home = app.pokeplan.ui.launcher.WidgetPage.HOME
+        val today = app.pokeplan.ui.launcher.WidgetPage.TODAY
+        val agenda = app.pokeplan.ui.launcher.WidgetKind.AGENDA
+        val prefs = app.pokeplan.ui.launcher.LauncherPrefs().withGrid(listOf(
+            app.pokeplan.ui.launcher.GridWidget(home, agenda, "", 0, 0, 4, 4),
+            app.pokeplan.ui.launcher.GridWidget(today, agenda, "", 0, 0, 4, 4),
+        ))
+        fun shot(
+            name: String,
+            start: app.pokeplan.ui.launcher.LauncherPrefs = prefs,
+            width: Int = 720,
+            verifyDock: Boolean = false,
+            interact: (ImageComposeScene) -> Unit = {},
+        ) {
+            render("launcher-chrome-$name", width = width, height = 1560, density = 2f, fontScale = 1.3f, interact = interact, verify = { scene ->
+                if (verifyDock) {
+                    val names = listOf("Phone", "Messages", "Camera", "PokéLife", "All apps")
+                    val dock = scene.nodes().filter { node ->
+                        androidx.compose.ui.semantics.SemanticsActions.OnClick in node.config &&
+                            node.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty().any { label ->
+                                names.any { label == it || label.startsWith("$it,") }
+                            }
+                    }.map { it.boundsInRoot }.sortedBy { it.left }
+                    assertEquals(5, dock.size)
+                    assertTrue(dock.all { it.width >= 95f && it.height >= 95f })
+                    assertTrue(dock.maxOf { it.top } - dock.minOf { it.top } <= 1f)
+                    assertTrue(dock.zipWithNext().all { (a, b) -> b.left - a.right >= 15f })
+                }
+            }) {
+                app.pokeplan.ui.launcher.LauncherScreen(model, fakeApps, start, {}, isDefault = true, phone = fakeHost)
+            }
+        }
+        shot("home", verifyDock = true)
+        shot("compact", width = 640, verifyDock = true)
+        shot("wide", width = 1120, verifyDock = true)
+        shot("today", verifyDock = true, interact = pressing("Today"))
+        shot("drawer", interact = pressing("All apps"))
+        shot("no-chrome", prefs.copy(clockBand = false, appBand = false))
+        store.changeSettings { it.copy(theme = app.pokeplan.app.ThemeMode.DARK) }
+        shot("dark", verifyDock = true)
+    }
+
+    @Test
+    fun launcherDrawer() {
+        val utilities = UtilityApp.entries.map { utility ->
+            app.pokeplan.ui.launcher.LauncherApp(
+                "utility.${utility.name}", "PokéLife ${utility.label}", app.pokeplan.ui.launcher.AppCategory.PRODUCTIVITY, utility = utility,
+            )
+        }
+        val apps = fakeApps + utilities + app.pokeplan.ui.launcher.LauncherApp("other.planner", "Trip Planner")
+        val prefs = app.pokeplan.ui.launcher.LauncherPrefs().recordLaunch("pkg.Settings").recordLaunch("pkg.Messages").recordLaunch("pkg.Maps")
+        listOf(false, true).forEach { dark ->
+            val palette = if (dark) "dark" else "light"
+            fun shot(
+                name: String,
+                start: app.pokeplan.ui.launcher.LauncherPrefs = prefs,
+                scale: Float = 1f,
+                verify: (ImageComposeScene) -> Unit = {},
+                interact: (ImageComposeScene) -> Unit = {},
+            ) {
+                render("drawer-$name-$palette", fontScale = scale, interact = interact, verify = verify) {
+                    PixelTheme(dark) {
+                        var current by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(start) }
+                        app.pokeplan.ui.launcher.AppListPage(apps, current, fakeHost, {}, {}, onDrawerPrefs = { current = current.copy(drawer = it) })
+                    }
+                }
+            }
+            shot("list")
+            shot("grid", prefs.copy(drawer = prefs.drawer.copy(view = app.pokeplan.ui.launcher.DrawerView.GRID)), scale = 1.3f)
+            shot("collapsed", interact = pressing("PokéLife Suite"))
+            shot("settings", scale = 1.3f, interact = pressing("Drawer settings"))
+            shot("search", verify = { scene ->
+                val labels = scene.nodes().flatMap { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty() }
+                assertTrue("Plan" in labels && "Trip Planner" in labels)
+                assertTrue(labels.none { it in listOf("PokéLife Suite", "Recently Used", "Category filters", "Installed Apps") })
+            }) { scene ->
+                val setText = androidx.compose.ui.semantics.SemanticsActions.SetText
+                scene.nodes().first { setText in it.config }.config[setText].action!!.invoke(androidx.compose.ui.text.AnnotatedString("plan"))
             }
         }
     }

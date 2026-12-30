@@ -4,6 +4,7 @@ import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.pokemon.Hatching
 import app.pokeplan.core.dex.HatchOption
 import app.pokeplan.core.pokemon.OwnedPokemon
+import app.pokeplan.ui.UtilityApp
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -25,7 +26,41 @@ class LauncherModelTest {
         val prefs = LauncherPrefs().hide("pkg.chess")
         assertTrue(LauncherList.visible(apps, prefs).none { it.label == "Chess" })
         assertEquals(listOf("Chess"), LauncherList.visible(apps, prefs, hidden = true).map { it.label })
-        assertTrue(LauncherList.categories(apps, prefs).none { it.first == AppCategory.GAMES })
+        assertFalse(AppCategory.GAMES in LauncherList.categories(apps, prefs))
+    }
+
+    @Test
+    fun savedDrawersKeepTheirLayoutAndShortcutChoices() {
+        val old = LauncherPrefs.decode("P pkg.chess")
+        assertEquals(DrawerPrefs(), old.drawer)
+        assertTrue(old.recentLaunches.isEmpty())
+
+        val drawer = DrawerPrefs(DrawerView.GRID, showSuite = false, suiteExpanded = false, showRecents = false, shortcuts = emptySet())
+        val prefs = old.copy(drawer = drawer).recordLaunch("pkg.chess")
+        val read = LauncherPrefs.decode(prefs.encode())
+        assertEquals(drawer, read.drawer)
+        assertEquals(listOf("pkg.chess"), read.recentLaunches)
+        assertEquals(listOf("pkg.chess"), read.pinned)
+        assertEquals(DrawerPrefs(), read.reset().drawer)
+        assertEquals(read.recentLaunches, read.reset().recentLaunches)
+    }
+
+    @Test
+    fun drawerRecentsAreUniqueAndSkipMissingAndHiddenApps() {
+        val prefs = listOf("pkg.maps", "pkg.camera", "pkg.maps", "gone", "pkg.chess")
+            .fold(LauncherPrefs().hide("pkg.chess")) { saved, key -> saved.recordLaunch(key) }
+        val read = LauncherPrefs.decode(prefs.encode())
+        assertEquals(listOf("Maps", "camera"), LauncherList.recent(apps, read).map { it.label })
+        assertEquals(2, read.launches["pkg.maps"])
+    }
+
+    @Test
+    fun suiteUsesTheSelectedInstalledUtilities() {
+        val notes = app("PokéLife Notes").copy(utility = UtilityApp.NOTES)
+        val calendar = app("PokéLife Calendar").copy(utility = UtilityApp.CALENDAR)
+        val calculator = app("PokéLife Calculator").copy(utility = UtilityApp.CALCULATOR)
+        val prefs = LauncherPrefs(drawer = DrawerPrefs().withShortcut(UtilityApp.CALENDAR, false)).hide(calculator.key)
+        assertEquals(listOf(notes), LauncherList.suite(listOf(calculator, calendar, notes, app("Notes")), prefs))
     }
 
     @Test

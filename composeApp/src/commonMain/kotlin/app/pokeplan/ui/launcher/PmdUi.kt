@@ -29,6 +29,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,6 +54,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.pokeplan.ui.theme.DialogueColors
+import app.pokeplan.ui.theme.StairShape
+import app.pokeplan.ui.theme.pixelRound
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.groupPlate
 import app.pokeplan.ui.theme.PmdGlyph
@@ -89,7 +92,11 @@ internal fun PmdBox(
     val flush = LocalFlushRows.current
     Box(
         modifier.then(if (fill) Modifier.fillMaxHeight() else Modifier).entrance()
-            .then(if (grouped && band == null) Modifier.groupPlate(PmdPalette.Fill) else Modifier.drawBehind { if (band == null) pmdFrame(pixel, tone) else drawRect(band) })
+            .then(when {
+                band != null -> Modifier.clip(widgetSurface).background(band)
+                grouped -> Modifier.groupPlate(PmdPalette.Fill)
+                else -> Modifier.drawBehind { pmdFrame(pixel, tone) }
+            })
             .padding(horizontal = ((SIDE + inset) * pixel / density).dp.let { if (compact) it else maxOf(it, Spacing.BoxX) }, vertical = if (flush) 0.dp else pmdBoxRoomY(pixel, density, inset).let { if (compact || fill) it else maxOf(it, Spacing.BoxY) }),
         content = if (!fill) content else { {
             Box(Modifier.fillMaxSize().clipToBounds(), contentAlignment = if (alignTop) Alignment.TopStart else Alignment.CenterStart) {
@@ -102,6 +109,8 @@ internal fun PmdBox(
 internal val LocalFlushRows = androidx.compose.runtime.compositionLocalOf { false }
 
 internal val LocalGridFill = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+private val widgetSurface = StairShape(pixelRound(8))
 
 internal val LocalPlainBand = androidx.compose.runtime.compositionLocalOf<Color?> { null }
 

@@ -1,5 +1,7 @@
 package app.pokeplan.ui.launcher
 
+import app.pokeplan.ui.UtilityApp
+
 enum class BatterySaver(val label: String, val note: String) {
     OFF("Off", "Never saves. The town, the weather and the clock always run at full speed."),
     AUTO("Automatic", "Saves at 20% or lower while not charging, or whenever Android's own battery saver is on."),
@@ -50,6 +52,7 @@ const val MIN_LAUNCHES = 3
 const val NEW_TOWN_SIZE = 8
 val MAP_TOWN_SIZES = listOf(4, 8, 12, 16)
 private const val MAX_LAUNCHES = 60
+private const val MAX_RECENT_LAUNCHES = 40
 
 enum class Weather(val label: String) {
     CLEAR("Clear"), LIVE("Live forecast"), GUARDIAN("Guardian's weather"), CLOUDS("Cloud shadows"), RAIN("Rain"), SNOW("Snow"), BLIZZARD("Blizzard"), SANDSTORM("Sandstorm"),
@@ -57,16 +60,16 @@ enum class Weather(val label: String) {
 
 enum class AppCategory(val label: String, val icon: String) {
     GAMES("Games", "great-ball"),
-    COMMUNICATION("Messages and calls", "gb-sounds"),
+    COMMUNICATION("Comms", "gb-sounds"),
     SOCIAL("Social", "friend-ball"),
-    MEDIA("Music, video and photos", "premier-ball"),
-    PRODUCTIVITY("Productivity", "timer-ball"),
+    MEDIA("Media", "premier-ball"),
+    PRODUCTIVITY("Work", "timer-ball"),
     FINANCE("Money", "amulet-coin"),
-    HEALTH("Health and fitness", "rare-candy"),
+    HEALTH("Health", "rare-candy"),
     SHOPPING("Shopping", "master-ball"),
-    TRAVEL("Maps and travel", "town-map"),
+    TRAVEL("Travel", "town-map"),
     NEWS("News", "soothe-bell"),
-    TOOLS("Tools and system", "exp-share"),
+    TOOLS("Tools", "exp-share"),
     OTHER("Other", "poke-ball");
 
     companion object {
@@ -122,7 +125,48 @@ enum class DayPart(val label: String, private val from: Int) {
 private const val LOOK = "K look\t2"
 private const val LIST_LAYOUT = "K gridMode\t0"
 
-data class LauncherApp(val key: String, val label: String, val category: AppCategory = AppCategory.OTHER, val removable: Boolean = true)
+data class LauncherApp(
+    val key: String,
+    val label: String,
+    val category: AppCategory = AppCategory.OTHER,
+    val removable: Boolean = true,
+    val utility: UtilityApp? = null,
+)
+
+enum class DrawerView(val label: String) { LIST("List"), GRID("Grid") }
+
+data class DrawerPrefs(
+    val view: DrawerView = DrawerView.LIST,
+    val showSuite: Boolean = true,
+    val suiteExpanded: Boolean = true,
+    val showRecents: Boolean = true,
+    val shortcuts: Set<UtilityApp> = UtilityApp.entries.toSet(),
+) {
+    fun withShortcut(utility: UtilityApp, show: Boolean) =
+        copy(shortcuts = if (show) shortcuts + utility else shortcuts - utility)
+
+    internal fun decode(key: String, value: String): DrawerPrefs = when (key) {
+        "view" -> DrawerView.entries.firstOrNull { it.name == value }?.let { copy(view = it) } ?: this
+        "suite" -> copy(showSuite = value != "0")
+        "expanded" -> copy(suiteExpanded = value != "0")
+        "recents" -> copy(showRecents = value != "0")
+        "shortcuts" -> {
+            val names = value.split(',')
+            copy(shortcuts = UtilityApp.entries.filter { it.name in names }.toSet())
+        }
+        else -> this
+    }
+
+    internal fun encode(): String = buildString {
+        if (view != DrawerView.LIST) append("D view\t").append(view.name).append('\n')
+        if (!showSuite) append("D suite\t0\n")
+        if (!suiteExpanded) append("D expanded\t0\n")
+        if (!showRecents) append("D recents\t0\n")
+        if (shortcuts.size != UtilityApp.entries.size) {
+            append("D shortcuts\t").append(UtilityApp.entries.filter { it in shortcuts }.joinToString(",") { it.name }).append('\n')
+        }
+    }
+}
 
 data class LauncherPrefs(
     val pinned: List<String> = emptyList(),
@@ -162,6 +206,8 @@ data class LauncherPrefs(
     val bigIcons: Boolean = false,
     val clockStyle: ClockStyle = ClockStyle.LARGE,
     val dayScenes: Map<DayPart, String> = emptyMap(),
+    val drawer: DrawerPrefs = DrawerPrefs(),
+    val recentLaunches: List<String> = emptyList(),
 ) {
     fun sceneAt(hour: Int): String = dayScenes[DayPart.at(hour)] ?: scene
 
@@ -289,7 +335,10 @@ data class LauncherPrefs(
 
     fun recordLaunch(key: String): LauncherPrefs {
         val next = launches + (key to (launches[key] ?: 0) + 1)
-        return copy(launches = if (next.values.max() > MAX_LAUNCHES) next.mapValues { it.value / 2 }.filterValues { it > 0 } else next)
+        return copy(
+            launches = if (next.values.max() > MAX_LAUNCHES) next.mapValues { it.value / 2 }.filterValues { it > 0 } else next,
+            recentLaunches = (listOf(key) + recentLaunches.filterNot { it == key }).take(MAX_RECENT_LAUNCHES),
+        )
     }
 
     fun suggested(apps: List<LauncherApp>, limit: Int = 4): List<LauncherApp> =
@@ -302,7 +351,7 @@ data class LauncherPrefs(
     fun nextTownSize() = copy(townSize = when (townSize) { 8 -> 16; 16 -> 24; else -> 8 })
     fun withoutPins() = copy(pinned = emptyList(), icons = emptyMap())
 
-    fun reset() = LauncherPrefs(pinned = pinned, hidden = hidden, moved = moved, icons = icons, launches = launches, place = place)
+    fun reset() = LauncherPrefs(pinned = pinned, hidden = hidden, moved = moved, icons = icons, launches = launches, place = place, recentLaunches = recentLaunches)
 
     fun withIcon(key: String, item: String?) = if (item == null) copy(icons = icons - key) else if (item in LauncherIcons.items) copy(icons = icons + (key to item)) else this
 
@@ -320,6 +369,8 @@ data class LauncherPrefs(
 
     fun encode(): String = buildString {
         append(LOOK).append('\n')
+        append(drawer.encode())
+        recentLaunches.forEach { append("R ").append(it).append('\n') }
         if (scene != TownScenes.NEW) append("S ").append(scene).append('\n')
         if (!clockBand) append("K clockBand\t0\n")
         if (!appBand) append("K appBand\t0\n")
@@ -368,6 +419,13 @@ data class LauncherPrefs(
                 val rest = line.substring(2)
                 prefs = when (line[0]) {
                     'P' -> prefs.pin(rest)
+                    'D' -> {
+                        val fields = rest.split('\t', limit = 2)
+                        if (fields.size == 2) prefs.copy(drawer = prefs.drawer.decode(fields[0], fields[1])) else prefs
+                    }
+                    'R' -> if (rest.isNotBlank() && rest !in prefs.recentLaunches && prefs.recentLaunches.size < MAX_RECENT_LAUNCHES) {
+                        prefs.copy(recentLaunches = prefs.recentLaunches + rest)
+                    } else prefs
                     'Q', 'N', 'C', 'T' -> { panelLines += line; prefs }
                     'H' -> prefs.copy(hidden = prefs.hidden + rest)
                     'S' -> prefs.withScene(rest)
@@ -437,10 +495,20 @@ object LauncherList {
         return prefs.pinned.mapNotNull { byKey[it] }.filter { it.key !in prefs.hidden }
     }
 
-    fun categories(apps: List<LauncherApp>, prefs: LauncherPrefs): List<Pair<AppCategory, Int>> {
-        val shown = apps.filter { it.key !in prefs.hidden }
-        return AppCategory.entries.mapNotNull { c -> shown.count { prefs.categoryOf(it) == c }.takeIf { it > 0 }?.let { c to it } }
+    fun categories(apps: List<LauncherApp>, prefs: LauncherPrefs): List<AppCategory> {
+        val available = apps.filterNot { it.key in prefs.hidden }.map(prefs::categoryOf).toSet()
+        return AppCategory.entries.filter { it in available }
     }
+
+    fun recent(apps: List<LauncherApp>, prefs: LauncherPrefs): List<LauncherApp> {
+        val byKey = apps.associateBy { it.key }
+        return prefs.recentLaunches.mapNotNull { byKey[it] }.filterNot { it.key in prefs.hidden }.take(4)
+    }
+
+    fun suite(apps: List<LauncherApp>, prefs: LauncherPrefs): List<LauncherApp> =
+        UtilityApp.entries.filter { it in prefs.drawer.shortcuts }.mapNotNull { utility ->
+            apps.firstOrNull { it.utility == utility && it.key !in prefs.hidden }
+        }
 
     fun letters(sorted: List<LauncherApp>): List<Pair<Char, Int>> {
         val out = ArrayList<Pair<Char, Int>>()
