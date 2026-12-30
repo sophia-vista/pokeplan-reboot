@@ -1,5 +1,7 @@
 # Pokéathlon (WORLD, Johto)
 
+Improving a course medal adds feathers and a vitamin. The first Champion relay win also earns a Power Item of choice at Kecleon's.
+
 The Johto region game (owner, 26 December 2026), after HeartGold and SoulSilver. Opened from the map. This file wins over the Pokéathlon rows in `REGION_GAMES.md` and `WORLD.md`. Numbers are *(tune)*. All three layers are built: the festival, the campaign and the long goal. Screens approved by picture: `../DRAWINGS/pokeathlon.png`; courts are the HeartGold ones.
 
 ## Festival (a session, 3 to 5 minutes)

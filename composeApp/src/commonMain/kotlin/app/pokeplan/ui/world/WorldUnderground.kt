@@ -123,7 +123,7 @@ internal fun UndergroundView(model: AppModel, onBack: () -> Unit) {
             DigNote.ROCK, DigNote.HELPED -> model.haptic()
             else -> Unit
         }
-        if (next.haul.size != old?.haul?.size || next.status != old.status || next.wall != old.wall || hits % SAVE_HITS == 0) keep(next)
+        if (next.seed != old?.seed || next.haul.size != old.haul.size || next.status != old.status || next.wall != old.wall || hits % SAVE_HITS == 0) keep(next)
     }
 
     fun strike(at: DigSpot) {

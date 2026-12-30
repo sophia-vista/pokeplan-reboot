@@ -52,6 +52,7 @@ class MaisonStoreTest {
         val s = store()
         s.maisonSettle(true)
         s.maisonAct { MaisonChallenge.start(it.copy(duelWins = 1), false, Items.BOTTLE_CAP) }
+        assertEquals(0L, s.data.world.battlePoints)
         val had = s.data.player.pokemon.size
         val caps = s.data.player.inventory[Items.BOTTLE_CAP]
         val state = s.maisonAct {
@@ -63,6 +64,7 @@ class MaisonStoreTest {
         assertEquals(had + 1, s.data.player.pokemon.size)
         assertEquals(0, state.passes)
         s.maisonAct { MaisonChallenge.act(it, DuelAction.ATTACK) }
+        assertEquals(6L, s.data.world.battlePoints)
         assertEquals(caps + 1, s.data.player.inventory[Items.BOTTLE_CAP])
         assertEquals(had + 1, s.data.player.pokemon.size)
     }

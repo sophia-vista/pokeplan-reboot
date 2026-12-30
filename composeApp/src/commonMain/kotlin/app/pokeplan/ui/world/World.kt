@@ -256,7 +256,11 @@ private fun WorldPage(model: AppModel, section: WorldSection?, openPokemon: (Str
             val state = remember { ShopState() }
             val new = app.pokeplan.world.KecleonShop.shelf(model.store.shopDay).size
             SectionScaffold(section.label, "$new new today", onBack = { model.worldSection = WorldSection.TOWN }, color = color, region = true, trailing = {
-                Purse("${model.data.player.coins} Poké", "to spend")
+                when (state.tab) {
+                    ShopTab.BATTLE -> Purse("${model.data.world.battlePoints} BP", "to spend")
+                    ShopTab.PRIZES -> Purse("${model.data.world.prizes.values.sum()} left", "to claim")
+                    else -> Purse("${model.data.player.coins} Poké", "to spend")
+                }
             }, foot = { KecleonFoot(model, state) }) { KecleonPage(model, state) }
         }
         WorldSection.RAID -> {

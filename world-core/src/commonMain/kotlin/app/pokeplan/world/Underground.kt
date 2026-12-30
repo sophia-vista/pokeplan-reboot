@@ -91,7 +91,7 @@ enum class DigFind(val label: String, val sort: DigSort, val art: String, val wo
     ;
 
     val rows: List<String> = shape.split('/')
-    val item: String get() = art.replace('_', '-')
+    val item: String get() = if (this == THUNDER_STONE) "thunder-stone" else art.replace('_', '-')
 }
 
 enum class DigRock(val art: String, shape: String) {

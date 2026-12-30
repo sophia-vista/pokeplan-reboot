@@ -97,6 +97,29 @@ class WorldPagesTest {
     }
 
     @Test
+    fun theFormsPriceIsTheAmountDeductedAndBattlePointsStaySeparate() {
+        val model = withWorld(coins = 400) { world, _ -> world.copy(battlePoints = 10, prizes = mapOf(app.pokeplan.world.ShopPrize.POWER to 1)) }
+        model.worldSection = WorldSection.SHOP
+        page(model) {
+            press("Forms")
+            press("Scroll of Waters")
+            press("Buy for 400")
+            assertEquals(1, model.data.player.inventory["scroll-of-waters"])
+            assertEquals(0, model.data.player.coins)
+            press("Battle Shop")
+            press("Protein")
+            press("Buy for 10 BP")
+            assertEquals(1, model.data.player.inventory["protein"])
+            assertEquals(0L, model.data.world.battlePoints)
+            press("Prizes")
+            press("Power Anklet")
+            press("Claim")
+            assertEquals(1, model.data.player.inventory["power-anklet"])
+            assertTrue(model.data.world.prizes.isEmpty())
+        }
+    }
+
+    @Test
     fun kecleonsOneShopSellsWhatIsTapped() {
         val model = withWorld(coins = 2_500) { world, _ -> world }
         val stone = app.pokeplan.core.pokemon.Items.megaStone("lucario-mega")

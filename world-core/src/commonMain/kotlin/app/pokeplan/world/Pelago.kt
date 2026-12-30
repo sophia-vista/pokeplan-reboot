@@ -92,7 +92,13 @@ object Pelago {
         )
         if (clock % CANDY_HOURS == 0 && state.on(Isle.TRAINING).isNotEmpty()) haul = haul.copy(items = haul.items.plus(Items.RARE_CANDY, 1))
         if (clock % BERRY_HOURS == 0) state.on(Isle.BERRIES).forEach { haul = haul.copy(items = haul.items.plus(berry(random), 1)) }
-        if (clock % FIND_HOURS == 0 && state.on(Isle.CAVE).isNotEmpty()) haul = haul.copy(items = haul.items.plus(find(random), 1))
+        if (clock % FIND_HOURS == 0 && state.on(Isle.CAVE).isNotEmpty()) {
+            haul = haul.copy(items = haul.items.plus(find(random), 1))
+            if (clock % (3 * FIND_HOURS) == 0) {
+                val stone = Items.evolutionItems[(clock / (3 * FIND_HOURS) - 1) % Items.evolutionItems.size]
+                haul = haul.copy(items = haul.items.plus(stone, 1))
+            }
+        }
         val out = state.copy(clock = clock, waiting = haul)
         return if (clock % ARRIVE_HOURS == 0 && state.on(Isle.SPRING).isNotEmpty()) arrive(out, random) else out
     }

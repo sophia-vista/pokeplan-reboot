@@ -2,7 +2,6 @@ package app.pokeplan.core.pokemon
 
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.dex.EvolutionKind
-import app.pokeplan.core.dex.FormKind
 import app.pokeplan.core.dex.PokemonType
 import kotlinx.serialization.Serializable
 import kotlin.random.Random
@@ -76,7 +75,7 @@ object Items {
     fun megaStoneForm(id: String) = Dex.form(id.removePrefix("mega-stone-"))
 
     val megaStones: List<String> by lazy {
-        Dex.forms.filter { it.kind == FormKind.MEGA }.map { megaStone(it.identifier) }.sorted()
+        Dex.forms.filter(FormRoutes::supportedMega).map { megaStone(it.identifier) }.sorted()
     }
 
     private fun megaStoneName(id: String): String = when (id) {

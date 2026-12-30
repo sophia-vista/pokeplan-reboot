@@ -37,6 +37,7 @@ data class MaisonState(
     val at: Long = 0,
     val next: Long = 0,
     val fought: Int = 0,
+    val defencesWon: Long = 0,
     val bp: Int = 0,
     val teams: Map<MaisonLine, List<MaisonMon>> = emptyMap(),
     val streaks: Map<MaisonLine, Int> = emptyMap(),
@@ -174,7 +175,7 @@ object Maison {
         return MaisonBattle.won(line.active, line == MaisonLine.ROTATION, mine, theirs, Random(state.seed * 7_368_787 + index * 131L))
     }
 
-    fun mega(mon: MaisonMon): FormInfo? = Dex.formsOf(mon.species).firstOrNull { it.kind == FormKind.MEGA }
+    fun mega(mon: MaisonMon): FormInfo? = Dex.formsOf(mon.species).firstOrNull(app.pokeplan.core.pokemon.FormRoutes::supportedMega)
 
     fun percent(state: MaisonState, line: MaisonLine, team: List<MaisonMon>, index: Int, at: Long): Int {
         var out = 100 + SEATS_STEP * state.level(MaisonUpgrade.SEATS)
@@ -198,6 +199,7 @@ object Maison {
         val earned = if (won) pay(state, line, streak, percent(state, line, team, index, at)) else LOSS_PAY
         var out = state.copy(
             fought = index + 1, streaks = state.streaks + (line to streak), mega = state.mega.takeIf { it != line },
+            defencesWon = state.defencesWon + if (won) 1 else 0,
             charge = if (won) (state.charge + 1).coerceAtMost(CHARGE) else state.charge,
         )
         if (won) {

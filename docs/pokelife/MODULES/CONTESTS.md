@@ -1,5 +1,7 @@
 # Contests (Hoenn)
 
+Each awarded rank or festival adds berries, a Nature Mint and a vitamin of choice at Kecleon's.
+
 Opened from Hoenn on the WORLD map. The player's own Pokémon play in Cool, Beauty, Cute, Smart and Tough. This file wins over `REGION_GAMES.md`. Numbers are *(tune)*.
 
 ## Backstage
