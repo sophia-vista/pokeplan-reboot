@@ -8,7 +8,7 @@ The owner said on 25 December 2026 that this game may break WORLD's rules. It ha
 
 ## What leaves the game
 
-Only recruited Pokémon (the owner's choice, 26 December 2026). No Poké, items, candy, XP, Finds, trip time or ranks. Life events give the game nothing.
+Keep recruitment. First clearing floor 10 also sends three Sweet Berries to the Bag. All dungeon supplies stay local.
 
 ## Recruits
 

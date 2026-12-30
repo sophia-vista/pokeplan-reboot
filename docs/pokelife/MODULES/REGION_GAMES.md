@@ -76,7 +76,7 @@ First slice, the idle Battle Maison (owner, 27 December 2026). Rules in `world-c
 | Entry rule | Challengers toughen more slowly on a run | 1,000, 4,000, 10,000 |
 
 - **Trophy wall:** a Super run of 15 in each line (4) and a run of 20 with each team style (3). All seven bring Diancie, once, to the PC. Its first way (a Carbink Jewel from MINT) stays.
-- **Kept apart:** BP buys only Maison things. No eggs, Poké or XP. Only Diancie and the special challenger's prizes leave the game.
+- **Kept apart:** Maison BP buys only Maison things. Preserve upgrades, balance and away report. Each new defence win, including away, also pays shared BP at settlement. A prize duel win pays shared BP too. Keep Diancie and the challengers' prizes.
 - **Art:** the Battle Maison's own lobby and battle hall from X and Y, seen from above (owner, 27 December 2026): teams stand in front of the lobby stairs, the special challenger is fought on the hall's stage, without its chandelier. Emerald's Battle Frontier people, Mystery Dungeon sprites for the leaders.
 - **Not built:** "one colour" style (the app has no colour data).
 - **Measured** (bot, 3 Maisons of 100 days per style, two visits a day): rentals alone earn about 1,400 BP a day, a strongest team 1,700, all one type 2,100, all one region 1,900, all never evolve 1,900, a different style on each line 1,900. Upgrades are complete around day 64 to 80 with own Pokémon, about day 90 with rentals. Only a player who uses a different style on different lines fills the wall: Diancie on days 26 to 63.
@@ -97,7 +97,7 @@ First slice, the session (26 December 2026). Rules in `world-core` `Underground.
 - **Tunnels:** after a cleared wall, choose one of two, each named for what it mostly holds. A rocky one holds one more find. Walls get weaker the deeper you go; the first is easy.
 - **Helpers:** Cranidos, Shieldon, Bronzor, Bidoof and Gible, two per run, each once per wall. Bidoof joins after wall 4 and Gible after wall 7.
 - **Spheres** buy four upgrades: props, light pick, soft hammer, radar.
-- **Finds** stay in the game's own collection, except fossils (owner, 27 December 2026): every fossil dug up also goes to the Bag, with no limit, and the Research Lab revives it for 500 Poké (`WORLD.md`, "Fossils"). Fossils found before this was decided reach the Bag once, one of each.
+- **Finds** stay in the game's own collection. Newly dug fossils, fossil halves and usable evolution finds also enter the Bag once each; old dig finds get no new evolution backfill. Preserve the original fossil backfill and Research Lab.
 - **What a wall holds:** 10 spheres, 18 stones, 15 fossils, 16 Plates and the treasures, among them Max Revive, Nuggets and relics.
 - **Caves** (owner, 27 December 2026): each tunnel also names a cave, open from the wall number given.
 
@@ -144,7 +144,7 @@ First slice, the park day (26 December 2026). Rules in `world-core` `Safari.kt`,
 - **Shiny residents** (owner): a new resident is shiny at the 60-minute egg odds (about 1 in 114), plus 0.5 percentage points for each resident invited since the last shiny one. A shiny one brings 2 more guests, who prefer its home, and raises tickets and stall takings by 10%, at most 30% together. It wears its shiny colours and a star. The roll is fixed per park, so reloading changes nothing.
 - **Eggs** (owner): a resident happy for 3 park days in a row can leave an egg on the map. The player takes it home and it hatches at once, as every egg does, into the first stage of its line. At most one a calendar week: none is laid while one waits or until 7 days after the start of the week of the last one. A waiting egg never goes away. Shiny odds are those of a 60-minute egg.
 - **Three-star prize** (owner, 27 December 2026): a day rated 3 puts one item in the Bag, at most once a calendar date. 70 in 100 an evolution stone (Moon, Sun, Fire, Water, Thunder, Leaf), 25 a vitamin, 5 a Nature Mint *(tune)*. The item is fixed by park and day, so reloading changes nothing.
-- **Kept apart:** park money buys only park things. No Poké and no PC Pokémon in the park, and the three-star prize is its only Bag item.
+- Park money stays local. A three-star prize also adds 3 Sweet Berries to the Bag.
 - **Days move only by playing** (ratings, moods, eggs, growing up). An open day pauses when the app is left. A day pays once.
 - **While away** (owner, 27 December 2026), once a day has been played. Nothing is lost by staying away.
   - **The park keeps selling:** takings build up over 24 hours to 30% of the last day's takings, 35% with a food stall, and wait to be collected.
@@ -184,7 +184,7 @@ First slice, Village Defence (owner's plan, 27 December 2026). Rules in `world-c
 - **Boosts:** after waves 1 to 9, one of three, and they add up: hit 15% harder, strike 12% faster, reach 10% further, 60 supplies, or mend 4 of the gate.
 - **Stars** for a held village: 3 with 18 of the gate left, 2 with 10, else 1. The best is kept.
 - **Saved** at every step and in the middle of a wave. A wave pauses when the app is left, and only moves while watched.
-- **Kept apart:** supplies buy only village things. No Poké, XP, eggs or items, and no PC Pokémon joins.
+- Supplies stay local. Every fifth wave cleared for the first time sends 3 Sour Berries to the Bag.
 - **Not built:** more maps, strong and agile style, crafting, walls, Noble patterns, survey tasks, hard modifiers, the endless night and Enamorus.
 
 ### Unova in detail
@@ -214,7 +214,7 @@ The idle avenue (owner, 27 December 2026): always open, with Rush Hour to play b
 - **Books:** rank points (double for the first Rush Hour of a date), sales, stock bought and the keepers' share.
 - **Rank** 1 to 10 from points: 3 for a cheap sale, 2 fair, 1 dear. Each rank brings 2 more shoppers. The keepers' share is a tenth of each sale. Level 2 opens at rank 2 (₽5,000), level 3 at rank 5 (₽25,000). Lots cost 800, 3,000, 10,000 (rank 3) and 25,000 (rank 4).
 - **Never stuck:** building, opening and hiring must leave 200. After the books, money and stock together are topped up to 200.
-- **Kept apart:** avenue money buys only avenue things. No eggs, Poké or PC Pokémon, and a full regular's card is the only way a Bag item leaves.
+- Avenue money stays local. Each regular's second full card also earns a choice of trade item.
 - **The clock:** a clock set back pays nothing until it catches up. A rush pauses when the app is left and pays once.
 - **Measured** (bot, 8 avenues of 100 days, pricing by the trend, 1 to 3 visits a day): rank 10 around day 80 to 97 with away sales alone and day 60 to 69 with one Rush Hour a day, which adds 23 to 40% to the money. Everything is bought between day 65 and 92.
 - **Regulars** (next slice, the loyalty club): at most 3 shoppers, seen from behind and told apart by look, wait with a picture of a good and never leave. A filled wish is a stamp; full cards give keepsakes and exclusive goods. A full card also puts one item in the Bag (owner, 27 December 2026).
@@ -231,6 +231,7 @@ First slice, the five isles (owner, 27 December 2026). Rules in `world-core` `Pe
 
 - **Residents** are Alolan Pokémon only, never the player's own (owner, 27 December 2026): Generation 7, without legendary, mythical and Ultra Beasts. Eight live there from the start; newcomers wash ashore. One isle each, 4 places an isle, 8 once grown.
 - **Isles gather on their own,** also while the app is closed, for at most 8 hours until collected. A clock set back pays nothing twice.
+- Every 24th settled hour with an occupied cave adds an evolution item to its treasure, and every 72nd also earns an extra Z-Crystal choice at Kecleon's. Each isle grown earns a choice of standard Z-Crystal at Kecleon's.
 
 | Isle | On its own |
 |---|---|
@@ -270,7 +271,7 @@ First slice, the five isles (owner, 27 December 2026). Rules in `world-core` `Pe
 - **Battle:** the trainee alone against the team, one round at a time. Type matters as in the games' strength (2, 0.6, 0.3). One call: Dynamax for three rounds (1.5 times health and damage). The last foe of a Gym or the Champion Cup has 1.4 times health.
 - **Foes:** at level 1 to 9 a foe has 16 + 14 a level in each skill and 45 + 15 a level of health.
 - **After:** the graduate's grade comes from its skills added up, 40 a badge and 200 for the Champion Cup: S from 1150, A from 900, B from 600, else C. As a mentor it adds 14, 10, 7 or 4 to its best skill and passes on its first move. The club keeps the newest 20.
-- Stadium battles pay nothing to the rest of the app.
+- Stadium wins pay shared BP for cups and badges with a Champion Cup bonus. Each championship earns another Band, waiting for Dusty Bowl floor 9 if needed.
 
 Not in this slice: club cups, Kubfu, new scenarios and rarer skills.
 
@@ -278,7 +279,9 @@ Not in this slice: club cups, Kubfu, new scenarios and rarer skills.
 - **Engine:** [Pokémon Showdown's simulator](https://github.com/smogon/pokemon-showdown/blob/master/sim/SIMULATOR.md), run offline inside the app by a small JavaScript engine ([quickjs-kt](https://github.com/dokar3/quickjs-kt), Apache 2.0).
 - **The tournament** (owner, 27 December 2026): a random draw of 8, the player plus 7, from one pool of everyone feasible: every Gym Leader, Elite Four member, Champion, rival and villain boss with a real team from the games, plus Mystery Dungeon teams (Team ACT, Team Skull, Team Charm and others). Win three rounds. A loss ends the tournament.
 - **Battles** (owner, 27 December 2026): names and Pokémon only, no human pictures. Teams of 3 at level 50. The player's own Pokémon fight as copies (the real ones never change), rentals fill gaps, and the player may Terastallize once.
-- **Prize** (owner, 27 December 2026): a Bag item and a ribbon the first time, nothing for replays.
+- **Prize:** keep the first Patch and ribbons. Each Ace win pays shared BP, with a title bonus and a first title choice of Tera Shard.
+
+All regional choices wait at Kecleon's without expiry.
 - **Screens** (owner, 27 December 2026): the League picture, the bracket, "Battle <name>" and "New tournament"; pick three against the shown team, which is one line; a battle on a Scarlet and Violet Gym court with the foe at the top facing down, yours at the bottom facing up, an HP panel, a message line, four move keys with type and PP, then Terastallize, Switch and Give up in one row.
 - **Opponent skill** in three levels, one for each round. Later: one that predicts switches.
 - **Measured on a computer,** 26 December 2026: `@pkmn/sim` 0.11.3 (MIT) is 6.3 MB, 1.0 MB compressed. In QuickJS it loads in 1 second, a turn takes about 6 ms in generations 1, 4, 8 and 9, and it uses 24 MB of memory. Not measured on a phone. If it proves too slow there (a turn over half a second, a start over three), ask the owner before writing another engine.
