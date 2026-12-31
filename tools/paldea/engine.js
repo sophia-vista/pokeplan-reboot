@@ -108,6 +108,15 @@ function advance(game) {
 function create(input) {
   const seed = input.seed >>> 0;
   const battle = new Battle({formatid: 'gen9customgame', seed: [seed & 0xffff, seed >>> 16, roll(seed, 1) & 0xffff, roll(seed, 2) & 0xffff].join(',')});
+  const seen = new Map();
+  const addMove = battle.addMove;
+  battle.addMove = function (kind, pokemon, move, ...rest) {
+    if (kind === 'move' && pokemon.side === battle.p2) {
+      if (!seen.has(pokemon)) seen.set(pokemon, new Set());
+      seen.get(pokemon).add(move);
+    }
+    return addMove.call(this, kind, pokemon, move, ...rest);
+  };
   battle.setPlayer('p1', {name: 'You', team: input.mine.map(set)});
   battle.setPlayer('p2', {name: 'Foe', team: input.foe.map(set)});
   for (const side of [battle.p1, battle.p2]) side.pokemon.forEach((p, i) => { p.slot = i; });
@@ -125,7 +134,7 @@ function create(input) {
     battle.choose('p2', 'default');
   }
   if (battle.requestState === 'move') battle.makeRequest('move');
-  return {key: input.key, seed, slips: input.slips, battle, done: [], steps: 3, from: 0};
+  return {key: input.key, seed, slips: input.slips, battle, seen, done: [], steps: 3, from: 0};
 }
 
 function choose(game, choice) {
@@ -174,7 +183,7 @@ function tell(battle, from, history = false) {
       case '-ability': out.push(name(p[2]) + ' activated ' + p[3] + '.'); break;
       case '-start': case '-end': {
         const source = p.find(v => v.startsWith('[from] ability: '));
-        const prefix = source ? source.slice('[from] ability: '.length) + ' — ' : '';
+        const prefix = source ? source.slice('[from] ability: '.length) + ': ' : '';
         const effect = p[3] === 'typechange' ? 'became ' + p[4] + ' type' :
           (p[1] === '-start' ? 'gained ' : 'lost ') + p[3];
         out.push(prefix + name(p[2]) + ' ' + effect + '.');
@@ -247,19 +256,15 @@ function changes(pokemon) {
   return boosts.join(', ');
 }
 
-function scout(battle, pokemon) {
+function scout(game, pokemon) {
+  const battle = game.battle;
   if (pokemon.side === battle.p1) {
     const stats = ['atk', 'def', 'spa', 'spd', 'spe'].map(id => STATS[id] + ' ' + pokemon.storedStats[id]).join(', ');
     const equipment = pokemon.getItem().name || (pokemon.set.aceBand ? 'Dynamax Band' : '');
     const moves = pokemon.moveSlots.map(m => m.move + ' ' + m.pp + '/' + m.maxpp).join(', ');
     return [[pokemon.getAbility().name, equipment, 'Tera ' + pokemon.teraType].filter(Boolean).join(', '), stats, moves];
   }
-  const seen = new Set();
-  for (const line of battle.log) {
-    if (!line.startsWith('|move|p2')) continue;
-    const [, , who, move] = line.split('|');
-    if (who.endsWith(': ' + pokemon.name)) seen.add(move);
-  }
+  const seen = game.seen.get(pokemon) || new Set();
   return seen.size ? ['Seen moves, ' + [...seen].join(', ')] : [];
 }
 
@@ -286,7 +291,7 @@ function view(game) {
   const request = battle.ended ? null : battle.p1.activeRequest;
   const team = (side) => side.pokemon.map((p) => ({
     slot: p.slot, hp: p.fainted ? 0 : p.hp, maxhp: p.maxhp, fainted: !!p.fainted, active: !!p.isActive, status: p.fainted ? '' : p.status,
-    changes: changes(p), details: scout(battle, p),
+    changes: changes(p), details: scout(game, p),
     types: p.getTypes().join(' / '), mega: p.species.forme.includes('Mega'), maxed: !!p.volatiles.dynamax,
     order: side.pokemon.indexOf(p) + 1, tera: p.terastallized || '', teraType: p.teraType,
   })).sort((a, b) => a.slot - b.slot);

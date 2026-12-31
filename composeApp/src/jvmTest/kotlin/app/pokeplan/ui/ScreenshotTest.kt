@@ -964,8 +964,8 @@ class ScreenshotTest {
                     node.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
                     repeat(20) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(15) }
                 }
-                if (name == "max-dark" || name == "max-light") {
-                    for (label in listOf("Give up", "Max Guard")) {
+                if (name in listOf("max-dark", "max-light", "maxed-dark", "maxed-light", "mega-dark", "mega-light")) {
+                    for (label in listOf("Give up", if (name.startsWith("mega")) "Scary Face" else "Max Guard")) {
                         val button = scene.semanticsOwners.flatMap { tree(it.rootSemanticsNode) }.first { n ->
                             androidx.compose.ui.semantics.SemanticsActions.OnClick in n.config &&
                                 tree(n).any { c ->
@@ -973,7 +973,7 @@ class ScreenshotTest {
                                         c.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty().any { it == label }
                                 }
                         }
-                        check(button.boundsInRoot.bottom <= 2280f) { "$label extends below the screen" }
+                        check(button.positionInRoot.y + button.size.height <= 2280f) { "$label extends below the screen" }
                     }
                 }
                 frameNanos = nanos
@@ -982,6 +982,11 @@ class ScreenshotTest {
         for ((tag, dark, scale) in listOf(Triple("dark", true, 1f), Triple("light", false, 1f), Triple("large-dark", true, 1.5f))) {
             shot("bracket-$tag", app.pokeplan.world.AceTournament.leave(fighting), dark, scale)
             shot("battle-$tag", fighting, dark, scale)
+            if (scale > 1f) {
+                val battle = fighting.battle!!
+                val lead = app.pokeplan.world.AceTournament.copy(team.first().withHeldItem(app.pokeplan.core.pokemon.Items.DYNAMAX_BAND))
+                shot("maxed-$tag", fighting.copy(battle = battle.copy(team = listOf(lead) + battle.team.drop(1), choices = listOf("move 1 dynamax"))), dark, scale)
+            }
             if (scale == 1f) {
                 fun equipped(item: String, choice: String? = null): app.pokeplan.world.AceState {
                     val battle = fighting.battle!!

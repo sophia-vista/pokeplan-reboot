@@ -71,8 +71,6 @@ import kotlinx.coroutines.launch
 
 private const val COURT_WIDE = 180
 private const val SPRITE_BOX = 72
-private const val FOE_FOOT = 0.50f
-private const val MINE_FOOT = 0.96f
 private const val COURT_SHAPE = 2.4f
 private const val LEAGUE_SHAPE = 2.4f
 
@@ -289,19 +287,22 @@ private fun Court(foe: FormInfo, mine: FormInfo, shiny: Boolean, maxed: Boolean,
     BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(COURT_SHAPE)) {
         val scale = (constraints.maxWidth / COURT_WIDE).coerceAtLeast(1)
         val box = pixelsDp(SPRITE_BOX * scale)
-        val middle = (maxWidth - box) / 2
+        val foeLeft = maxWidth * 0.75f - box / 2
+        val foeTop = (maxHeight - box) / 2
         court?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, filterQuality = FilterQuality.High) }
-        Box(Modifier.offset(middle, maxHeight * FOE_FOOT - box)) {
+        Box(Modifier.offset(foeLeft, foeTop)) {
             AnimatedSprite(
-                foe.id, false, Dex.species(foe.speciesId).name, size = box, animate = !still, ground = pixelsDp(0), fixedScale = scale,
+                foe.id, false, Dex.species(foe.speciesId).name, size = box, animate = !still, ground = pixelsDp(0), fixedScale = scale, keepHead = true,
                 action = if (striking) SpriteAction.ATTACK else SpriteAction.IDLE, actionKey = strike,
             )
         }
         val mineScale = if (maxed) scale + (scale / 2).coerceAtLeast(1) else scale
         val mineBox = pixelsDp(SPRITE_BOX * mineScale)
-        Box(Modifier.offset((maxWidth - mineBox) / 2, maxHeight * MINE_FOOT - mineBox)) {
+        val mineLeft = maxWidth * 0.25f - mineBox / 2
+        val mineTop = (maxHeight - mineBox) / 2
+        Box(Modifier.offset(mineLeft, mineTop)) {
             AnimatedSprite(
-                mine.id, shiny, Dex.species(mine.speciesId).name, size = mineBox, animate = !still, ground = pixelsDp(0), fixedScale = mineScale,
+                mine.id, shiny, Dex.species(mine.speciesId).name, size = mineBox, animate = !still, ground = pixelsDp(0), fixedScale = mineScale, keepHead = true,
                 action = if (striking) SpriteAction.ATTACK_UP else SpriteAction.IDLE_UP, actionKey = strike, onActionDone = { rested = strike },
             )
         }

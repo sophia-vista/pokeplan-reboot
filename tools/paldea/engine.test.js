@@ -20,7 +20,25 @@ test('Protean appears once across two turns and survives replay', () => {
   assert.equal(second.mine[0].types, 'Dark');
   assert.equal(second.history.filter(line => line.includes('Protean')).length, 1);
   assert.ok(second.history.includes('Turn 2'));
+  assert.ok(second.history.every(line => !line.includes('—')));
   assert.deepEqual(play('reload', cat, 'move 1', 'move 2'), second);
+});
+
+test('opponents with the same name reveal moves separately, including after replay', () => {
+  const input = {
+    key: 'duplicates', seed: 1, slips: 0,
+    mine: [{...charizard, level: 100, moves: ['splash', 'flamethrower']}],
+    foe: [
+      {num: 10, form: 'caterpie', level: 1, moves: ['splash']},
+      {num: 10, form: 'caterpie', level: 1, moves: ['tackle']},
+    ],
+    choices: ['move 1', 'move 2'],
+  };
+  const run = () => JSON.parse(globalThis.paldea(JSON.stringify(input)));
+  const first = run();
+  assert.deepEqual(first.foe.map(mon => mon.details), [['Seen moves, Splash'], []]);
+  play('another battle', charizard);
+  assert.deepEqual(run(), first);
 });
 
 test('Mega Stone selects the right form and consumes the team transformation', () => {
