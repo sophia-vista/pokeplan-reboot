@@ -36,7 +36,7 @@ class CarePagesTest {
 
     private class Screen(val scene: ImageComposeScene) {
         private var nanos = 0L
-        fun settle(frames: Int = 30) = repeat(frames) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(5) }
+        fun settle(frames: Int = 30) { nanos = settleScene(scene, nanos, frames) }
         private fun SemanticsNode.tree(): List<SemanticsNode> = listOf(this) + children.flatMap { it.tree() }
         private fun nodes() = scene.semanticsOwners.flatMap { it.rootSemanticsNode.tree() }
         private fun SemanticsNode.says(): List<String> =
@@ -53,7 +53,7 @@ class CarePagesTest {
     }
 
     private fun screen(model: AppModel, block: Screen.() -> Unit) {
-        val scene = ImageComposeScene(width = 540, height = 3000, density = Density(1.5f, 1f)) {
+        val scene = pumpedScene(width = 540, height = 3000, density = Density(1.5f, 1f)) {
             PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } }
         }
         try { Screen(scene).also { it.settle() }.block() } finally { scene.close() }

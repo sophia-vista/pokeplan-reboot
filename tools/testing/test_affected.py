@@ -57,7 +57,7 @@ class AffectedTest(unittest.TestCase):
         tasks = self.tasks("build.gradle.kts", "gradle/libs.versions.toml")
         for name in self.modules:
             self.assertIn(affected.module_tasks(self.modules)[name], tasks)
-        self.assertIn(":commentRatchet", tasks)
+        self.assertIn(":toolGate", tasks)
 
     def test_tool_changes_run_only_their_tests(self):
         self.assertEqual([":commentRatchet", ":commentToolTest"], self.tasks("tools/comments/comments.py"))
@@ -66,7 +66,7 @@ class AffectedTest(unittest.TestCase):
         self.assertEqual([":affectedToolTest"], self.tasks("tools/testing/affected.py"))
 
     def test_no_changes_runs_every_test(self):
-        self.assertEqual(sorted(affected.module_tasks(self.modules).values()), self.tasks())
+        self.assertEqual(sorted(set(affected.module_tasks(self.modules).values()) | {":toolGate"}), self.tasks())
 
 
 if __name__ == "__main__":

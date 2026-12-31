@@ -68,11 +68,11 @@ class EventsViewTest {
         val clock = object : Clock { override fun nowMillis() = 1_760_000_000_000L }
         val model = AppModel(GameStore(MemoryStorage(), clock).also { it.start("Ash", 25); it.markRewardsSeen() })
         assertEquals(EventsView.LIST, model.eventsView)
-        val scene = ImageComposeScene(width = 540, height = 1200, density = Density(1.5f, 1f)) {
+        val scene = pumpedScene(width = 540, height = 1200, density = Density(1.5f, 1f)) {
             PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.plan.PlanView(model, PlanSection.CALENDAR, {}, {}, {}) } }
         }
         var nanos = 0L
-        fun settle(n: Int = 30) = repeat(n) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(8) }
+        fun settle(n: Int = 30) { nanos = settleScene(scene, nanos, n) }
         try {
             settle()
             val tab = Offset(312f, 135f)

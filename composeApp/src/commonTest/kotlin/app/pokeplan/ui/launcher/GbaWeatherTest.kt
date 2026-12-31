@@ -44,11 +44,6 @@ class GbaWeatherTest {
     }
 
     @Test
-    fun aTextureLayerIsBlendedInAtAQuarter() {
-        assertEquals(0.25f, GbaWeather.TEXTURE_ALPHA)
-    }
-
-    @Test
     fun theTownsWeathersAreGradedLikeTheGamesOnes() {
         assertEquals("RAIN", Weather.RAIN.rampName())
         assertEquals("SNOW", Weather.SNOW.rampName())

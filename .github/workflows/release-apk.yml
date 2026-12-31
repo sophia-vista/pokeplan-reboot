@@ -39,9 +39,9 @@ jobs:
       - name: Test
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-          TESTS="$(python3 tools/testing/affected.py --base HEAD^1 | tr '\n' ' ')"
+          TESTS="$(python3 tools/testing/affected.py --base HEAD^1 | grep -vx ':toolGate' | tr '\n' ' ')"
           if [ -n "$TESTS" ]; then
-            ./gradlew $TESTS -PtestTier=release -PfreshTests --continue --no-daemon
+            ./gradlew $TESTS :toolGate -PtestTier=release -PfreshTests --continue --no-daemon
           fi
       - name: Release test counts
         if: always()

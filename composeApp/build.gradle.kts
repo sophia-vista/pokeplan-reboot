@@ -104,7 +104,7 @@ val packedAssets = tasks.register<Exec>("packComposeAssets") {
     inputs.file(script).withPathSensitivity(PathSensitivity.RELATIVE)
     outputs.dir(to)
     outputs.cacheIf { true }
-    commandLine("python3", script.absolutePath, from.get().asFile.absolutePath, to.get().asFile.absolutePath)
+    commandLine(rootProject.extra["pythonExecutable"] as String, script.absolutePath, from.get().asFile.absolutePath, to.get().asFile.absolutePath)
 }
 
 compose.resources {
@@ -178,7 +178,7 @@ compose.desktop {
     }
 }
 
-val testTier = providers.gradleProperty("testTier").getOrElse("standard")
+val testTier = providers.gradleProperty("testTier").getOrElse("release")
 require(testTier in setOf("standard", "release", "full"))
 val detailedChecks = listOf(
     "world.TeamPickerTest", "RedrawInPlaceTest", "TextCentreTest", "PixelGlideTest",

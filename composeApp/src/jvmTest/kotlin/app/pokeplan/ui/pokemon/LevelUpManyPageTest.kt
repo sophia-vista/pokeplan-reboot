@@ -16,8 +16,9 @@ import app.pokeplan.core.pokemon.Items
 import app.pokeplan.core.pokemon.LevelPlan
 import app.pokeplan.core.pokemon.OwnedPokemon
 import app.pokeplan.ui.AppModel
-import app.pokeplan.ui.TestThreadQueue
 import app.pokeplan.ui.UiThread
+import app.pokeplan.ui.pumpedScene
+import app.pokeplan.ui.settleScene
 import app.pokeplan.ui.theme.PixelTheme
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -40,9 +41,9 @@ class LevelUpManyPageTest {
         return AppModel(GameStore(MemoryStorage(GameStore.json.encodeToString(AppData.serializer(), data)), clock))
     }
 
-    private class Page(private val scene: ImageComposeScene, private val queue: TestThreadQueue) {
+    private class Page(private val scene: ImageComposeScene) {
         private var nanos = 0L
-        fun settle() = repeat(40) { queue.drain(); scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(8) }
+        fun settle() { nanos = settleScene(scene, nanos, 40) }
         private fun SemanticsNode.tree(): List<SemanticsNode> = listOf(this) + children.flatMap { it.tree() }
         private fun nodes() = scene.semanticsOwners.flatMap { it.rootSemanticsNode.tree() }
         private fun SemanticsNode.words() = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
@@ -63,9 +64,8 @@ class LevelUpManyPageTest {
     }
 
     private fun page(model: AppModel, open: (String) -> Unit = {}, start: Set<String> = emptySet(), back: () -> Unit = {}, block: (Page) -> Unit) {
-        val queue = TestThreadQueue()
-        val scene = ImageComposeScene(width = 540, height = 2600, density = Density(1.5f, 1f), coroutineContext = queue) { PixelTheme { LevelUpMany(model, start, back, open) } }
-        try { block(Page(scene, queue).also { it.settle() }) } finally { scene.close() }
+        val scene = pumpedScene(width = 540, height = 2600, density = Density(1.5f, 1f)) { PixelTheme { LevelUpMany(model, start, back, open) } }
+        try { block(Page(scene).also { it.settle() }) } finally { scene.close() }
     }
 
     private fun AppModel.level(id: String) = data.player.pokemon.first { it.id == id }.level
@@ -142,9 +142,8 @@ class LevelUpManyPageTest {
     fun itOpensFromPcBoxesAndFromAPartyWithThatPartyChosen() {
         val m = model(500)
         val scene = { section: Int, block: (Page) -> Unit ->
-            val queue = TestThreadQueue()
-            val drawn = ImageComposeScene(width = 540, height = 2600, density = Density(1.5f, 1f), coroutineContext = queue) { PixelTheme { CollectionScreen(m, startSection = section) } }
-            try { block(Page(drawn, queue).also { it.settle() }) } finally { drawn.close() }
+            val drawn = pumpedScene(width = 540, height = 2600, density = Density(1.5f, 1f)) { PixelTheme { CollectionScreen(m, startSection = section) } }
+            try { block(Page(drawn).also { it.settle() }) } finally { drawn.close() }
         }
         scene(1) { p ->
             p.click("Level up")

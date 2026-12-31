@@ -50,8 +50,9 @@ def module_tasks(modules):
 
 
 def affected_tasks(root, changed, modules, dependents):
+    all = set(module_tasks(modules).values()) | {":toolGate"}
     if not changed:
-        return sorted(module_tasks(modules).values())
+        return sorted(all)
     tasks = set()
     all_modules = False
     for path in changed:
@@ -60,7 +61,7 @@ def affected_tasks(root, changed, modules, dependents):
             continue
         if path in BUILD_FILES or path.startswith("gradle/"):
             all_modules = True
-            tasks.update({":commentRatchet", ":versionToolTest", ":releaseWorkflowTest", ":commentToolTest", ":affectedToolTest"})
+            tasks.add(":toolGate")
             continue
         if path.startswith("config/comment-baseline.txt"):
             tasks.add(":commentRatchet")
@@ -80,7 +81,7 @@ def affected_tasks(root, changed, modules, dependents):
                     tasks.add(module_tasks(modules)[name])
             else:
                 all_modules = True
-                tasks.update({":versionToolTest", ":releaseWorkflowTest", ":commentToolTest", ":affectedToolTest", ":commentRatchet"})
+                tasks.add(":toolGate")
             continue
         if path == "assets-manifest.tsv" or path.startswith(("assets/", "rip/")):
             for name in closure({"composeApp"}, dependents):
@@ -89,7 +90,7 @@ def affected_tasks(root, changed, modules, dependents):
         matched = next((name for name in modules if path.startswith(name + "/")), None)
         if matched is None:
             all_modules = True
-            tasks.update({":versionToolTest", ":releaseWorkflowTest", ":commentToolTest", ":affectedToolTest", ":commentRatchet"})
+            tasks.add(":toolGate")
             continue
         if TEST_SOURCE.search(path):
             tasks.add(module_tasks(modules)[matched])
@@ -97,7 +98,7 @@ def affected_tasks(root, changed, modules, dependents):
             for name in closure({matched}, dependents):
                 tasks.add(module_tasks(modules)[name])
     if all_modules:
-        tasks.update(module_tasks(modules).values())
+        tasks.update(all)
     return sorted(tasks)
 
 
@@ -119,7 +120,7 @@ def main():
     args = parser.parse_args()
     changed = changed_files(ROOT, args.base)
     modules, dependents = graph(ROOT)
-    tasks = affected_tasks(ROOT, changed, modules, dependents) if changed is not None else sorted(module_tasks(modules).values())
+    tasks = affected_tasks(ROOT, changed, modules, dependents) if changed is not None else sorted(set(module_tasks(modules).values()) | {":toolGate"})
     for task in tasks:
         print(task)
 

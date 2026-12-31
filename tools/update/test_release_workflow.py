@@ -40,7 +40,7 @@ class ReleaseWorkflowTest(unittest.TestCase):
     def test_release_is_fresh_and_branch_dispatch_also_runs_full(self):
         commands = [line.strip() for line in self.jobs["tests"]["steps"].splitlines() if "./gradlew" in line]
         self.assertEqual([
-            "./gradlew $TESTS -PtestTier=release -PfreshTests --continue --no-daemon",
+            "./gradlew $TESTS :toolGate -PtestTier=release -PfreshTests --continue --no-daemon",
             "run: ./gradlew jvmTest :androidApp:testDebugUnitTest -PtestTier=full -PfreshTests --continue --no-daemon",
         ], commands)
         steps = self.jobs["tests"]["steps"]

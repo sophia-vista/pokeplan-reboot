@@ -15,6 +15,7 @@ val python = listOf("python3", "python", "py").firstOrNull { exe ->
         false
     }
 } ?: "python3"
+extra["pythonExecutable"] = python
 
 subprojects {
     tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
@@ -47,12 +48,18 @@ val toolTests = listOf(
     }
 }
 
+val toolGate by tasks.registering {
+    group = "verification"
+    description = "Runs the Python tool checks once."
+    dependsOn(toolTests)
+}
+
 subprojects {
-    tasks.matching { it.name == "jvmTest" }.configureEach { dependsOn(commentRatchet); dependsOn(toolTests) }
+    tasks.matching { it.name == "jvmTest" }.configureEach { dependsOn(commentRatchet) }
 }
 
 fun affectedGateTests(): List<String> {
-    val fallback = subprojects.filter { it.name != "androidApp" }.map { "${it.path}:jvmTest" } + ":androidApp:testDebugUnitTest"
+    val fallback = subprojects.filter { it.name != "androidApp" }.map { "${it.path}:jvmTest" } + listOf(":androidApp:testDebugUnitTest", ":toolGate")
     if (providers.gradleProperty("gateAll").isPresent) return fallback
     val command = mutableListOf(python, "tools/testing/affected.py")
     providers.gradleProperty("affectedBase").orNull?.let { command += listOf("--base", it) }
