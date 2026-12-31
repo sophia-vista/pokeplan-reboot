@@ -354,7 +354,7 @@ internal fun RescueBaseView(model: AppModel, onBack: () -> Unit) {
 private fun MailCard(state: RescueState, take: () -> Unit, replace: () -> Unit, claim: () -> Unit) {
     val request = state.request
     if (request == null) {
-        Text("No request right now. Taking one is free and it never expires.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        Text("No request. Free, and it never expires.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         PixelButton("Take a rescue request", take, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, compact = true)
         return
     }
@@ -434,13 +434,7 @@ private fun Explore(state: RescueState, now: Long, visiting: Int?, visit: (Int) 
         else FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             residents.forEach { species ->
                 val name = Dex.species(species).name
-                Column(
-                    Modifier.clickable(onClickLabel = "Talk to $name", role = Role.Button) { chosen = species },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Portrait(Dex.defaultForm(species).id, false, name, size = Sizes.SpriteS)
-                    Text(name, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
+                Face(Dex.defaultForm(species).id, name, Modifier, { chosen = species })
             }
         }
         chosen?.let { species ->
@@ -554,7 +548,8 @@ private fun Skills(state: RescueState, learn: (RescueSkill) -> Unit, learnAll: (
     val after = RescueBase.learnAll(state)
     val count = after.skills.entries.sumOf { (skill, level) -> level - RescueBase.skill(state, skill) }
     val cost = RescueBase.free(state) - RescueBase.free(after)
-    Text("Learn all buys the cheapest next level first; ties go down this list. Only unlocked skills up to their caps, and never more points than you have.", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+    Text("Cheapest first, ties go down the list.", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
+    Text("Unlocked skills only. Never overspends.", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
     if (count > 0) PixelButton("Learn all: $count levels for $cost points", learnAll, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, compact = true)
     var tier = 1
     Text("Tier 1", style = MaterialTheme.typography.titleMedium)
