@@ -1,0 +1,916 @@
+{
+  "version": 1,
+  "contentVersion": "2026.12.1",
+  "frameworks": [
+    {
+      "id": "framework.burger",
+      "title": "Build a burger",
+      "category": "Mains",
+      "summary": "Choose a bun, patty, sauce and toppings. Each choice is a separate component, so you can swap one part without rewriting the whole burger.",
+      "aliases": ["burger", "hamburger", "burger framework"],
+      "keywords": ["sandwich", "toppings", "patty", "bun", "sauce"],
+      "slots": [
+        {
+          "id": "burger.bun",
+          "title": "Bun or base",
+          "required": true,
+          "multiple": false,
+          "allowCustom": true,
+          "defaultOptionIds": ["component.bun-brioche"],
+          "optionIds": ["component.bun-brioche", "component.bun-lettuce-wrap"],
+          "tipIds": ["tip.toast-buns"],
+          "guideIds": ["guide.browning"]
+        },
+        {
+          "id": "burger.patty",
+          "title": "Patty",
+          "required": true,
+          "multiple": false,
+          "allowCustom": true,
+          "defaultOptionIds": ["component.patty-beef"],
+          "optionIds": ["component.patty-beef", "component.patty-chicken", "component.patty-chickpea"],
+          "tipIds": ["tip.don't-crowd-pan"],
+          "guideIds": ["guide.pan-frying", "guide.checking-doneness"]
+        },
+        {
+          "id": "burger.sauce",
+          "title": "Sauce",
+          "required": false,
+          "multiple": false,
+          "allowCustom": true,
+          "defaultOptionIds": ["component.sauce-classic-burger"],
+          "optionIds": ["component.sauce-classic-burger", "component.sauce-banana-ketchup", "component.sauce-miso-mayo", "component.sauce-spicy-chili"],
+          "tipIds": [],
+          "guideIds": ["guide.flavor-balance"]
+        },
+        {
+          "id": "burger.toppings",
+          "title": "Toppings",
+          "required": false,
+          "multiple": true,
+          "allowCustom": true,
+          "defaultOptionIds": ["component.topping-lettuce", "component.topping-tomato"],
+          "optionIds": ["component.topping-lettuce", "component.topping-tomato", "component.topping-pickled-onions", "component.topping-cheese"],
+          "tipIds": ["tip.dry-lettuce"],
+          "guideIds": []
+        }
+      ],
+      "steps": [],
+      "tipIds": ["tip.toast-buns", "tip.rest-meat"],
+      "guideIds": ["guide.browning"]
+    },
+    {
+      "id": "framework.chicken-rice-bowl",
+      "title": "Chicken rice bowl",
+      "category": "Mains",
+      "summary": "Pick a chicken preparation, a rice base, vegetables and one or more sauces. Use the marinade guide if you want to change the seasoning direction.",
+      "aliases": ["chicken bowl", "rice bowl", "chicken rice"],
+      "keywords": ["rice", "chicken", "bowl", "marinade", "sauce"],
+      "slots": [
+        {
+          "id": "bowl.chicken",
+          "title": "Chicken preparation",
+          "required": true,
+          "multiple": false,
+          "allowCustom": true,
+          "defaultOptionIds": ["component.chicken-soy-calamansi"],
+          "optionIds": ["component.chicken-plain", "component.chicken-soy-calamansi", "component.chicken-yogurt-herb"],
+          "tipIds": ["tip.pat-dry", "tip.rest-meat"],
+          "guideIds": ["guide.chicken-cuts", "guide.pan-frying", "guide.checking-doneness", "guide.chicken-safety"]
+        },
+        {
+          "id": "bowl.base",
+          "title": "Base",
+          "required": true,
+          "multiple": false,
+          "allowCustom": true,
+          "defaultOptionIds": ["component.base-garlic-rice"],
+          "optionIds": ["component.base-steamed-rice", "component.base-garlic-rice"],
+          "tipIds": [],
+          "guideIds": []
+        },
+        {
+          "id": "bowl.vegetables",
+          "title": "Vegetables",
+          "required": false,
+          "multiple": true,
+          "allowCustom": true,
+          "defaultOptionIds": ["component.veg-cucumber"],
+          "optionIds": ["component.veg-cucumber", "component.veg-greens", "component.topping-tomato"],
+          "tipIds": [],
+          "guideIds": []
+        },
+        {
+          "id": "bowl.sauce",
+          "title": "Sauce",
+          "required": false,
+          "multiple": true,
+          "allowCustom": true,
+          "defaultOptionIds": ["component.sauce-miso-mayo"],
+          "optionIds": ["component.sauce-miso-mayo", "component.sauce-soy-ginger", "component.sauce-spicy-chili"],
+          "tipIds": [],
+          "guideIds": ["guide.troubleshooting-sauce"]
+        }
+      ],
+      "steps": [],
+      "tipIds": ["tip.rest-meat"],
+      "guideIds": ["guide.marinating-chicken", "guide.chicken-safety"]
+    }
+  ],
+  "components": [
+    {
+      "id": "component.bun-brioche",
+      "title": "Toasted brioche bun",
+      "role": "Bun or base",
+      "summary": "A soft bun with a crisp toasted cut side.",
+      "aliases": ["brioche bun", "burger bun"],
+      "keywords": ["bread", "bun"],
+      "ingredients": ["1 brioche bun per serving", "1 tsp butter or neutral oil per bun, optional"],
+      "steps": [
+        {
+          "text": "Split the bun. Toast the cut sides in a dry pan over medium heat or under a broiler until golden.",
+          "tipIds": ["tip.toast-buns"],
+          "guideIds": ["guide.browning"]
+        }
+      ],
+      "tipIds": ["tip.toast-buns"],
+      "guideIds": ["guide.browning"],
+      "substitutionIds": []
+    },
+    {
+      "id": "component.bun-lettuce-wrap",
+      "title": "Lettuce wrap",
+      "role": "Bun or base",
+      "summary": "A light wrapper for a burger or filling. Choose wide, sturdy leaves.",
+      "aliases": ["lettuce bun", "lettuce wrap"],
+      "keywords": ["lettuce", "wrap", "low carb"],
+      "ingredients": ["2 large lettuce leaves per serving"],
+      "steps": [
+        {
+          "text": "Wash and dry the leaves carefully. Keep them whole so they can hold the filling.",
+          "tipIds": ["tip.dry-lettuce"],
+          "guideIds": []
+        }
+      ],
+      "tipIds": ["tip.dry-lettuce"],
+      "guideIds": [],
+      "substitutionIds": []
+    },
+    {
+      "id": "component.patty-beef",
+      "title": "Pan-fried beef patty",
+      "role": "Patty",
+      "summary": "A simple seasoned beef patty.",
+      "aliases": ["beef burger", "hamburger patty"],
+      "keywords": ["beef", "ground beef", "patty"],
+      "ingredients": ["150 g ground beef per serving", "1 pinch salt", "1 pinch black pepper"],
+      "steps": [
+        {
+          "text": "Shape the beef into patties a little wider than the bun. Season the outside with salt and pepper.",
+          "tipIds": [],
+          "guideIds": []
+        },
+        {
+          "text": "Cook in a hot pan over medium-high heat until browned on the first side. Turn once and cook until the centre reaches 71°C (160°F).",
+          "tipIds": ["tip.don't-crowd-pan", "tip.beef-doneness"],
+          "guideIds": ["guide.pan-frying", "guide.browning"]
+        },
+        {
+          "text": "Rest the patty for a few minutes before placing it in the bun.",
+          "tipIds": ["tip.rest-meat"],
+          "guideIds": []
+        }
+      ],
+      "tipIds": ["tip.beef-doneness"],
+      "guideIds": ["guide.browning"],
+      "substitutionIds": []
+    },
+    {
+      "id": "component.patty-chicken",
+      "title": "Pan-fried chicken patty",
+      "role": "Patty",
+      "summary": "Ground chicken needs thorough cooking and gentle handling.",
+      "aliases": ["chicken burger", "chicken patty"],
+      "keywords": ["chicken", "ground chicken", "patty"],
+      "ingredients": ["150 g ground chicken per serving", "1 tsp neutral oil", "1 pinch salt", "1 pinch black pepper"],
+      "steps": [
+        {
+          "text": "Mix the ground chicken gently with salt and pepper. Shape into patties without packing them hard.",
+          "tipIds": ["tip.no-wash-chicken"],
+          "guideIds": ["guide.chicken-safety"]
+        },
+        {
+          "text": "Heat oil in a pan over medium heat. Cook the patties, turning once, until the centre reaches 74°C (165°F).",
+          "tipIds": ["tip.chicken-doneness"],
+          "guideIds": ["guide.checking-doneness", "guide.chicken-safety"]
+        }
+      ],
+      "tipIds": ["tip.chicken-doneness", "tip.no-wash-chicken"],
+      "guideIds": ["guide.chicken-safety"],
+      "substitutionIds": []
+    },
+    {
+      "id": "component.patty-chickpea",
+      "title": "Chickpea patty",
+      "role": "Patty",
+      "summary": "A soft bean patty that holds together best when the mixture is not wet.",
+      "aliases": ["veggie burger", "chickpea burger"],
+      "keywords": ["chickpea", "vegetarian", "patty"],
+      "ingredients": ["1 cup cooked chickpeas per 2 servings", "2 tbsp breadcrumbs", "1 tbsp chopped onion", "1/4 tsp salt", "1 tbsp neutral oil"],
+      "steps": [
+        {
+          "text": "Mash the chickpeas with a fork, leaving some pieces. Mix in breadcrumbs, onion and salt. Shape into patties.",
+          "tipIds": ["tip.pat-dry"],
+          "guideIds": []
+        },
+        {
+          "text": "Heat oil in a pan over medium heat. Cook until golden on both sides and hot in the centre.",
+          "tipIds": ["tip.don't-crowd-pan"],
+          "guideIds": ["guide.browning", "guide.pan-frying"]
+        }
+      ],
+      "tipIds": [],
+      "guideIds": ["guide.browning"],
+      "substitutionIds": []
+    },
+    {
+      "id": "component.sauce-classic-burger",
+      "title": "Classic burger sauce",
+      "role": "Sauce",
+      "summary": "Creamy, tangy and a little sweet, like the sauce on a diner burger.",
+      "aliases": ["burger sauce", "special sauce"],
+      "keywords": ["mayonnaise", "ketchup", "mustard", "pickle", "diner"],
+      "ingredients": ["1/2 cup mayonnaise", "2 tbsp ketchup", "1 tbsp yellow mustard", "2 tbsp finely chopped pickle", "1 tsp pickle brine"],
+      "steps": [
+        {
+          "text": "Stir the mayonnaise, ketchup, mustard, pickle and brine in a small bowl until smooth. Taste and adjust with more brine if needed.",
+          "tipIds": ["tip.sauce-too-thick"],
+          "guideIds": ["guide.troubleshooting-sauce", "guide.flavor-balance"]
+        }
+      ],
+      "tipIds": [],
+      "guideIds": ["guide.flavor-balance"],
+      "substitutionIds": ["sub.mayonnaise", "sub.ketchup-banana"]
+    },
+    {
+      "id": "component.sauce-banana-ketchup",
+      "title": "Banana ketchup burger sauce",
+      "role": "Sauce",
+      "summary": "A Filipino-inspired sauce built on banana ketchup, with a brighter sweet and tangy flavour than tomato ketchup.",
+      "aliases": ["banana ketchup sauce", "Filipino burger sauce"],
+      "keywords": ["banana ketchup", "calamansi", "garlic", "Filipino"],
+      "ingredients": ["1/2 cup banana ketchup", "2 tbsp mayonnaise", "1 tsp calamansi juice or rice vinegar", "1 small garlic clove, grated"],
+      "steps": [
+        {
+          "text": "Stir the banana ketchup, mayonnaise, calamansi juice and garlic together. Cover and chill for 10 minutes so the garlic mellows.",
+          "tipIds": [],
+          "guideIds": ["guide.flavor-balance"]
+        }
+      ],
+      "tipIds": [],
+      "guideIds": [],
+      "substitutionIds": ["sub.calamansi", "sub.mayonnaise"]
+    },
+    {
+      "id": "component.sauce-miso-mayo",
+      "title": "Miso mayo",
+      "role": "Sauce",
+      "summary": "A Japanese-inspired creamy sauce with savoury miso. Good on burgers, chicken and rice bowls.",
+      "aliases": ["miso mayonnaise", "Japanese burger sauce"],
+      "keywords": ["miso", "mayonnaise", "Japanese", "umami"],
+      "ingredients": ["1/2 cup mayonnaise", "1 tbsp white miso", "1 tsp rice vinegar", "1 tsp soy sauce"],
+      "steps": [
+        {
+          "text": "Whisk the miso, rice vinegar and soy sauce until smooth, then stir in the mayonnaise.",
+          "tipIds": [],
+          "guideIds": ["guide.flavor-balance"]
+        }
+      ],
+      "tipIds": [],
+      "guideIds": [],
+      "substitutionIds": ["sub.mayonnaise", "sub.miso", "sub.soy-sauce"]
+    },
+    {
+      "id": "component.sauce-spicy-chili",
+      "title": "Spicy chili mayo",
+      "role": "Sauce",
+      "summary": "A quick, creamy sauce with a chilli kick and a little lime.",
+      "aliases": ["spicy burger sauce", "chili mayo", "sriracha mayo"],
+      "keywords": ["spicy", "chili", "sriracha", "mayonnaise", "lime"],
+      "ingredients": ["1/2 cup mayonnaise", "1 tbsp sriracha or chili garlic sauce", "1 tsp lime juice", "1 pinch smoked paprika"],
+      "steps": [
+        {
+          "text": "Stir all the ingredients together. Add more chilli sauce a little at a time if you want it hotter.",
+          "tipIds": [],
+          "guideIds": ["guide.flavor-balance"]
+        }
+      ],
+      "tipIds": [],
+      "guideIds": [],
+      "substitutionIds": ["sub.mayonnaise", "sub.sriracha"]
+    },
+    {
+      "id": "component.sauce-soy-ginger",
+      "title": "Soy ginger dressing",
+      "role": "Sauce",
+      "summary": "A thin, salty, aromatic dressing for rice and vegetables.",
+      "aliases": ["soy ginger sauce", "rice bowl dressing"],
+      "keywords": ["soy sauce", "ginger", "sesame oil", "dressing"],
+      "ingredients": ["2 tbsp soy sauce", "1 tbsp rice vinegar", "1 tsp grated fresh ginger", "1 tsp sesame oil", "1/2 tsp sugar"],
+      "steps": [
+        {
+          "text": "Whisk all the ingredients until the sugar dissolves. Taste and add a little more vinegar or sugar if needed.",
+          "tipIds": [],
+          "guideIds": ["guide.flavor-balance", "guide.troubleshooting-sauce"]
+        }
+      ],
+      "tipIds": [],
+      "guideIds": [],
+      "substitutionIds": ["sub.soy-sauce", "sub.calamansi"]
+    },
+    {
+      "id": "component.topping-lettuce",
+      "title": "Crisp lettuce",
+      "role": "Topping",
+      "summary": "Cold, dry leaves keep the burger crisp.",
+      "aliases": ["lettuce"],
+      "keywords": ["lettuce", "greens", "topping"],
+      "ingredients": ["1 large lettuce leaf per serving"],
+      "steps": [
+        {
+          "text": "Wash and dry the lettuce. Tear or trim it to fit the bun.",
+          "tipIds": ["tip.dry-lettuce"],
+          "guideIds": []
+        }
+      ],
+      "tipIds": ["tip.dry-lettuce"],
+      "guideIds": [],
+      "substitutionIds": []
+    },
+    {
+      "id": "component.topping-tomato",
+      "title": "Sliced tomato",
+      "role": "Topping",
+      "summary": "Ripe tomato slices for a burger or a rice bowl.",
+      "aliases": ["tomato", "tomato slices"],
+      "keywords": ["tomato", "topping", "vegetable"],
+      "ingredients": ["1/2 ripe tomato per serving, sliced"],
+      "steps": [
+        {
+          "text": "Slice the tomato into rounds and pat off excess juice with a clean towel.",
+          "tipIds": [],
+          "guideIds": []
+        }
+      ],
+      "tipIds": [],
+      "guideIds": [],
+      "substitutionIds": []
+    },
+    {
+      "id": "component.topping-pickled-onions",
+      "title": "Quick pickled red onions",
+      "role": "Topping",
+      "summary": "Sharp, pink onions that cut through rich fillings.",
+      "aliases": ["pickled onions", "red onions"],
+      "keywords": ["onion", "vinegar", "pickle", "topping"],
+      "ingredients": ["1/2 small red onion", "2 tbsp vinegar", "1 tsp sugar", "1 pinch salt"],
+      "steps": [
+        {
+          "text": "Slice the onion thinly. Stir the vinegar, sugar and salt together, add the onion and leave for at least 15 minutes.",
+          "tipIds": [],
+          "guideIds": ["guide.flavor-balance"]
+        }
+      ],
+      "tipIds": [],
+      "guideIds": [],
+      "substitutionIds": []
+    },
+    {
+      "id": "component.topping-cheese",
+      "title": "Cheddar slice",
+      "role": "Topping",
+      "summary": "A slice of cheddar that melts over a hot patty.",
+      "aliases": ["cheese", "cheddar"],
+      "keywords": ["cheese", "cheddar", "topping"],
+      "ingredients": ["1 slice cheddar cheese per serving"],
+      "steps": [
+        {
+          "text": "Place the cheese on the hot patty during the last minute of cooking so it softens.",
+          "tipIds": [],
+          "guideIds": []
+        }
+      ],
+      "tipIds": [],
+      "guideIds": [],
+      "substitutionIds": []
+    },
+    {
+      "id": "component.chicken-plain",
+      "title": "Plain pan-fried chicken",
+      "role": "Chicken preparation",
+      "summary": "Salt, oil and a hot pan. A good choice when the sauce is the main flavour.",
+      "aliases": ["pan-fried chicken", "chicken breast", "chicken thigh"],
+      "keywords": ["chicken", "pan fry", "plain"],
+      "ingredients": ["150 g boneless chicken breast or thigh per serving", "1 tsp neutral oil", "1/4 tsp salt"],
+      "steps": [
+        {
+          "text": "Pat the chicken dry and season both sides with salt. Do not rinse it first.",
+          "tipIds": ["tip.pat-dry", "tip.no-wash-chicken"],
+          "guideIds": ["guide.browning", "guide.chicken-safety"]
+        },
+        {
+          "text": "Heat the oil in a pan over medium-high heat. Lay the chicken flat and leave it undisturbed until the underside is golden.",
+          "tipIds": ["tip.don't-crowd-pan"],
+          "guideIds": ["guide.pan-frying", "guide.browning"]
+        },
+        {
+          "text": "Turn the chicken, lower the heat to medium, and cook until the thickest part reaches 74°C (165°F).",
+          "tipIds": ["tip.chicken-doneness"],
+          "guideIds": ["guide.checking-doneness", "guide.chicken-safety"]
+        },
+        {
+          "text": "Rest the chicken for a few minutes, then slice it against the grain.",
+          "tipIds": ["tip.rest-meat"],
+          "guideIds": ["guide.chicken-cuts"]
+        }
+      ],
+      "tipIds": ["tip.no-wash-chicken", "tip.chicken-doneness"],
+      "guideIds": ["guide.chicken-cuts", "guide.chicken-safety"],
+      "substitutionIds": []
+    },
+    {
+      "id": "component.chicken-soy-calamansi",
+      "title": "Soy calamansi marinated chicken",
+      "role": "Chicken preparation",
+      "summary": "A salty, tangy marinade inspired by Filipino cooking. Calamansi can be replaced with rice vinegar or lemon juice.",
+      "aliases": ["marinated chicken", "soy chicken", "calamansi chicken"],
+      "keywords": ["chicken", "marinade", "marinate", "soy sauce", "calamansi", "Filipino"],
+      "ingredients": ["150 g boneless chicken per serving", "2 tbsp soy sauce", "1 tbsp calamansi juice or rice vinegar", "1 tsp grated garlic", "1/4 tsp black pepper", "1 tsp neutral oil"],
+      "steps": [
+        {
+          "text": "Whisk the soy sauce, calamansi juice, garlic and pepper in a bowl. Add the chicken and turn to coat.",
+          "tipIds": [],
+          "guideIds": ["guide.marinating-chicken"]
+        },
+        {
+          "text": "Cover and refrigerate for 20 to 30 minutes. Pat the chicken dry before cooking and discard the used marinade.",
+          "tipIds": ["tip.marinate-fridge", "tip.use-marinade"],
+          "guideIds": ["guide.marinating-chicken", "guide.chicken-safety"]
+        },
+        {
+          "text": "Heat the oil in a pan over medium-high heat. Cook the chicken until golden on both sides and the thickest part reaches 74°C (165°F).",
+          "tipIds": ["tip.chicken-doneness", "tip.don't-crowd-pan"],
+          "guideIds": ["guide.pan-frying", "guide.browning", "guide.checking-doneness", "guide.chicken-safety"]
+        },
+        {
+          "text": "Rest the chicken for a few minutes, then slice it for the bowl.",
+          "tipIds": ["tip.rest-meat"],
+          "guideIds": []
+        }
+      ],
+      "tipIds": ["tip.marinate-fridge", "tip.use-marinade", "tip.chicken-doneness"],
+      "guideIds": ["guide.marinating-chicken", "guide.chicken-safety"],
+      "substitutionIds": ["sub.soy-sauce", "sub.calamansi"]
+    },
+    {
+      "id": "component.chicken-yogurt-herb",
+      "title": "Yogurt herb marinated chicken",
+      "role": "Chicken preparation",
+      "summary": "A gentle dairy marinade with herbs. Good for sliced chicken on a rice bowl.",
+      "aliases": ["yogurt chicken", "herb chicken"],
+      "keywords": ["chicken", "marinade", "marinate", "yogurt", "herbs"],
+      "ingredients": ["150 g boneless chicken per serving", "2 tbsp plain yogurt", "1 tsp lemon juice", "1 small garlic clove, grated", "1 tbsp chopped soft herbs", "1/4 tsp salt", "1 tsp neutral oil"],
+      "steps": [
+        {
+          "text": "Mix the yogurt, lemon juice, garlic, herbs and salt. Add the chicken and turn to coat.",
+          "tipIds": [],
+          "guideIds": ["guide.marinating-chicken"]
+        },
+        {
+          "text": "Cover and refrigerate for at least 30 minutes. Wipe off thick excess marinade before cooking so it does not burn.",
+          "tipIds": ["tip.marinate-fridge"],
+          "guideIds": ["guide.marinating-chicken", "guide.chicken-safety"]
+        },
+        {
+          "text": "Heat the oil in a pan over medium heat. Cook the chicken until browned and the thickest part reaches 74°C (165°F).",
+          "tipIds": ["tip.chicken-doneness"],
+          "guideIds": ["guide.pan-frying", "guide.checking-doneness", "guide.chicken-safety"]
+        },
+        {
+          "text": "Rest, then slice the chicken for the bowl.",
+          "tipIds": ["tip.rest-meat"],
+          "guideIds": []
+        }
+      ],
+      "tipIds": ["tip.chicken-doneness", "tip.marinate-fridge"],
+      "guideIds": ["guide.marinating-chicken", "guide.chicken-safety"],
+      "substitutionIds": []
+    },
+    {
+      "id": "component.base-steamed-rice",
+      "title": "Steamed rice",
+      "role": "Base",
+      "summary": "Plain rice, warm and lightly seasoned.",
+      "aliases": ["rice", "white rice"],
+      "keywords": ["rice", "base"],
+      "ingredients": ["1 cup cooked rice per serving", "1 pinch salt, optional"],
+      "steps": [
+        {
+          "text": "Warm the cooked rice and season lightly with salt if you like.",
+          "tipIds": [],
+          "guideIds": []
+        }
+      ],
+      "tipIds": [],
+      "guideIds": [],
+      "substitutionIds": []
+    },
+    {
+      "id": "component.base-garlic-rice",
+      "title": "Garlic fried rice",
+      "role": "Base",
+      "summary": "Rice tossed with toasted garlic and a little oil.",
+      "aliases": ["garlic rice", "sinangag"],
+      "keywords": ["rice", "garlic", "fried rice", "base"],
+      "ingredients": ["1 cup cooked rice per serving", "1 tsp neutral oil", "2 cloves garlic, chopped", "1 pinch salt"],
+      "steps": [
+        {
+          "text": "Warm the oil in a pan over medium heat. Cook the garlic until pale golden, then add the rice.",
+          "tipIds": [],
+          "guideIds": ["guide.browning"]
+        },
+        {
+          "text": "Toss until the rice is hot and coated with garlic and oil. Season with salt.",
+          "tipIds": [],
+          "guideIds": []
+        }
+      ],
+      "tipIds": [],
+      "guideIds": [],
+      "substitutionIds": []
+    },
+    {
+      "id": "component.veg-cucumber",
+      "title": "Quick pickled cucumber",
+      "role": "Vegetable",
+      "summary": "Cool, crunchy and tangy. A good contrast to rich chicken.",
+      "aliases": ["pickled cucumber", "cucumber salad"],
+      "keywords": ["cucumber", "vinegar", "vegetable", "pickle"],
+      "ingredients": ["1/2 small cucumber per serving, thinly sliced", "1 tbsp rice vinegar", "1 pinch sugar", "1 pinch salt"],
+      "steps": [
+        {
+          "text": "Toss the cucumber with vinegar, sugar and salt. Leave it for 10 minutes before serving.",
+          "tipIds": [],
+          "guideIds": []
+        }
+      ],
+      "tipIds": [],
+      "guideIds": [],
+      "substitutionIds": []
+    },
+    {
+      "id": "component.veg-greens",
+      "title": "Steamed leafy greens",
+      "role": "Vegetable",
+      "summary": "Tender greens dressed with a little oil.",
+      "aliases": ["steamed greens", "leafy greens"],
+      "keywords": ["greens", "vegetable", "steam"],
+      "ingredients": ["1 handful leafy greens per serving", "1 tsp neutral oil or sesame oil", "1 pinch salt"],
+      "steps": [
+        {
+          "text": "Steam the greens until just tender. Toss with oil and salt.",
+          "tipIds": [],
+          "guideIds": []
+        }
+      ],
+      "tipIds": [],
+      "guideIds": [],
+      "substitutionIds": []
+    }
+  ],
+  "guides": [
+    {
+      "id": "guide.chicken-cuts",
+      "title": "Chicken cuts and how to cook them",
+      "kind": "INGREDIENT",
+      "summary": "Breast, thigh and bone-in pieces behave differently. Match the cut to the method.",
+      "aliases": ["chicken cuts", "chicken breast", "chicken thigh"],
+      "keywords": ["chicken", "breast", "thigh", "drumstick", "wing"],
+      "sections": [
+        {"heading": "Breast", "body": "Lean and mild. It dries out quickly, so keep the heat moderate and stop as soon as the centre reaches 74°C (165°F). Pan-fry, roast or poach gently."},
+        {"heading": "Thigh", "body": "More fat and connective tissue, so it stays juicy through longer cooking. Good for pan-frying, braising, roasting and grilling."},
+        {"heading": "Drumsticks and wings", "body": "Bone-in pieces take longer to cook through than boneless cuts. Roast, grill or braise them and check the thickest part near the bone with a thermometer."},
+        {"heading": "Ground chicken", "body": "Cook it thoroughly like whole chicken. Shape it gently and cook until the centre reaches 74°C (165°F)."}
+      ],
+      "relatedIds": ["guide.chicken-safety", "guide.checking-doneness", "guide.marinating-chicken"],
+      "sources": [],
+      "reviewed": "2026-12-31"
+    },
+    {
+      "id": "guide.marinating-chicken",
+      "title": "How to marinate chicken",
+      "kind": "TECHNIQUE",
+      "summary": "A marinade seasons the surface and adds salt, acid and aroma. Keep it cold, keep it short and dry the chicken before searing.",
+      "aliases": ["marinate chicken", "marinating chicken", "chicken marinade"],
+      "keywords": ["marinate", "chicken", "marinade", "acid", "salt", "fridge"],
+      "sections": [
+        {"heading": "Mix the marinade", "body": "Start with salt, then add an acid such as vinegar or citrus, an aromatic such as garlic or ginger, and a little oil if you like. A spoon of yogurt or mayonnaise can help lean breast stay moist."},
+        {"heading": "Coat and chill", "body": "Use enough marinade to coat the chicken without leaving it swimming. Cover the bowl and keep it in the refrigerator. Twenty to thirty minutes is enough for a thin marinade with vinegar or citrus. A yogurt marinade can sit for a few hours."},
+        {"heading": "Dry before cooking", "body": "Lift the chicken out, wipe off loose marinade and pat it dry. Too much wet marinade on the surface makes the chicken steam instead of brown."},
+        {"heading": "Keeping it safe", "body": "Keep raw chicken and its marinade in the refrigerator, never on the counter. Do not reuse marinade that touched raw chicken unless you bring it to a full rolling boil first.", "safetyLimit": true}
+      ],
+      "relatedIds": ["guide.chicken-safety", "guide.browning", "guide.pan-frying"],
+      "sources": [
+        {"title": "USDA FSIS: Chicken from Farm to Table", "url": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/poultry/chicken-farm-table", "reviewed": "2026-12-31"}
+      ],
+      "reviewed": "2026-12-31"
+    },
+    {
+      "id": "guide.pan-frying",
+      "title": "Pan-frying basics",
+      "kind": "TECHNIQUE",
+      "summary": "A hot pan, a thin film of oil and food that is dry enough to brown.",
+      "aliases": ["pan fry", "frying chicken", "pan-frying chicken"],
+      "keywords": ["pan", "fry", "oil", "heat", "brown"],
+      "sections": [
+        {"heading": "Preheat the pan", "body": "Heat the pan before adding oil, then add the food when the oil moves easily and looks glossy. Medium-high heat suits thin cuts and patties; medium heat gives thicker pieces time to cook through."},
+        {"heading": "Leave room", "body": "Do not crowd the pan. Pieces touching each other release moisture and steam instead of browning. Cook in batches if needed."},
+        {"heading": "Leave it alone", "body": "Place the food flat and do not press or move it until the underside forms a golden crust. It should release from the pan more easily once browned."}
+      ],
+      "relatedIds": ["guide.browning", "guide.troubleshooting-browning", "guide.chicken-safety"],
+      "sources": [],
+      "reviewed": "2026-12-31"
+    },
+    {
+      "id": "guide.browning",
+      "title": "Heat, moisture and browning",
+      "kind": "FUNDAMENTAL",
+      "summary": "Browning is a dry surface meeting enough heat. Wet food and a cool pan give you steaming instead.",
+      "aliases": ["browning", "searing", "maillard", "heat and moisture"],
+      "keywords": ["brown", "sear", "moisture", "dry", "heat", "maillard"],
+      "sections": [
+        {"heading": "Dry the surface", "body": "Pat meat and vegetables dry, and let excess marinade drip off. Water on the surface uses heat to turn into steam and keeps the temperature too low for browning."},
+        {"heading": "Give it heat and space", "body": "A preheated pan and a thin layer of oil carry heat evenly to the surface. Crowding lowers the pan temperature and traps steam."},
+        {"heading": "Wait for the crust", "body": "Browning takes a little time. Resist turning or pressing the food too early. If the pan is too hot, lower the heat rather than adding more oil."},
+        {"heading": "Sweetness helps later", "body": "A lightly sweet glaze can deepen colour near the end of cooking, but sugar burns quickly. Add it near the end over moderate heat."}
+      ],
+      "relatedIds": ["guide.pan-frying", "guide.troubleshooting-browning", "guide.flavor-balance"],
+      "sources": [],
+      "reviewed": "2026-12-31"
+    },
+    {
+      "id": "guide.checking-doneness",
+      "title": "Checking chicken is done",
+      "kind": "TECHNIQUE",
+      "summary": "Use a food thermometer at the thickest part. Colour and juices alone are not reliable.",
+      "aliases": ["chicken doneness", "is chicken done", "chicken temperature"],
+      "keywords": ["chicken", "doneness", "thermometer", "temperature", "165", "74"],
+      "sections": [
+        {"heading": "Where to measure", "body": "Put the thermometer into the thickest part of the meat, away from bone and fat. For a whole bird, check the thickest part of the thigh without touching the bone."},
+        {"heading": "The safety limit", "body": "Cook chicken until every measured part reaches 74°C (165°F). Let it rest for a few minutes before slicing.", "safetyLimit": true},
+        {"heading": "If you have no thermometer", "body": "Cut into the thickest piece and check that the meat is opaque and the juices are clear, not pink. This is a fallback check, not a guarantee. Use a thermometer when you can."}
+      ],
+      "relatedIds": ["guide.chicken-safety", "guide.chicken-cuts", "guide.pan-frying"],
+      "sources": [
+        {"title": "USDA FSIS: Safe Minimum Internal Temperature Chart", "url": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/safe-temperature-chart", "reviewed": "2026-12-31"}
+      ],
+      "reviewed": "2026-12-31"
+    },
+    {
+      "id": "guide.chicken-safety",
+      "title": "Handling chicken safely",
+      "kind": "SAFETY",
+      "summary": "Keep raw chicken away from ready-to-eat food, cook it through and cool leftovers promptly.",
+      "aliases": ["chicken safety", "raw chicken", "food safety", "storing chicken"],
+      "keywords": ["chicken", "safety", "bacteria", "refrigerate", "thaw", "leftovers", "cross contamination"],
+      "sections": [
+        {"heading": "Keep it cold", "body": "Thaw frozen chicken in the refrigerator or as the package directs, never on the counter. Keep raw chicken in the refrigerator until you are ready to cook it.", "safetyLimit": true},
+        {"heading": "Do not wash raw chicken", "body": "Rinsing raw chicken can splash germs onto the sink, counter and nearby food. Pat it dry with a paper towel and wash your hands, board and knife afterwards.", "safetyLimit": true},
+        {"heading": "Use separate tools", "body": "Use a separate board and knife for raw chicken, or wash them with soap and hot water before touching salad, cooked food or bread.", "safetyLimit": true},
+        {"heading": "Cook to temperature", "body": "Cook chicken until the thickest part reaches 74°C (165°F). Keep cooked chicken hot until serving.", "safetyLimit": true},
+        {"heading": "Cool and store", "body": "Move leftovers to shallow containers and refrigerate them within 2 hours, or within 1 hour if the room is hot above 32°C (90°F).", "safetyLimit": true}
+      ],
+      "relatedIds": ["guide.checking-doneness", "guide.marinating-chicken", "guide.chicken-cuts"],
+      "sources": [
+        {"title": "USDA FSIS: Chicken from Farm to Table", "url": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/poultry/chicken-farm-table", "reviewed": "2026-12-31"},
+        {"title": "USDA FSIS: Safe Minimum Internal Temperature Chart", "url": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/safe-temperature-chart", "reviewed": "2026-12-31"}
+      ],
+      "reviewed": "2026-12-31"
+    },
+    {
+      "id": "guide.flavor-balance",
+      "title": "Salt, acid, sweetness and balance",
+      "kind": "FUNDAMENTAL",
+      "summary": "Taste as you season. Balance salt with sweetness, and cut richness with acid.",
+      "aliases": ["balancing flavor", "seasoning", "salt acid sweet"],
+      "keywords": ["salt", "acid", "sweetness", "sugar", "vinegar", "lemon", "flavor", "taste"],
+      "sections": [
+        {"heading": "Salt opens the door", "body": "Salt makes other flavours taste fuller. Add it in small amounts, taste, then add more. Salty ingredients such as soy sauce, miso and cheese already count."},
+        {"heading": "Acid wakes food up", "body": "A squeeze of citrus or a splash of vinegar cuts richness and brightens a flat sauce. Add acid at the end, a little at a time."},
+        {"heading": "Sweetness rounds edges", "body": "A small amount of sugar can soften a sharp vinegar or tomato flavour. Too much makes the dish taste flat and heavy. Add sweetness before adding more salt."},
+        {"heading": "Balance in practice", "body": "If a sauce tastes dull, try a pinch of salt or a few drops of acid. If it tastes harsh, add a little sweetness or a spoon of something creamy. Taste after every change."}
+      ],
+      "relatedIds": ["guide.troubleshooting-sauce"],
+      "sources": [],
+      "reviewed": "2026-12-31"
+    },
+    {
+      "id": "guide.troubleshooting-sauce",
+      "title": "Sauce is too thick or too thin",
+      "kind": "TROUBLESHOOTING",
+      "summary": "Adjust sauces with a spoonful at a time, and add liquids gradually.",
+      "aliases": ["thick sauce", "thin sauce", "sauce too thick", "sauce too salty", "split sauce"],
+      "keywords": ["sauce", "thick", "thin", "salty", "split", "troubleshoot"],
+      "sections": [
+        {"heading": "Too thick", "body": "Stir in water, brine, citrus juice or a little more of the liquid already in the recipe, one teaspoon at a time. For a mayonnaise sauce, a small spoon of yogurt or more mayonnaise loosens it without making it watery."},
+        {"heading": "Too thin", "body": "Let it stand for a few minutes, or stir in a little more of the thick ingredient such as mayonnaise or yogurt. If it is a cooked sauce, simmer briefly with the lid off and stir often."},
+        {"heading": "Too salty", "body": "Add more of the unsalted base, such as mayonnaise, rice or yogurt, then taste again. A little acid or sweetness can distract from salt but does not remove it."},
+        {"heading": "Split or grainy", "body": "Bring a cold sauce toward room temperature and whisk in a teaspoon of warm water or an egg yolk-free spoon of mustard or mayonnaise to help it come back together."}
+      ],
+      "relatedIds": ["guide.flavor-balance", "guide.browning"],
+      "sources": [],
+      "reviewed": "2026-12-31"
+    },
+    {
+      "id": "guide.troubleshooting-browning",
+      "title": "Food is not browning",
+      "kind": "TROUBLESHOOTING",
+      "summary": "Usually the surface is wet, the pan is crowded or the heat is too low.",
+      "aliases": ["not browning", "food won't brown", "pale food", "soggy frying"],
+      "keywords": ["brown", "browning", "wet", "crowded", "heat", "troubleshoot"],
+      "sections": [
+        {"heading": "Check the surface", "body": "Pat the food dry and wipe off watery marinade. If the pan has collected liquid, pour it off before continuing; that liquid is steaming the food."},
+        {"heading": "Check the pan", "body": "Let the pan heat properly before adding food. If you add more oil to a cool pan, it takes longer to recover its heat."},
+        {"heading": "Give each piece room", "body": "Cook fewer pieces at once. A crowded pan traps steam and drops in temperature. Keep pieces apart and turn only after a crust forms."},
+        {"heading": "Watch the heat", "body": "Medium-high heat browns thin pieces quickly. For thicker pieces, brown the outside, then lower the heat so the inside cooks through before the outside burns."}
+      ],
+      "relatedIds": ["guide.browning", "guide.pan-frying"],
+      "sources": [],
+      "reviewed": "2026-12-31"
+    }
+  ],
+  "substitutions": [
+    {
+      "id": "sub.mayonnaise",
+      "ingredient": "mayonnaise",
+      "targets": ["component.sauce-classic-burger", "component.sauce-banana-ketchup", "component.sauce-miso-mayo", "component.sauce-spicy-chili"],
+      "use": "in cold burger and rice bowl sauces",
+      "alternatives": [
+        {"name": "Plain Greek yogurt", "amount": "Use 3/4 of the mayonnaise amount", "changes": "Tangier and a little thinner. The sauce tastes lighter.", "caution": "Not for cooking at high heat, and it can split if stirred into a hot pan."},
+        {"name": "Sour cream", "amount": "Use the same amount", "changes": "More tangy and rich, with a thicker set.", "caution": "Keep the sauce cold and serve soon."}
+      ],
+      "tipIds": [],
+      "guideIds": ["guide.troubleshooting-sauce"]
+    },
+    {
+      "id": "sub.ketchup-banana",
+      "ingredient": "ketchup",
+      "targets": ["component.sauce-classic-burger"],
+      "use": "in classic burger sauce",
+      "alternatives": [
+        {"name": "Banana ketchup", "amount": "Use the same amount", "changes": "Sweeter and more banana-like, with less tomato acidity and a deeper red-brown colour.", "caution": "Taste before adding extra sugar to the recipe."}
+      ],
+      "tipIds": [],
+      "guideIds": []
+    },
+    {
+      "id": "sub.calamansi",
+      "ingredient": "calamansi juice",
+      "targets": ["component.sauce-banana-ketchup", "component.chicken-soy-calamansi", "component.sauce-soy-ginger"],
+      "use": "in marinades, sauces and dressings",
+      "alternatives": [
+        {"name": "Rice vinegar", "amount": "Use 1 tbsp rice vinegar for 1 tbsp calamansi juice", "changes": "Less floral and a little sharper. The dish loses some citrus aroma.", "caution": "Add a little at a time and taste before adding more."},
+        {"name": "Fresh lemon or lime juice", "amount": "Use the same amount", "changes": "Closer in acidity and brightness, but with a different citrus aroma.", "caution": "Lime is more floral than lemon; both work in small amounts."},
+        {"name": "Combination of orange and lemon juice", "amount": "Use equal parts orange and lemon juice", "changes": "Sweeter and rounder, with a milder acidity.", "caution": "Reduce or leave out any added sugar in the recipe."}
+      ],
+      "tipIds": [],
+      "guideIds": ["guide.flavor-balance"]
+    },
+    {
+      "id": "sub.miso",
+      "ingredient": "white miso",
+      "targets": ["component.sauce-miso-mayo"],
+      "use": "in miso mayo",
+      "alternatives": [
+        {"name": "Red miso", "amount": "Use half the amount", "changes": "Stronger, saltier and deeper in flavour.", "caution": "Too much can make the sauce very salty. Start small."},
+        {"name": "Chickpea miso", "amount": "Use the same amount", "changes": "Milder and a little sweeter, with less fermented flavour.", "caution": "Taste and add a pinch of salt if needed."}
+      ],
+      "tipIds": [],
+      "guideIds": ["guide.flavor-balance"]
+    },
+    {
+      "id": "sub.sriracha",
+      "ingredient": "sriracha",
+      "targets": ["component.sauce-spicy-chili"],
+      "use": "in spicy chili mayo",
+      "alternatives": [
+        {"name": "Chili garlic sauce", "amount": "Use the same amount", "changes": "Chunkier, with more garlic and a sharper heat.", "caution": "Add a little less at first if the brand is very hot."},
+        {"name": "Gochujang", "amount": "Use half the amount and loosen with 1 tsp water", "changes": "Sweeter, thicker and more savoury, with a slower heat.", "caution": "It can be salty, so taste before adding salt."}
+      ],
+      "tipIds": [],
+      "guideIds": ["guide.flavor-balance"]
+    },
+    {
+      "id": "sub.soy-sauce",
+      "ingredient": "soy sauce",
+      "targets": ["component.chicken-soy-calamansi", "component.sauce-soy-ginger", "component.sauce-miso-mayo"],
+      "use": "in marinades, dressings and sauces",
+      "alternatives": [
+        {"name": "Tamari", "amount": "Use the same amount", "changes": "Very similar salty, savoury flavour. Usually gluten-free, though check the label.", "caution": "Some brands are saltier or sweeter, so taste first."},
+        {"name": "Coconut aminos", "amount": "Use 1 1/2 times the soy sauce amount", "changes": "Sweeter and much less salty, with less browning in a hot pan.", "caution": "Add salt separately if the dish needs it."}
+      ],
+      "tipIds": [],
+      "guideIds": ["guide.flavor-balance"]
+    }
+  ],
+  "tips": [
+    {
+      "id": "tip.chicken-doneness",
+      "text": "Safety limit: cook chicken until the thickest part reaches 74°C (165°F). Colour alone is not a reliable guide.",
+      "safety": true,
+      "guideIds": ["guide.checking-doneness", "guide.chicken-safety"],
+      "source": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/safe-temperature-chart",
+      "reviewed": "2026-12-31"
+    },
+    {
+      "id": "tip.beef-doneness",
+      "text": "Safety limit: cook ground beef patties until the centre reaches 71°C (160°F).",
+      "safety": true,
+      "guideIds": ["guide.checking-doneness"],
+      "source": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/safe-temperature-chart",
+      "reviewed": "2026-12-31"
+    },
+    {
+      "id": "tip.no-wash-chicken",
+      "text": "Do not rinse raw chicken. Pat it dry and wash your hands, board and knife afterwards so germs do not spread.",
+      "safety": true,
+      "guideIds": ["guide.chicken-safety"],
+      "source": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/poultry/chicken-farm-table",
+      "reviewed": "2026-12-31"
+    },
+    {
+      "id": "tip.marinate-fridge",
+      "text": "Keep chicken marinating in the refrigerator, never on the counter.",
+      "safety": true,
+      "guideIds": ["guide.marinating-chicken", "guide.chicken-safety"],
+      "source": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/poultry/chicken-farm-table",
+      "reviewed": "2026-12-31"
+    },
+    {
+      "id": "tip.use-marinade",
+      "text": "Discard marinade that touched raw chicken, or bring it to a full rolling boil before using it as a sauce.",
+      "safety": true,
+      "guideIds": ["guide.marinating-chicken", "guide.chicken-safety"],
+      "source": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/poultry/chicken-farm-table",
+      "reviewed": "2026-12-31"
+    },
+    {
+      "id": "tip.pat-dry",
+      "text": "Pat meat dry before it goes into the pan. A dry surface browns instead of steaming.",
+      "safety": false,
+      "guideIds": ["guide.browning"],
+      "source": "",
+      "reviewed": "2026-12-31"
+    },
+    {
+      "id": "tip.don't-crowd-pan",
+      "text": "Leave space between pieces in the pan. Crowding traps steam and lowers the heat.",
+      "safety": false,
+      "guideIds": ["guide.pan-frying", "guide.troubleshooting-browning"],
+      "source": "",
+      "reviewed": "2026-12-31"
+    },
+    {
+      "id": "tip.rest-meat",
+      "text": "Rest cooked meat for a few minutes before slicing so the juices stay in the meat.",
+      "safety": false,
+      "guideIds": [],
+      "source": "",
+      "reviewed": "2026-12-31"
+    },
+    {
+      "id": "tip.toast-buns",
+      "text": "Toast the cut sides of the bun for a crisp barrier against sauce.",
+      "safety": false,
+      "guideIds": ["guide.browning"],
+      "source": "",
+      "reviewed": "2026-12-31"
+    },
+    {
+      "id": "tip.dry-lettuce",
+      "text": "Dry washed lettuce well. Water makes a burger soggy and keeps the surface from browning.",
+      "safety": false,
+      "guideIds": [],
+      "source": "",
+      "reviewed": "2026-12-31"
+    },
+    {
+      "id": "tip.sauce-too-thick",
+      "text": "Loosen a thick sauce with a teaspoon of water, brine or citrus juice at a time.",
+      "safety": false,
+      "guideIds": ["guide.troubleshooting-sauce"],
+      "source": "",
+      "reviewed": "2026-12-31"
+    }
+  ]
+}

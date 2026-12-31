@@ -25,6 +25,10 @@ import app.pokeplan.base.Recipe
 import app.pokeplan.base.RecipeRules
 import app.pokeplan.base.BaseRules
 import app.pokeplan.base.BaseSettings
+import app.pokeplan.base.CookingNote
+import app.pokeplan.base.CookingPersonalRules
+import app.pokeplan.base.PersonalComponent
+import app.pokeplan.base.PersonalSubstitution
 import app.pokeplan.base.MaintenanceRecord
 import app.pokeplan.base.MaintenanceSchedule
 import app.pokeplan.base.Quantity
@@ -515,6 +519,70 @@ class BaseStore(
 
     fun deleteRecipe(id: String) = update { d -> d.copy(recipes = d.recipes.filterNot { it.id == id }) }
 
+    fun toggleRecipeFavorite(id: String) = update { d ->
+        d.copy(recipes = d.recipes.map { if (it.id == id) it.copy(favorite = !it.favorite) else it })
+    }
+
+    fun addCookingComponent(draft: PersonalComponent): Logged<PersonalComponent> {
+        if (data.cookingComponents.size >= CookingPersonalRules.ITEMS_MAX) return Logged(null, "My components is full.")
+        val c = CookingPersonalRules.tidyComponent(draft.copy(id = newId(), createdMillis = nowMillis, updatedMillis = nowMillis))
+        (CookingPersonalRules.checkComponent(c) as? Check.Refused)?.let { return Logged(null, it.reason) }
+        update { it.copy(cookingComponents = it.cookingComponents + c) }
+        return Logged(c)
+    }
+
+    fun updateCookingComponent(draft: PersonalComponent): Logged<PersonalComponent> {
+        val old = data.cookingComponents.firstOrNull { it.id == draft.id } ?: return Logged(null, "That component is gone.")
+        val c = CookingPersonalRules.tidyComponent(draft.copy(createdMillis = old.createdMillis, updatedMillis = nowMillis))
+        (CookingPersonalRules.checkComponent(c) as? Check.Refused)?.let { return Logged(null, it.reason) }
+        update { d -> d.copy(cookingComponents = d.cookingComponents.map { if (it.id == c.id) c else it }) }
+        return Logged(c)
+    }
+
+    fun deleteCookingComponent(id: String) = update { d ->
+        d.copy(
+            cookingComponents = d.cookingComponents.filterNot { it.id == id },
+            cookingSubstitutions = d.cookingSubstitutions.map { if (id in it.targetIds) it.copy(targetIds = it.targetIds - id) else it },
+            cookingNotes = d.cookingNotes.filterNot { it.targetId == id },
+            cookingFavorites = d.cookingFavorites - id,
+        )
+    }
+
+    fun addCookingSubstitution(draft: PersonalSubstitution): Logged<PersonalSubstitution> {
+        if (data.cookingSubstitutions.size >= CookingPersonalRules.ITEMS_MAX) return Logged(null, "My substitutions is full.")
+        val s = CookingPersonalRules.tidySubstitution(draft.copy(id = newId(), createdMillis = nowMillis, updatedMillis = nowMillis))
+        (CookingPersonalRules.checkSubstitution(s) as? Check.Refused)?.let { return Logged(null, it.reason) }
+        update { it.copy(cookingSubstitutions = it.cookingSubstitutions + s) }
+        return Logged(s)
+    }
+
+    fun updateCookingSubstitution(draft: PersonalSubstitution): Logged<PersonalSubstitution> {
+        val old = data.cookingSubstitutions.firstOrNull { it.id == draft.id } ?: return Logged(null, "That substitution is gone.")
+        val s = CookingPersonalRules.tidySubstitution(draft.copy(createdMillis = old.createdMillis, updatedMillis = nowMillis))
+        (CookingPersonalRules.checkSubstitution(s) as? Check.Refused)?.let { return Logged(null, it.reason) }
+        update { d -> d.copy(cookingSubstitutions = d.cookingSubstitutions.map { if (it.id == s.id) s else it }) }
+        return Logged(s)
+    }
+
+    fun deleteCookingSubstitution(id: String) = update { d ->
+        d.copy(
+            cookingSubstitutions = d.cookingSubstitutions.filterNot { it.id == id },
+            cookingNotes = d.cookingNotes.filterNot { it.targetId == id },
+            cookingFavorites = d.cookingFavorites - id,
+        )
+    }
+
+    fun setCookingNote(targetId: String, text: String) = update { d ->
+        val tidy = CookingPersonalRules.tidyNote(targetId, text)
+        val notes = if (tidy.text.isBlank()) d.cookingNotes.filterNot { it.targetId == tidy.targetId }
+        else d.cookingNotes.filterNot { it.targetId == tidy.targetId } + tidy.copy(updatedMillis = nowMillis)
+        d.copy(cookingNotes = notes)
+    }
+
+    fun toggleCookingFavorite(id: String) = update { d ->
+        d.copy(cookingFavorites = if (id in d.cookingFavorites) d.cookingFavorites - id else d.cookingFavorites + id)
+    }
+
     /** The saved recipe that came from this page, if any: the same page is never fetched twice (4.4B). */
     fun recipeFromLink(link: String): Recipe? = RecipeRules.findBySource(data.recipes, link)
 
@@ -607,7 +675,7 @@ object BaseExport {
         BaseKinds.SUPPLIES to listOf("supplies", "adjustments", "restock", "basket"),
         BaseKinds.ASSETS to listOf("assets", "schedules", "maintenance", "warranties"),
         BaseKinds.PLOTS to listOf("plots"),
-        BaseKinds.RECIPES to listOf("recipes"),
+        BaseKinds.RECIPES to listOf("recipes", "cookingComponents", "cookingSubstitutions", "cookingNotes", "cookingFavorites"),
     )
 
     fun json(data: BaseData, kinds: Set<BaseKinds>, photos: Map<String, String> = emptyMap()): String {
@@ -627,6 +695,6 @@ object BaseExport {
             assets = emptyList(), schedules = emptyList(), maintenance = emptyList(), warranties = emptyList(),
         )
         BaseKinds.PLOTS -> d.copy(plots = emptyList())
-        BaseKinds.RECIPES -> d.copy(recipes = emptyList())
+        BaseKinds.RECIPES -> d.copy(recipes = emptyList(), cookingComponents = emptyList(), cookingSubstitutions = emptyList(), cookingNotes = emptyList(), cookingFavorites = emptyList())
     }
 }

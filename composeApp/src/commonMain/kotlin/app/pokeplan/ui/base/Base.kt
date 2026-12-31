@@ -238,7 +238,7 @@ private fun BasePage(model: AppModel, section: BaseSection?, openPokemon: (Strin
         BaseSection.STOCK -> ({ PixelButton("Add item", { adding = "supply" }, Modifier.weight(1f), accent, main = true) })
         BaseSection.BELONGINGS -> ({ PixelButton("Add item", { adding = "item" }, Modifier.weight(1f), accent, main = true) })
         BaseSection.SHOPPING -> ({ ShoppingFoot(model, shopping) })
-        BaseSection.RECIPES -> if (recipes.panel != Panel.LIST) null else ({
+        BaseSection.RECIPES -> if (recipes.panel != Panel.LIST || recipes.section != RecipesSection.MY || recipes.openRef != null || recipes.guideOverlayId != null || recipes.addingComponent || recipes.editingComponentId != null || recipes.addingSubstitution || recipes.editingSubstitutionId != null) null else ({
             PixelButton("From a link", recipes::openImport, Modifier.weight(1f), Pixel.InkSoft)
             PixelButton("Browse", recipes::openBrowser, Modifier.weight(1f), Pixel.InkSoft)
             PixelButton("Add recipe", { recipes.panel = Panel.NEW }, Modifier.weight(1f), accent, main = true)
@@ -259,6 +259,12 @@ private fun BasePage(model: AppModel, section: BaseSection?, openPokemon: (Strin
         onBack = {
             when {
                 adding != null -> adding = null
+                recipes.guideOverlayId != null -> recipes.guideOverlayId = null
+                recipes.addingComponent -> recipes.addingComponent = false
+                recipes.editingComponentId != null -> recipes.editingComponentId = null
+                recipes.addingSubstitution -> recipes.addingSubstitution = false
+                recipes.editingSubstitutionId != null -> recipes.editingSubstitutionId = null
+                recipes.openRef != null -> recipes.openRef = null
                 recipes.cooking -> recipes.cooking = false
                 chore != null || supply != null || item != null || recipe != null -> { open = null; recipes.picking = false }
                 else -> model.baseSection = null

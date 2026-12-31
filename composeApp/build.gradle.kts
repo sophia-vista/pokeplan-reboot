@@ -92,6 +92,7 @@ val composeAssets = tasks.register<Sync>("prepareComposeAssets") {
     from(rootProject.file("assets/weather")) { include("*.png", "ramps.tsv"); into("files/weather") }
     from(rootProject.file("assets/fonts")) { include("*.ttf"); into("font") }
     from(rootProject.file("assets/fonts")) { include("pmd-dialogue.*"); into("files/fonts") }
+    from(rootProject.file("assets/cooking")) { include("*.json"); into("files/cooking") }
 }
 
 val composeResourcesDir = layout.buildDirectory.dir("generated/composePacked")

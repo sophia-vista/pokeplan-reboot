@@ -99,6 +99,29 @@ class BaseTablesTest {
     }
 
     @Test
+    fun cookingPersonalFieldsAndExtendedRecipesRoundTripWithoutASchemaChange() {
+        val f = File.createTempFile("home-cooking", ".db").also { it.delete(); it.deleteOnExit() }
+        val fields = obj(doc).toMutableMap()
+        fields["recipes"] = JsonArray((fields.getValue("recipes") as JsonArray) + obj("""{"id":"rc2","name":"My burger","frameworkId":"framework.burger","componentIds":["component.sauce-classic-burger"],"favorite":true,"learning":[{"step":"Stir.","tipIds":["tip.sauce-too-thick"]}]}"""))
+        fields["cookingComponents"] = JsonArray(listOf(obj("""{"id":"pc1","name":"My miso sauce","slotIds":["burger.sauce"],"ingredients":["1 tbsp miso"],"steps":["Stir."]}""")))
+        fields["cookingSubstitutions"] = JsonArray(listOf(obj("""{"id":"ps1","ingredient":"mayo","alternative":"yogurt","targetIds":["component.sauce-classic-burger"]}""")))
+        fields["cookingNotes"] = JsonArray(listOf(obj("""{"targetId":"framework.burger","text":"More pickles"}""")))
+        fields["cookingFavorites"] = JsonArray(listOf(Json.parseToJsonElement("\"framework.burger\"")))
+        val expected = JsonObject(fields)
+        JvmDatabase.open(f.path).let { s ->
+            s.live.activate(null, null, 1)
+            s.live.moveBaseToTables(2)
+            s.live.write("home", expected.toString(), 3)
+            assertEquals(expected, obj(s.live.read("home")!!))
+            assertEquals(expected, obj(s.baseTables.read()!!))
+            s.close()
+        }
+        val again = JvmDatabase.open(f.path)
+        assertEquals(expected, obj(again.live.read("home")!!))
+        again.close()
+    }
+
+    @Test
     fun aSaveWritesOnlyTheRowsThatChanged() {
         val s = live()
         s.live.write("home", doc, 3)

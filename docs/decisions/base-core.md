@@ -97,3 +97,15 @@ The owner chose that the first weekday in Me applies to counting as well as to c
 ### RecipeRules.inStock is strict on purpose
 
 A line wrongly left unticked means something is not bought, and a line wrongly ticked costs one tap. So only the same food name matches, and words that change the food ("dried", "ground", "sesame") are never dropped.
+
+## `base-core/src/commonMain/kotlin/app/pokeplan/base/CookingLibrary.kt`
+
+### Framework recipes keep copied text and lookup ids
+
+The builder copies ingredient and step text so a personal recipe is independent of later bundled content. It keeps stable framework, component and step lookup ids so explicit tips and guides still open, and adjusts only links to entries that remain. Duplicate ingredients are not combined across components because different contexts can need them separately.
+
+## `base-core/src/commonMain/kotlin/app/pokeplan/base/BaseData.kt`
+
+### Cooking personal fields stay outside table slices
+
+Personal components, substitutions, notes and favourites are serialized with the rest of BASE so existing storage and backups carry them without a database migration. Unknown fields in older documents take their defaults, and built-in content updates never write to BaseData.
