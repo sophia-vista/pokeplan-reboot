@@ -104,7 +104,7 @@ val packedAssets = tasks.register<Exec>("packComposeAssets") {
     inputs.file(script).withPathSensitivity(PathSensitivity.RELATIVE)
     outputs.dir(to)
     outputs.cacheIf { true }
-    commandLine("python3", script.absolutePath, from.get().asFile.absolutePath, to.get().asFile.absolutePath)
+    commandLine(rootProject.extra["python"] as String, script.absolutePath, from.get().asFile.absolutePath, to.get().asFile.absolutePath)
 }
 
 compose.resources {
