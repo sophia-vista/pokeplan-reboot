@@ -147,6 +147,34 @@ class SpriteGroundTest {
     }
 
     @Test
+    fun visibleFeetSitOnTheSameLineEvenWhenTheirShadowAnchorsDiffer() {
+        fun feet(id: Int, frame: Int = 0): Int {
+            val sheet = sheets("idle-side").getValue(id)
+            val picture = ImageIO.read(File(pmd, "idle-side/$id.png"))
+            val pixels = IntArray(picture.width * sheet.height) { i -> picture.getRGB(i % picture.width, i / picture.width) }
+            return feetRow(pixels, sheet.width, sheet.height, picture.width, frame * sheet.width)
+        }
+        val line = 200
+        val scale = 6
+        val tops = listOf(6, 939).associateWith { line - feet(it) * scale }
+        for ((id, top) in tops) assertEquals(line, top + feet(id) * scale, "$id rests on the line")
+        assertEquals(28, feet(6), "Charizard")
+        assertEquals(29, feet(6, 3), "Charizard's last idle frame")
+        assertEquals(31, feet(939), "Bellibolt")
+        assertEquals(2, feetRow(intArrayOf(0, 0, 0xff000000.toInt(), 0, 0, 0), 2, 3))
+    }
+
+    @Test
+    fun theDynamaxCourtLineMatchesTheNormalLine() {
+        val height = 450f
+        val normal = 450f * 0.85f - 432f
+        assertEquals(normal, app.pokeplan.ui.world.courtTopPx(height, 432f, 6), "normal")
+        val dynamax = app.pokeplan.ui.world.courtTopPx(height, 504f, 7)
+        assertEquals(450f * 0.85f, dynamax + 448f, "Dynamax")
+        assertEquals(450f * 0.85f, normal + 432f, "Normal")
+    }
+
+    @Test
     fun olderArtStandsOnTheLineAtHalfTheScenesPixels() {
         assertEquals(4, olderPixel(8, 462f, 57, 58), "Tranquill beside pixels of 8")
         assertEquals(1, olderPixel(1, 40f, 96, 96))

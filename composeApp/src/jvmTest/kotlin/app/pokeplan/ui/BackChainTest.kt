@@ -34,7 +34,7 @@ class BackChainTest {
     private fun model() = AppModel(GameStore(MemoryStorage(), clock).also { it.start("Sophia", 25); it.markRewardsSeen() })
 
     private fun scene(content: @Composable () -> Unit, block: (Scene) -> Unit) {
-        val scene = ImageComposeScene(width = 540, height = 1080, density = Density(1.5f, 1f)) {
+        val scene = pumpedScene(width = 540, height = 1080, density = Density(1.5f, 1f)) {
             PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { content() } }
         }
         val failed = runCatching { block(Scene(scene)) }.exceptionOrNull()
@@ -44,7 +44,7 @@ class BackChainTest {
 
     private class Scene(val scene: ImageComposeScene) {
         private var nanos = 0L
-        fun settle(frames: Int = 40) = repeat(frames) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(2) }
+        fun settle(frames: Int = 40) { nanos = settleScene(scene, nanos, frames) }
         fun back() {
             val at = Offset(42f, 50f)
             scene.sendPointerEvent(PointerEventType.Press, at); settle(2)

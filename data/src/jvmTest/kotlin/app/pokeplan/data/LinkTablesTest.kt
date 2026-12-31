@@ -18,23 +18,16 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class LinkTablesTest {
-    private fun obj(text: String) = Json.parseToJsonElement(text) as JsonObject
+    private fun obj(text: String) = jsonObject(text)
     private fun live(): DataStore = JvmDatabase.open().also { it.live.activate(null, null, 1); it.live.moveLinkToTables(2) }
-
-    private fun count(s: DataStore, table: String): Long =
-        s.driver.executeQuery(null, "SELECT count(*) FROM $table", { c -> QueryResult.Value(if (c.next().value) c.getLong(0) else null) }, 0).value ?: 0L
 
     private val tables = listOf("link_person", "link_note", "link_date", "link_followup")
 
-    private fun countWrites(s: DataStore) {
-        s.driver.execute(null, "CREATE TABLE write_log(t TEXT NOT NULL)", 0)
-        for (t in tables + "link_state") {
-            s.driver.execute(null, "CREATE TRIGGER log_ins_$t AFTER INSERT ON $t BEGIN INSERT INTO write_log VALUES ('$t'); END", 0)
-            s.driver.execute(null, "CREATE TRIGGER log_del_$t AFTER DELETE ON $t BEGIN INSERT INTO write_log VALUES ('$t'); END", 0)
-        }
-    }
+    private fun count(s: DataStore, table: String): Long = countRows(s, table)
 
-    private fun writes(s: DataStore) = count(s, "write_log")
+    private fun countWrites(s: DataStore) = logWrites(s, tables + "link_state")
+
+    private fun writes(s: DataStore) = loggedWrites(s)
 
     private val doc = """{
         "people":[{"id":"p1","name":"Zorblax Quux","preferred":"Zo","phone":"+63 917 000 1234","email":"zorblax@example.com","organization":"Quuxville","category":"Friend","tags":["zorblax-tag"],"favorite":true,"createdMillis":10,"updatedMillis":10}],

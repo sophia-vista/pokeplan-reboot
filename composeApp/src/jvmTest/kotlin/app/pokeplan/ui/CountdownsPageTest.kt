@@ -35,12 +35,12 @@ class CountdownsPageTest {
     @Test
     fun aCountdownIsMadeListedAndDeleted() {
         val model = AppModel(GameStore(MemoryStorage(), clock).also { it.start("Tester", 25); it.markRewardsSeen() })
-        val scene = ImageComposeScene(540, 1400, Density(1.5f, 1f)) {
+        val scene = pumpedScene(540, 1400, Density(1.5f, 1f)) {
             var editing by remember { mutableStateOf<String?>(null) }
             PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { CountdownsPage(model, editing) { editing = it } } }
         }
         var nanos = 0L
-        fun settle() = repeat(30) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(8) }
+        fun settle() { nanos = settleScene(scene, nanos, 30) }
         fun tree(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap(::tree)
         fun nodes() = scene.semanticsOwners.flatMap { tree(it.rootSemanticsNode) }
         fun SemanticsNode.words() = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }

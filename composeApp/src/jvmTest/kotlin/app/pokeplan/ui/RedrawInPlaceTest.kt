@@ -23,30 +23,46 @@ class RedrawInPlaceTest {
     @Test
     fun aSpriteStaysAfterItsPokemonEvolvesInPlace() {
         var form by mutableIntStateOf(4)
-        val scene = ImageComposeScene(width = 300, height = 300, density = Density(1f, 1f)) { PixelTheme { AnimatedSprite(form, false, "x", size = 200.dp, animate = false) } }
+        val scene = pumpedScene(width = 300, height = 300, density = Density(1f, 1f)) { PixelTheme { AnimatedSprite(form, false, "x", size = 200.dp, animate = false) } }
         var nanos = 0L
+        fun size(): Int = pumpFrame(scene, nanos).use { it.encodeToData(EncodedImageFormat.PNG)!!.bytes.size }
         fun draw(frames: Int): Int {
-            repeat(frames) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(20) }
-            return scene.render(nanos).encodeToData(EncodedImageFormat.PNG)!!.bytes.size
+            nanos = settleScene(scene, nanos, frames)
+            return size()
         }
-        val before = draw(60)
-        form = 5
-        val after = draw(60)
-        scene.close()
-        assertTrue(before > 800 && after > 800, "the sprite is drawn before ($before) and after ($after) the form changes")
+        try {
+            val before = draw(60)
+            form = 5
+            nanos = settleScene(scene, nanos, 60)
+            var after = size()
+            val until = System.currentTimeMillis() + 2_000
+            while (after <= 800 && System.currentTimeMillis() < until) {
+                nanos = settleScene(scene, nanos, 5)
+                after = size()
+                Thread.yield()
+            }
+            assertTrue(before > 800 && after > 800, "the sprite is drawn before ($before) and after ($after) the form changes")
+        } finally {
+            scene.close()
+        }
     }
 
     @Test
     fun aTileBoxChangedInPlaceDrawsWhatAFreshOneDraws() {
         fun frames(content: @Composable () -> Unit, change: (() -> Unit)?): ByteArray {
-            val scene = ImageComposeScene(width = 300, height = 300, density = Density(1f, 1f)) { PixelTheme { content() } }
+            val scene = pumpedScene(width = 300, height = 300, density = Density(1f, 1f)) { PixelTheme { content() } }
             var nanos = 0L
-            fun draw(n: Int): ByteArray { repeat(n) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(20) }; return scene.render(nanos).encodeToData(EncodedImageFormat.PNG)!!.bytes }
-            draw(60)
-            change?.invoke()
-            val out = draw(60)
-            scene.close()
-            return out
+            fun draw(n: Int): ByteArray {
+                nanos = settleScene(scene, nanos, n)
+                return pumpFrame(scene, nanos).use { it.encodeToData(EncodedImageFormat.PNG)!!.bytes }
+            }
+            try {
+                draw(60)
+                change?.invoke()
+                return draw(60)
+            } finally {
+                scene.close()
+            }
         }
         fun box(id: String) = @Composable { TileBox(id, emptyList(), animate = false) { Text("x") } }
         var dungeon by mutableStateOf("mt-ember")

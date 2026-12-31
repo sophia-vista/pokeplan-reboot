@@ -113,7 +113,7 @@ class FormsFlowTest {
     }
 
     private fun page(model: AppModel, block: (Page) -> Unit) {
-        val scene = ImageComposeScene(width = 540, height = 2400, density = Density(1.5f, 1f)) {
+        val scene = pumpedScene(width = 540, height = 2400, density = Density(1.5f, 1f)) {
             PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} } }
         }
         try { block(Page(scene).also { it.settle() }) } finally { scene.close() }
@@ -121,7 +121,7 @@ class FormsFlowTest {
 
     private class Page(val scene: ImageComposeScene) {
         private var nanos = 0L
-        fun settle() = repeat(40) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(8) }
+        fun settle() { nanos = settleScene(scene, nanos, 40) }
         private fun SemanticsNode.tree(): List<SemanticsNode> = listOf(this) + children.flatMap { it.tree() }
         private fun nodes() = scene.semanticsOwners.flatMap { it.rootSemanticsNode.tree() }
         private fun SemanticsNode.words() = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }

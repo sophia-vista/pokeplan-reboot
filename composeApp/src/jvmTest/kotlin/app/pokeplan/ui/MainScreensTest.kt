@@ -56,7 +56,7 @@ class MainScreensTest {
 
     private class Page(private val scene: ImageComposeScene) {
         private var nanos = 0L
-        fun wait(millis: Int) = repeat(millis / FRAME) { scene.render(nanos).close(); nanos += FRAME * 1_000_000L; Thread.sleep(4) }
+        fun wait(millis: Int) { nanos = settleScene(scene, nanos, millis / FRAME, FRAME * 1_000_000L) }
         private fun SemanticsNode.tree(): List<SemanticsNode> = listOf(this) + children.flatMap { it.tree() }
         private fun nodes() = scene.semanticsOwners.flatMap { it.rootSemanticsNode.tree() }
         private fun SemanticsNode.words() = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
@@ -68,7 +68,7 @@ class MainScreensTest {
     }
 
     private fun page(width: Int = 400, text: Float = 1f, calm: Boolean = true, content: @Composable () -> Unit, look: (Page) -> Unit) {
-        val scene = ImageComposeScene(width, 800, Density(1f, text)) {
+        val scene = pumpedScene(width, 800, Density(1f, text)) {
             PixelTheme {
                 CompositionLocalProvider(LocalReduceMotion provides calm, LocalLifecycleOwner provides owner) {
                     Box(Modifier.fillMaxSize().background(Pixel.Paper)) { content() }

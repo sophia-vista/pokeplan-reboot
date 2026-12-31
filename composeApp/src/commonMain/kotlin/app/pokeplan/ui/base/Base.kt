@@ -827,7 +827,7 @@ internal fun UpkeepHistory(model: AppModel) {
     app.pokeplan.ui.theme.GroupBox("Upkeep") {
         if (logging) LogWorkForm(model) { logging = false }
         else PixelButton("Add work done", { logging = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-        if (history.isEmpty()) Text("Nothing here yet", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        if (history.isEmpty()) Text("Nothing here yet", Modifier.padding(top = Spacing.Tight), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         var editingRec by remember { mutableStateOf<String?>(null) }
         var openRec by remember { mutableStateOf<String?>(null) }
         history.forEachIndexed { i, r ->

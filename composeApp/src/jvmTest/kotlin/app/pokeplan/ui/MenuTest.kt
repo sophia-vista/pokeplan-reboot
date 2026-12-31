@@ -33,7 +33,7 @@ class MenuTest {
 
     private class Menus(val scene: ImageComposeScene) {
         private var nanos = 0L
-        fun frames(count: Int) = repeat(count) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(8) }
+        fun frames(count: Int) { nanos = settleScene(scene, nanos, count) }
         fun settle() = frames(40)
         fun tapOutside() { buttons("Close menu").single().config[SemanticsActions.OnClick].action!!.invoke() }
         private fun SemanticsNode.tree(): List<SemanticsNode> = listOf(this) + children.flatMap { it.tree() }
@@ -49,7 +49,7 @@ class MenuTest {
     }
 
     private fun menus(model: AppModel, reduce: Boolean = false, block: (Menus) -> Unit) {
-        val scene = ImageComposeScene(width = 540, height = 1080, density = Density(1.5f, 1f)) {
+        val scene = pumpedScene(width = 540, height = 1080, density = Density(1.5f, 1f)) {
             PixelTheme {
                 androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.screens.LocalReduceMotion provides reduce) {
                     Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} }

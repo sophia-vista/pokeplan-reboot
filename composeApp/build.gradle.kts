@@ -20,6 +20,7 @@ val storySkyMaps = arrayOf(
 ).map { "$it.png" }.toTypedArray()
 
 val composeAssets = tasks.register<Sync>("prepareComposeAssets") {
+    outputs.cacheIf { true }
     into(layout.buildDirectory.dir("generated/composeAssets"))
     from(rootProject.file("assets/sprites")) { include("*.png"); into("files/sprites") }
     from(rootProject.file("assets/cosmetic")) { include("*.png", "manifest.tsv"); into("files/cosmetic") }
@@ -91,29 +92,46 @@ val composeAssets = tasks.register<Sync>("prepareComposeAssets") {
     from(rootProject.file("assets/weather")) { include("*.png", "ramps.tsv"); into("files/weather") }
     from(rootProject.file("assets/fonts")) { include("*.ttf"); into("font") }
     from(rootProject.file("assets/fonts")) { include("pmd-dialogue.*"); into("files/fonts") }
-    val notes = rootProject.file("release-notes.md").takeIf { it.isFile } ?: rootProject.file("CHANGELOG.md")
-    from(notes) { rename { "changelog.md" }; into("files") }
 }
 
+val composeResourcesDir = layout.buildDirectory.dir("generated/composePacked")
 val packedAssets = tasks.register<Exec>("packComposeAssets") {
     dependsOn(composeAssets)
     val script = rootProject.file("tools/assets/to_webp.py")
     val from = layout.buildDirectory.dir("generated/composeAssets")
-    val to = layout.buildDirectory.dir("generated/composeAssetsPacked")
+    val to = composeResourcesDir
     inputs.dir(from).withPathSensitivity(PathSensitivity.RELATIVE)
     inputs.file(script).withPathSensitivity(PathSensitivity.RELATIVE)
-    outputs.dir(to)
+    outputs.files(to.map { dir -> fileTree(dir) { include("files/*/**", "font/**") } })
     outputs.cacheIf { true }
-    commandLine("python3", script.absolutePath, from.get().asFile.absolutePath, to.get().asFile.absolutePath)
+    commandLine(rootProject.extra["pythonExecutable"] as String, script.absolutePath, from.get().asFile.absolutePath, to.get().asFile.absolutePath)
+}
+
+val composeChangelog = tasks.register("prepareComposeChangelog") {
+    dependsOn(packedAssets)
+    val notes = rootProject.file("release-notes.md").takeIf { it.isFile } ?: rootProject.file("CHANGELOG.md")
+    val out = layout.buildDirectory.file("generated/composePacked/files/changelog.md")
+    inputs.file(notes).withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.file(out)
+    doLast {
+        val file = out.get().asFile
+        file.parentFile.mkdirs()
+        file.writeBytes(notes.readBytes())
+    }
 }
 
 compose.resources {
     packageOfResClass = "res"
-    customDirectory("commonMain", packedAssets.map { layout.buildDirectory.dir("generated/composeAssetsPacked").get() })
+    customDirectory("commonMain", composeResourcesDir)
 }
 
-tasks.matching { it.name.startsWith("generateResourceAccessors") || it.name.startsWith("prepareComposeResources") || it.name.startsWith("convertXmlValueResources") }
-    .configureEach { dependsOn(packedAssets) }
+tasks.matching { it.name == "copyAndroidMainComposeResourcesToAndroidAssets" }.configureEach {
+    val output = javaClass.methods.first { it.name == "getOutputDirectory" }.invoke(this) as org.gradle.api.file.DirectoryProperty
+    output.set(layout.buildDirectory.dir("generated/composeAndroidAssets"))
+}
+
+tasks.matching { it.name.startsWith("generateResourceAccessors") || it.name.startsWith("prepareComposeResources") || it.name.startsWith("convertXmlValueResources") || it.name.startsWith("copyNonXmlValueResources") }
+    .configureEach { dependsOn(packedAssets, composeChangelog) }
 
 val generateAppVersion = tasks.register("generateAppVersion") {
     val name = System.getenv("POKEPLAN_VERSION")?.takeIf { it.isNotBlank() } ?: rootProject.file("VERSION").readText().trim()
@@ -123,12 +141,9 @@ val generateAppVersion = tasks.register("generateAppVersion") {
     inputs.property("build", build)
     outputs.dir(out)
     doLast {
-        val file = out.get().file("app/pokeplan/ui/AppVersion.kt").asFile
+        val file = out.get().file("app-version.properties").asFile
         file.parentFile.mkdirs()
-        file.writeText(
-            "package app.pokeplan.ui\n\nobject AppVersion {\n" +
-                "    const val NAME = \"$name\"\n    const val BUILD = $build\n}\n",
-        )
+        file.writeText("name=$name\nbuild=$build\n")
     }
 }
 
@@ -142,7 +157,8 @@ kotlin {
     jvm()
 
     sourceSets {
-        commonMain.configure { kotlin.srcDir(generateAppVersion) }
+        jvmMain.configure { resources.srcDir(generateAppVersion) }
+        androidMain.configure { resources.srcDir(generateAppVersion) }
         commonMain.dependencies {
             api(project(":app-core"))
             implementation(compose.runtime)
@@ -178,7 +194,7 @@ compose.desktop {
     }
 }
 
-val testTier = providers.gradleProperty("testTier").getOrElse("standard")
+val testTier = providers.gradleProperty("testTier").getOrElse("release")
 require(testTier in setOf("standard", "release", "full"))
 val detailedChecks = listOf(
     "world.TeamPickerTest", "RedrawInPlaceTest", "TextCentreTest", "PixelGlideTest",
@@ -190,6 +206,7 @@ val detailedChecks = listOf(
 )
 val allScreenshots = testTier == "full" || providers.gradleProperty("screenshots").isPresent
 val namedTests = gradle.startParameter.taskRequests.flatMap { it.args }.any { it == "--tests" || it.startsWith("--tests=") }
+val affectedTests = (rootProject.extra["affectedTestFilters"] as? Map<*, *>)?.get(project.path) as? List<*>
 val guardedFiles = files(
     "build.gradle.kts", rootProject.fileTree(rootProject.projectDir) { include("*/src/*Main/kotlin/**/*.kt", "androidApp/src/main/kotlin/**/*.kt") },
     rootProject.file("androidApp/src/main/res"), rootProject.file("assets-manifest.tsv"),
@@ -198,10 +215,11 @@ val guardedFiles = files(
 val testForks = providers.gradleProperty("testForks").map { it.toInt() }.getOrElse((Runtime.getRuntime().availableProcessors() - 1).coerceIn(1, 3))
 tasks.withType<Test>().configureEach {
     if (name == "jvmTest") maxParallelForks = testForks
-    if (name == "jvmTest" && !allScreenshots && !namedTests) filter.excludeTestsMatching("app.pokeplan.ui.ScreenshotTest")
-    if (name == "jvmTest" && testTier != "full" && !namedTests) filter.excludeTestsMatching("app.pokeplan.ui.launcher.TrapReelTest")
+    if (name == "jvmTest" && !allScreenshots && !namedTests && affectedTests == null) filter.excludeTestsMatching("app.pokeplan.ui.ScreenshotTest")
+    if (name == "jvmTest" && testTier != "full" && !namedTests && affectedTests == null) filter.excludeTestsMatching("app.pokeplan.ui.launcher.TrapReelTest")
     if (name == "jvmTest") {
-        if (testTier == "release") detailedChecks.forEach { filter.excludeTestsMatching("app.pokeplan.ui.$it") }
+        if (testTier == "release" && affectedTests == null) detailedChecks.forEach { filter.excludeTestsMatching("app.pokeplan.ui.$it") }
+        if (affectedTests != null && !namedTests) affectedTests.forEach { filter.includeTestsMatching(it as String) }
         inputs.files(guardedFiles).withPropertyName("guardedFiles").withPathSensitivity(PathSensitivity.RELATIVE)
     }
     systemProperty("trapReel.only", providers.gradleProperty("trapReel.only").getOrElse(""))

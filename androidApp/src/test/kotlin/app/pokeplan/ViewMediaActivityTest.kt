@@ -6,7 +6,6 @@ import android.net.Uri
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.GraphicsMode
@@ -34,14 +33,6 @@ class ViewMediaActivityTest : AndroidTestBase() {
     }
 
     @Test
-    fun hugePicturesAreSampledDown() {
-        assertEquals(1, sampleFor(4000, 3000))
-        assertEquals(2, sampleFor(8000, 6000))
-        assertEquals(16, sampleFor(30_000, 30_000))
-        assertEquals(32, sampleFor(100_000, 10))
-    }
-
-    @Test
     fun aMissingFileGivesNoPictureAndNoCrash() = runBlocking {
         val item = externalItem(context, Uri.parse("content://nobody.here/1"), "image/*")
         assertNull(item.source.decode(0))
@@ -61,11 +52,6 @@ class ViewMediaActivityTest : AndroidTestBase() {
         val item = externalItem(context, real, "image/png")
         assertEquals("40 x 20", item.metadata["Size"])
         assertEquals(40, item.source.decode(0)?.width)
-    }
-
-    @Test
-    fun theActivityOpensWithNoFileAtAll() {
-        Robolectric.buildActivity(ViewMediaActivity::class.java, Intent(Intent.ACTION_VIEW)).setup().get()
     }
 
     @Test

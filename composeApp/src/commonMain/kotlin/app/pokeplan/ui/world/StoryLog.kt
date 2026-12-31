@@ -34,16 +34,16 @@ internal data class LoggedLine(val name: String?, val text: String)
 internal fun autoAdvanceMillis(length: Int): Long = 1500L + 45L * length
 
 @Composable
-internal fun StoryLog(lines: List<LoggedLine>, onClose: () -> Unit) {
+internal fun StoryLog(lines: List<LoggedLine>, background: Color = Color.Black.copy(alpha = 0.94f), ink: Color = Color.White, onClose: () -> Unit) {
     app.pokeplan.ui.BackHandler { onClose() }
     Column(
-        Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.94f))
+        Modifier.fillMaxSize().background(background)
             .clickable(remember { MutableInteractionSource() }, indication = null) {}
             .safeDrawingPadding().padding(Spacing.M),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.S),
     ) {
         Row(Modifier.widthIn(max = 520.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Log", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = Color.White)
+            Text("Log", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, color = ink)
             PixelButton("Close", onClose, color = Pixel.InkSoft, compact = true)
         }
         LazyColumn(
@@ -57,7 +57,7 @@ internal fun StoryLog(lines: List<LoggedLine>, onClose: () -> Unit) {
                         line.name?.let { withStyle(SpanStyle(color = SpeakerColor)) { append("$it: ") } }
                         append(line.text)
                     },
-                    style = MaterialTheme.typography.bodyLarge, color = Color.White,
+                    style = MaterialTheme.typography.bodyLarge, color = ink,
                 )
             }
         }

@@ -70,6 +70,14 @@ enum class RescueMatch { STRONG, EVEN, WEAK }
 @Serializable
 data class RescueBoost(val form: Int, val until: Long, val ready: Long)
 
+@Serializable
+enum class RescueRequestKind { FLOOR, BOSS, FOES }
+
+@Serializable
+data class RescueRequest(val kind: RescueRequestKind, val target: Int, val apples: Double, val stones: Double, val gummis: Int)
+
+data class GummiFeed(val state: RescueState, val consumed: Map<PokemonType?, Int> = emptyMap(), val iq: Map<Int, Int> = emptyMap())
+
 enum class RescueBuy(val label: String) { ONE("x1"), TEN("x10"), NEXT("Next"), MAX("Max") }
 
 class RescueMilestone(val title: String, val reached: (RescueState) -> Boolean)
@@ -107,6 +115,8 @@ data class RescueState(
     val picks: Map<Int, Set<RescueIq>> = emptyMap(),
     val levels: Map<RescueChallenge, Int> = emptyMap(),
     val veterans: Set<Int> = emptySet(),
+    val request: RescueRequest? = null,
+    val mail: Int = 0,
 )
 
 object RescueBase {
@@ -160,6 +170,12 @@ object RescueBase {
     const val SCOUT_MOST = 480
     const val SCOUT_STEP = 30
     const val RECRUIT_EVERY = 30
+    const val HOUSE_LUCK = 0.1
+    const val HOUSE_HEALTH = 2.0
+    const val HOUSE_REWARD = 3.0
+    const val HOUSE_APPLES = 2.0
+    const val MAIL_FLOOR_AHEAD = 3
+    const val MAIL_FOES_AHEAD = 3
     val areaNames = listOf(
         "SKY_BLUE_PLAINS", "WILD_PLAINS", "HEALING_FOREST", "BEAU_PLAINS",
         "ENERGETIC_FOREST", "SAFARI", "AGED_CHAMBER_AN", "AGED_CHAMBER_O_EXCLAIM",
@@ -176,6 +192,20 @@ object RescueBase {
         "SOUTHERN_ISLAND", "STRATOS_LOOKOUT", "TADPOLE_POND", "THUNDER_MEADOW",
         "TRANSFORM_FOREST", "TREASURE_SEA", "TURTLESHELL_POND", "VOLCANIC_PIT",
         "WATERFALL_LAKE",
+    )
+    private val areaByType = mapOf(
+        PokemonType.NORMAL to "BEAU_PLAINS", PokemonType.GRASS to "HEALING_FOREST", PokemonType.FIRE to "SCORCHED_PLAINS",
+        PokemonType.WATER to "TADPOLE_POND", PokemonType.ELECTRIC to "THUNDER_MEADOW", PokemonType.ICE to "FRIGID_CAVERN",
+        PokemonType.FIGHTING to "MT_DISCIPLINE", PokemonType.POISON to "POISON_SWAMP", PokemonType.GROUND to "CRATER",
+        PokemonType.FLYING to "FLYAWAY_FOREST", PokemonType.PSYCHIC to "MYSTIC_LAKE", PokemonType.BUG to "MUSHROOM_FOREST",
+        PokemonType.ROCK to "BOULDER_CAVE", PokemonType.GHOST to "CRYPTIC_CAVE", PokemonType.DRAGON to "DRAGON_CAVE",
+        PokemonType.DARK to "DARKNESS_RIDGE", PokemonType.STEEL to "MAGNETIC_QUARRY", PokemonType.FAIRY to "RAINBOW_PEAK",
+    )
+    private val residentLines = listOf(
+        "It is glad the area is open. Come back whenever you like.",
+        "It has been exploring every corner of this place.",
+        "It is resting after a long rescue. It smiles at you.",
+        "It hopes the next team finds lots of Gummis.",
     )
     val milestones: List<RescueMilestone> = listOf(10, 20, 30, 50, 75, 100).map { floor -> RescueMilestone("Reach floor $floor") { maxOf(it.best, it.floor) > floor } } +
         listOf(10, 25, 57).map { n -> RescueMilestone("Open $n areas") { it.areas >= n } } +
@@ -219,6 +249,19 @@ object RescueBase {
         return if (state.stars < starsFor(skill) || free(state) < cost) state else state.copy(skills = state.skills + (skill to skill(state, skill) + 1))
     }
 
+    private fun nextLearn(state: RescueState): RescueSkill? = RescueSkill.entries.filter { skill ->
+        val cost = skillCost(state, skill)
+        cost != null && state.stars >= starsFor(skill) && free(state) >= cost
+    }.minWithOrNull(compareBy<RescueSkill> { skillCost(state, it)!! }.thenBy { it.ordinal })
+
+    fun learnAll(state: RescueState): RescueState {
+        var now = state
+        while (true) {
+            val skill = nextLearn(now) ?: return now
+            now = learn(now, skill)
+        }
+    }
+
     fun awayMost(state: RescueState): Long = AWAY_MOST + skill(state, RescueSkill.LONG_NAP) * NAP_HOURS * 60L * 60 * 1000
     fun awayRate(state: RescueState): Double = AWAY_RATE + skill(state, RescueSkill.NIGHT_WATCH) * WATCH_RATE
 
@@ -246,6 +289,14 @@ object RescueBase {
     fun won(state: RescueState, challenge: RescueChallenge): Int = state.levels[challenge] ?: if (challenge in state.won) 1 else 0
 
     fun goal(state: RescueState, challenge: RescueChallenge): Int = CHALLENGE_FLOOR * (won(state, challenge) + 1).coerceAtMost(CHALLENGE_MOST)
+
+    fun residentArea(species: Int): Int = areaNames.indexOf(areaByType[Dex.defaultForm(species).types.firstOrNull()] ?: "BEAU_PLAINS")
+
+    fun residents(state: RescueState, area: Int): List<Int> =
+        state.recruited.filter { it in recruits && residentArea(it) == area }.sorted()
+
+    fun residentNote(species: Int): String =
+        residentLines[(species * 7 + Dex.defaultForm(species).types.first().ordinal) % residentLines.size]
 
     private val formsById: Map<Int, FormInfo> by lazy { Dex.forms.associateBy { it.id } }
 
@@ -358,6 +409,44 @@ object RescueBase {
         return if (type == null) fed.copy(gummis = held - 1) else fed.copy(treats = state.treats + (type to held - 1))
     }
 
+    fun feedAll(state: RescueState): GummiFeed {
+        val slots = state.helpers.indices.toList()
+        if (slots.isEmpty() || gummiTotal(state) == 0) return GummiFeed(state)
+        var now = state
+        val consumed = mutableMapOf<PokemonType?, Int>()
+        val gained = mutableMapOf<Int, Int>()
+        var turn = 0
+        fun give(slot: Int, type: PokemonType?) {
+            val before = iq(now, slot)
+            val fed = feed(now, slot, type)
+            if (fed == now) return
+            now = fed
+            consumed[type] = (consumed[type] ?: 0) + 1
+            gained[slot] = (gained[slot] ?: 0) + iq(now, slot) - before
+        }
+        fun nextTurn(): Int = slots[turn++ % slots.size]
+        while (true) {
+            var gave = false
+            repeat(slots.size) {
+                val slot = nextTurn()
+                val type = gummiOrder(now, slot).firstOrNull { it != null && favourite(now, slot, it) }
+                if (type != null) { give(slot, type); gave = true }
+            }
+            if (!gave) break
+        }
+        while (now.gummis > 0) give(nextTurn(), null)
+        while (true) {
+            var gave = false
+            repeat(slots.size) {
+                val slot = nextTurn()
+                val type = gummiOrder(now, slot).firstOrNull { it != null && !favourite(now, slot, it) }
+                if (type != null) { give(slot, type); gave = true }
+            }
+            if (!gave) break
+        }
+        return GummiFeed(now, consumed, gained)
+    }
+
     private fun leaders(state: RescueState): Double = 1 + state.helpers.indices.sumOf {
         (if (has(state, it, RescueIq.LEADER)) 0.05 else 0.0) + (if (has(state, it, RescueIq.MENTOR)) 0.03 else 0.0) + (if (has(state, it, RescueIq.CAPTAIN)) 0.05 else 0.0)
     }
@@ -411,6 +500,55 @@ object RescueBase {
     fun health(floor: Int): Double = FOE_HEALTH * FOE_GROWTH.pow(minOf(floor, LATE_FLOOR) - 1) * LATE_GROWTH.pow(maxOf(floor - LATE_FLOOR, 0)) * if (isBoss(floor)) BOSS_HEALTH else 1.0
     fun reward(floor: Int): Double = ceil(floor.toDouble().pow(1.2)) * if (isBoss(floor)) 10 else 1
 
+    fun monsterHouse(state: RescueState, floor: Int = state.floor): Boolean =
+        !isBoss(floor) && floor > 1 && Random(state.seed * 7919 + state.teams * 131 + floor * 17).nextDouble() < HOUSE_LUCK
+
+    fun health(state: RescueState, floor: Int = state.floor): Double = health(floor) * if (monsterHouse(state, floor)) HOUSE_HEALTH else 1.0
+
+    fun houseFoes(state: RescueState, floor: Int = state.floor): List<Int> = RescueFoes.houseFoes(state.seed, state.teams, floor)
+
+    private fun requestRoll(state: RescueState): Random = Random(state.seed * 101 + state.teams * 17 + state.mail * 31)
+
+    fun newRequest(state: RescueState): RescueRequest {
+        val kind = RescueRequestKind.entries[requestRoll(state).nextInt(RescueRequestKind.entries.size)]
+        val floor = max(1, state.floor)
+        val target = when (kind) {
+            RescueRequestKind.FLOOR -> floor + MAIL_FLOOR_AHEAD
+            RescueRequestKind.BOSS -> ((floor - 1) / BOSS_EVERY + 1) * BOSS_EVERY
+            RescueRequestKind.FOES -> floor - 1 + MAIL_FOES_AHEAD
+        }
+        val base = reward(max(floor, target))
+        val apples = ceil(base * if (kind == RescueRequestKind.BOSS) 5.0 else 3.0)
+        val stones = ceil(base * if (kind == RescueRequestKind.BOSS) 2.0 else 0.5)
+        val gummis = if (kind == RescueRequestKind.BOSS || state.mail % 3 == 0) 1 else 0
+        return RescueRequest(kind, target, apples, stones, gummis)
+    }
+
+    fun takeRequest(state: RescueState): RescueState =
+        if (state.request != null) state else state.copy(request = newRequest(state), mail = state.mail + 1)
+
+    fun replaceRequest(state: RescueState): RescueState = state.copy(request = newRequest(state), mail = state.mail + 1)
+
+    fun requestDone(state: RescueState, request: RescueRequest? = state.request): Boolean {
+        if (request == null) return false
+        return when (request.kind) {
+            RescueRequestKind.FLOOR -> state.floor >= request.target
+            RescueRequestKind.BOSS -> state.floor > request.target
+            RescueRequestKind.FOES -> state.floor - 1 >= request.target
+        }
+    }
+
+    fun claimRequest(state: RescueState): RescueState {
+        val request = state.request ?: return state
+        if (!requestDone(state, request)) return state
+        return state.copy(
+            apples = state.apples + request.apples,
+            stones = state.stones + request.stones,
+            gummis = state.gummis + request.gummis,
+            request = null,
+        )
+    }
+
     private fun chance(state: RescueState): Random = Random(state.seed * 31 + state.draws)
 
     private fun join(state: RescueState, species: Int): RescueState =
@@ -423,7 +561,7 @@ object RescueBase {
         if (first && floorBeaten % RECRUIT_EVERY == 0) recruits.filter { it !in next.recruited }.takeIf { it.isNotEmpty() }?.let { next = join(next, it.random(random)) }
         if (first && random.nextDouble() < LUCK) next = join(next, recruits.random(random))
         val luck = GUMMI_LUCK + skill(next, RescueSkill.GUMMI_NOSE) * 0.01 + next.helpers.indices.count { has(next, it, RescueIq.LUCKY_FIND) } * 0.02
-        val drops = (if (isBoss(floorBeaten)) BOSS_GUMMIS + floorBeaten / DEPTH_GUMMI_EVERY else 0) + if (random.nextDouble() < luck) 1 else 0
+        val drops = (if (isBoss(floorBeaten)) BOSS_GUMMIS + floorBeaten / DEPTH_GUMMI_EVERY else if (monsterHouse(next, floorBeaten)) 1 else 0) + if (random.nextDouble() < luck) 1 else 0
         repeat(drops) {
             val type = gummiType(if (random.nextDouble() < GUMMI_THEMED) theme(next, floorBeaten).types.random(random) else PokemonType.entries.random(random))
             next = next.copy(treats = next.treats + (type to (next.treats[type] ?: 0) + 1))
@@ -489,10 +627,18 @@ object RescueBase {
     fun hit(state: RescueState, amount: Double = damagePerTap(state)): RescueState {
         var next = state
         var done = state.damage + amount
-        while (done >= health(next.floor)) {
+        while (done >= health(next, next.floor)) {
             val beaten = next.floor
-            done -= health(beaten)
-            next = climbed(next.copy(floor = beaten + 1, stones = next.stones + reward(beaten) * pockets(next)), beaten)
+            done -= health(next, beaten)
+            val house = monsterHouse(next, beaten)
+            next = climbed(
+                next.copy(
+                    floor = beaten + 1,
+                    apples = next.apples + if (house) reward(beaten) * HOUSE_APPLES else 0.0,
+                    stones = next.stones + reward(beaten) * pockets(next) * if (house) HOUSE_REWARD else 1.0,
+                ),
+                beaten,
+            )
         }
         return next.copy(damage = done)
     }
@@ -557,6 +703,7 @@ object RescueBase {
         scout = state.scout, areas = state.areas, won = state.won, stars = state.stars, best = max(state.best, state.floor), rolls = state.rolls, forms = state.forms, jobs = remembered(state),
         treats = state.treats, picks = state.picks, levels = state.levels,
         veterans = if (state.helpers.isEmpty()) state.veterans else state.helpers.indices.map { species(state, it) }.toSet(),
+        request = state.request, mail = state.mail,
     )
 
     fun canChallenge(state: RescueState, challenge: RescueChallenge): Boolean = state.teams > 0 && won(state, challenge) < CHALLENGE_MOST && state.challenge != challenge
@@ -583,6 +730,15 @@ object RescueBase {
     fun hire(state: RescueState): RescueState {
         val cost = hireCost(state) ?: return state
         return if (state.apples < cost) state else state.copy(apples = state.apples - cost, helpers = state.helpers + RescueHelper(job = state.jobs[species(state, state.helpers.size)] ?: RescueJob.GATHER))
+    }
+
+    fun hireAll(state: RescueState): RescueState {
+        var next = state
+        while (true) {
+            val hired = hire(next)
+            if (hired == next) return next
+            next = hired
+        }
     }
 
     fun level(state: RescueState, index: Int): RescueState {

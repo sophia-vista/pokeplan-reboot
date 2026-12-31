@@ -9,6 +9,8 @@ import app.pokeplan.mint.CaptureCandidate
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 internal object MintCaptureBox {
     private const val TAG = "MintCapture"
@@ -101,7 +103,8 @@ internal object MintCaptureBox {
         val temp = temp(box)
         val written = try {
             temp.writeText(sealed)
-            temp.renameTo(box)
+            Files.move(temp.toPath(), box.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            true
         } catch (e: Exception) {
             Log.w(TAG, "the alert box could not be written: ${e.javaClass.simpleName}")
             false
