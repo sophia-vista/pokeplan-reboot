@@ -51,7 +51,10 @@ internal fun CookView(
             listOfNotNull("Step ${step + 1} of ${r.steps.size}", servings?.let { "serves $it" }).joinToString(", "),
             style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
         )
-        Text(r.steps[step], Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.titleLarge.longText(), color = Pixel.Ink)
+        Text(
+            r.steps[step], Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            style = MaterialTheme.typography.titleLarge.longText().copy(lineHeight = MaterialTheme.typography.titleLarge.fontSize * 1.3f), color = Pixel.Ink,
+        )
         if (cue != null) StepGuidance(library, "cook:${r.id}:$step", cue.tipIds, cue.guideIds, onOpenGuide, cue.safety)
         StepTimer(model, "${r.id}:$step", RecipeRules.stepMinutes(r.steps[step]), if (useState) state else null)
         Actions {

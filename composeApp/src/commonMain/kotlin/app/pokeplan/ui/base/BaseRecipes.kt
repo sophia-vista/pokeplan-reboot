@@ -46,6 +46,7 @@ import app.pokeplan.base.RecipeImport
 import app.pokeplan.base.RecipeRules
 import app.pokeplan.kit.Check
 import app.pokeplan.ui.AppModel
+import app.pokeplan.ui.Glyph
 import app.pokeplan.ui.Report
 import app.pokeplan.ui.screens.Actions
 import app.pokeplan.ui.screens.ChoiceChip
@@ -293,6 +294,7 @@ internal fun RecipesTab(model: AppModel, state: RecipesState, openId: String?, o
                 RecordRow(
                     title = r.name,
                     detail = listOf(r.category, RecipeRules.detail(r)).filter { it.isNotBlank() }.joinToString(", "),
+                    trail = { if (r.favorite) Glyph("heart", Pixel.Red, size = 20.dp, description = "Favorite") },
                     onClick = { message = null; editId = null; onOpen(r.id) },
                     onClickLabel = "Open the recipe",
                 )

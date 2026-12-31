@@ -1,5 +1,6 @@
 package app.pokeplan.ui.base
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -15,8 +16,13 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.unit.dp
+import app.pokeplan.ui.Glyph
 import app.pokeplan.base.BaseData
 import app.pokeplan.base.BaseRules
 import app.pokeplan.base.Component
@@ -45,6 +51,7 @@ import app.pokeplan.ui.screens.FormHeadline
 import app.pokeplan.ui.screens.FormStack
 import app.pokeplan.ui.screens.RecordRow
 import app.pokeplan.ui.screens.Rule
+import app.pokeplan.ui.theme.GroupShape
 import app.pokeplan.ui.theme.NoticeTone
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
@@ -159,10 +166,38 @@ private fun MissingEntry(message: String, onBack: () -> Unit) {
     }
 }
 
+private val COMPONENT_GROUP_ORDER = listOf("Buns and wraps", "Patties", "Chicken", "Rice and grains", "Vegetables", "Toppings", "Sauces and dressings")
+
+private fun componentGroup(role: String): String = when (role) {
+    "Bun or base" -> "Buns and wraps"
+    "Patty" -> "Patties"
+    "Chicken preparation" -> "Chicken"
+    "Base" -> "Rice and grains"
+    "Vegetable" -> "Vegetables"
+    "Sauce" -> "Sauces and dressings"
+    "Topping" -> "Toppings"
+    else -> role.ifBlank { "Other components" }
+}
+
+private fun guideGroup(kind: GuideKind): String = when (kind) {
+    GuideKind.TECHNIQUE -> "Techniques"
+    GuideKind.INGREDIENT -> "Ingredients"
+    GuideKind.FUNDAMENTAL -> "Fundamentals"
+    GuideKind.TROUBLESHOOTING -> "Fixing problems"
+    GuideKind.SAFETY -> "Food safety"
+}
+
+private fun firstSentence(text: String): String {
+    val end = text.indexOf(". ")
+    return if (end > 0) text.substring(0, end + 1) else text
+}
+
 @Composable
 private fun ExploreList(model: AppModel, library: CookingLibrary, state: RecipesState) {
     val data = model.baseData
     fun open(kind: LibraryHitKind, id: String) { state.section = RecipesSection.EXPLORE; state.openRef = LibraryRef(kind, id) }
+    val groups = library.components.groupBy { componentGroup(it.role) }
+    val groupOrder = COMPONENT_GROUP_ORDER.filter { it in groups } + groups.keys.filter { it !in COMPONENT_GROUP_ORDER }
     FormStack(Modifier.padding(bottom = Spacing.S)) {
         FormGroup(title = "Frameworks") {
             library.frameworks.forEachIndexed { i, f ->
@@ -171,9 +206,17 @@ private fun ExploreList(model: AppModel, library: CookingLibrary, state: Recipes
             }
         }
         FormGroup(title = "Reusable components") {
-            library.components.forEachIndexed { i, c ->
-                if (i > 0) Rule()
-                RecordRow(c.title, listOf(c.role, c.summary).filter { it.isNotBlank() }.joinToString(", "), onClick = { open(LibraryHitKind.COMPONENT, c.id) }, onClickLabel = "Open ${c.title}")
+            groupOrder.forEachIndexed { index, group ->
+                if (index > 0) Rule()
+                val items = groups[group].orEmpty()
+                var openGroup by remember(group) { mutableStateOf(false) }
+                FormDisclosure("$group (${items.size})", openGroup, { openGroup = !openGroup }) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                        items.forEach { c ->
+                            RecordRow(c.title, c.summary, onClick = { open(LibraryHitKind.COMPONENT, c.id) }, onClickLabel = "Open ${c.title}")
+                        }
+                    }
+                }
             }
         }
         FormGroup(title = "Substitutions") {
@@ -231,10 +274,10 @@ private fun LearnList(model: AppModel, library: CookingLibrary, state: RecipesSt
     FormStack(Modifier.padding(bottom = Spacing.S)) {
         GuideKind.entries.forEach { kind ->
             val guides = library.guides.filter { it.kind == kind }
-            if (guides.isNotEmpty()) FormGroup(title = kind.label) {
+            if (guides.isNotEmpty()) FormGroup(title = "${guideGroup(kind)} (${guides.size})") {
                 guides.forEachIndexed { i, g ->
                     if (i > 0) Rule()
-                    RecordRow(g.title, g.summary, onClick = { state.openRef = LibraryRef(LibraryHitKind.GUIDE, g.id) }, onClickLabel = "Open ${g.title}")
+                    RecordRow(g.title, firstSentence(g.summary), onClick = { state.openRef = LibraryRef(LibraryHitKind.GUIDE, g.id) }, onClickLabel = "Open ${g.title}")
                 }
             }
         }
@@ -260,15 +303,18 @@ private fun FrameworkDetail(
         }
         FormHeadline(framework.title)
         Text(framework.summary, style = MaterialTheme.typography.bodyLarge)
+        PixelButton("Review recipe", { result.recipe?.let(onReviewRecipe) }, Modifier.fillMaxWidth(), accent, enabled = result.recipe != null, main = true)
         LearningLinks(library, framework.tipIds, framework.guideIds, onOpenGuide)
         NoteEditor(model, framework.id, data.cookingNotes)
-        slots.forEach { slot ->
+        slots.forEachIndexed { index, slot ->
             val sel = selectionFor(slot.id)
+            var showCustom by remember(slot.id) { mutableStateOf(sel.custom.any { it.isNotBlank() }) }
             val options = slot.optionIds.mapNotNull { id -> library.components.firstOrNull { it.id == id }?.let { it.id to it.title } } +
                 data.cookingComponents.filter { slot.id in it.slotIds }.map { it.id to it.name }
-            FormGroup(title = slot.title + if (slot.required) " (required)" else " (optional)") {
+            FormGroup(title = "${index + 1}. ${slot.title} · " + if (slot.required) "required" else "optional") {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     if (!slot.required) ChoiceChip("Skip", sel.optionIds.isEmpty() && sel.custom.all { it.isBlank() }, {
+                        showCustom = false
                         state.builderSelections = state.builderSelections + (slot.id to FrameworkSelection())
                     }, key = accent)
                     options.forEach { (id, title) ->
@@ -279,31 +325,39 @@ private fun FrameworkDetail(
                                 else -> if (chosen && !slot.required) emptyList() else listOf(id)
                             }
                             val custom = if (!slot.multiple && next.isNotEmpty()) emptyList() else sel.custom
+                            if (!slot.multiple && next.isNotEmpty()) showCustom = false
                             state.builderSelections = state.builderSelections + (slot.id to sel.copy(optionIds = next, custom = custom))
                         }, key = accent)
                     }
+                    if (slot.allowCustom) ChoiceChip("Add my own", showCustom, {
+                        if (showCustom) {
+                            showCustom = false
+                            val kept = if (!slot.multiple && sel.optionIds.isEmpty()) slot.defaultOptionIds else sel.optionIds
+                            state.builderSelections = state.builderSelections + (slot.id to sel.copy(optionIds = kept, custom = emptyList()))
+                        } else showCustom = true
+                    }, key = accent)
                 }
-                if (slot.allowCustom) PixelField(
-                    sel.custom.joinToString("\n"),
-                    { text ->
-                        val lines = text.lines()
-                        val chosen = if (!slot.multiple && lines.any { it.isNotBlank() }) emptyList() else sel.optionIds
-                        state.builderSelections = state.builderSelections + (slot.id to sel.copy(optionIds = chosen, custom = lines))
-                    },
-                    Modifier.fillMaxWidth(), label = "Own choice, one per line, optional", singleLine = false, minLines = 1,
-                )
-                if (sel.optionIds.isNotEmpty() || sel.custom.any { it.isNotBlank() }) {
-                    sel.optionIds.forEach { id ->
-                        val builtIn = library.components.firstOrNull { it.id == id && id in slot.optionIds }
-                        val mine = data.cookingComponents.firstOrNull { it.id == id && slot.id in it.slotIds }
-                        if (builtIn != null || mine != null) key(id) {
-                            var open by remember(id) { mutableStateOf(false) }
-                            if (builtIn != null) FormDisclosure(builtIn.title, open, { open = !open }, detail = builtIn.summary) {
-                                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) { ComponentInfo(library, data, builtIn, onOpenGuide) }
-                            } else if (mine != null) ComponentInfo(library, data, mine, onOpenGuide)
-                        }
+                if (slot.allowCustom && showCustom) {
+                    PixelField(
+                        sel.custom.joinToString("\n"),
+                        { text ->
+                            val lines = text.lines()
+                            val chosen = if (!slot.multiple && lines.any { it.isNotBlank() }) emptyList() else sel.optionIds
+                            state.builderSelections = state.builderSelections + (slot.id to sel.copy(optionIds = chosen, custom = lines))
+                        },
+                        Modifier.fillMaxWidth(), label = "My own choice, one per line", singleLine = false, minLines = 1,
+                    )
+                    if (sel.custom.any { it.isNotBlank() }) Text("These become ingredient lines with no invented quantity or method. Fill them in on review.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                }
+                sel.optionIds.forEach { id ->
+                    val builtIn = library.components.firstOrNull { it.id == id && id in slot.optionIds }
+                    val mine = data.cookingComponents.firstOrNull { it.id == id && slot.id in it.slotIds }
+                    if (builtIn != null || mine != null) key(id) {
+                        var open by remember(id) { mutableStateOf(false) }
+                        if (builtIn != null) FormDisclosure("Details for ${builtIn.title}", open, { open = !open }, detail = listOfNotNull(builtIn.summary.takeIf { it.isNotBlank() }, builtIn.yield.takeIf { it.isNotBlank() }).joinToString(" ")) {
+                            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) { ComponentInfo(library, data, builtIn, onOpenGuide) }
+                        } else if (mine != null) ComponentInfo(library, data, mine, onOpenGuide)
                     }
-                    if (sel.custom.any { it.isNotBlank() }) Text("Own choices are added as ingredient lines with no invented quantity or method. Fill them in on review.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 }
                 LearningLinks(library, slot.tipIds, slot.guideIds, onOpenGuide)
             }
@@ -435,12 +489,26 @@ internal fun GuideDetailPage(
             PixelButton(if (guide.id in data.cookingFavorites) "Unfavorite" else "Favorite", { model.base.toggleCookingFavorite(guide.id) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         FormHeadline(guide.title)
-        Text(guide.kind.label, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        Text(guideGroup(guide.kind), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         Text(guide.summary, style = MaterialTheme.typography.bodyLarge)
-        guide.sections.forEach { section ->
-            FormGroup(title = section.heading) {
-                if (section.safetyLimit) Text("Safety limit", style = MaterialTheme.typography.titleSmall, color = Pixel.Danger)
-                Text(section.body, style = MaterialTheme.typography.bodyLarge)
+        FormGroup {
+            guide.sections.forEachIndexed { i, section ->
+                if (i > 0) Rule()
+                if (section.safetyLimit) {
+                    Column(
+                        Modifier.fillMaxWidth().clip(GroupShape).background(Pixel.Danger.copy(alpha = 0.10f).compositeOver(Pixel.Panel)).padding(Spacing.M),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.S),
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                            Glyph("shield", Pixel.Danger, size = 20.dp, description = "Safety limit")
+                            Text(section.heading, style = MaterialTheme.typography.titleMedium, color = Pixel.Danger)
+                        }
+                        Text(section.body, style = MaterialTheme.typography.bodyLarge)
+                    }
+                } else Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    Text(section.heading, style = MaterialTheme.typography.titleMedium)
+                    Text(section.body, style = MaterialTheme.typography.bodyLarge)
+                }
             }
         }
         if (guide.reviewed.isNotBlank()) Text("Reviewed ${guide.reviewed}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -574,9 +642,7 @@ internal fun StepGuidance(
     val tips = library?.let { lib -> tipIds.mapNotNull { id -> lib.tips.firstOrNull { it.id == id } } }.orEmpty()
     val safety = storedSafety + tips.filter { it.safety }.filter { tip -> storedSafety.none { it.text == tip.text } }
         .map { RecipeSafety(it.text, it.source, it.reviewed) }
-    safety.forEach { note ->
-        Text(note.text, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
-    }
+    safety.forEach { note -> SafetyNote(note.text) }
     if (library == null) return
     val ordinary = tips.filterNot { it.safety }
     val guides = guideIds.mapNotNull { id -> library.guides.firstOrNull { it.id == id } }
@@ -609,11 +675,22 @@ internal fun RecipeContext(library: CookingLibrary?, r: Recipe, data: BaseData, 
     }
     if (r.safety.isNotEmpty()) FormGroup(title = "Safety") {
         r.safety.forEach { note ->
-            Text(note.text, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
+            SafetyNote(note.text)
             if (note.reviewed.isNotBlank()) Text("Reviewed ${note.reviewed}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
     }
     LearningLinks(library, tipIds, guideIds, onOpenGuide)
+}
+
+@Composable
+internal fun SafetyNote(text: String, modifier: Modifier = Modifier) {
+    Row(
+        modifier.fillMaxWidth().clip(GroupShape).background(Pixel.Danger.copy(alpha = 0.10f).compositeOver(Pixel.Panel)).padding(horizontal = Spacing.M, vertical = Spacing.S),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Glyph("shield", Pixel.Danger, size = 20.dp, description = "Safety limit")
+        Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
+    }
 }
 
 @Composable

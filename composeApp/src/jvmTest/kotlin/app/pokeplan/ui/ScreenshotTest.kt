@@ -3446,22 +3446,22 @@ class ScreenshotTest {
                 }
             }
         }
-        page("my-recipes", 1100) {
+        page("my-recipes", 520) {
             app.pokeplan.ui.base.RecipesTab(model, app.pokeplan.ui.base.RecipesState(null), null) {}
         }
-        page("explore", 1900) {
+        page("explore", 2550) {
             val state = app.pokeplan.ui.base.RecipesState(null).apply { section = app.pokeplan.ui.base.RecipesSection.EXPLORE }
             app.pokeplan.ui.base.RecipesMainTabs(state, app.pokeplan.ui.base.accent)
             app.pokeplan.ui.base.RecipesSearchField(state)
             app.pokeplan.ui.base.CookingLibraryContent(model, library, state, {}, {}, {}, {})
         }
-        page("learn", 1900) {
+        page("learn", 1680) {
             val state = app.pokeplan.ui.base.RecipesState(null).apply { section = app.pokeplan.ui.base.RecipesSection.LEARN }
             app.pokeplan.ui.base.RecipesMainTabs(state, app.pokeplan.ui.base.accent)
             app.pokeplan.ui.base.RecipesSearchField(state)
             app.pokeplan.ui.base.CookingLibraryContent(model, library, state, {}, {}, {}, {})
         }
-        page("burger-builder", 2600) {
+        page("burger-builder", 3300) {
             val state = app.pokeplan.ui.base.RecipesState(null).apply {
                 section = app.pokeplan.ui.base.RecipesSection.EXPLORE
                 openRef = app.pokeplan.ui.base.LibraryRef(app.pokeplan.base.LibraryHitKind.FRAMEWORK, "framework.burger")
@@ -3470,14 +3470,14 @@ class ScreenshotTest {
             app.pokeplan.ui.base.RecipesSearchField(state)
             app.pokeplan.ui.base.CookingLibraryContent(model, library, state, {}, {}, {}, {})
         }
-        page("guide-safety", 1900) {
+        page("guide-safety", 2800) {
             val state = app.pokeplan.ui.base.RecipesState(null).apply {
                 section = app.pokeplan.ui.base.RecipesSection.LEARN
                 openRef = app.pokeplan.ui.base.LibraryRef(app.pokeplan.base.LibraryHitKind.GUIDE, "guide.chicken-safety")
             }
             app.pokeplan.ui.base.CookingLibraryContent(model, library, state, {}, {}, {}, {})
         }
-        page("cook-guidance", 1300) {
+        page("cook-guidance", 920) {
             val framework = library.frameworks.first { it.id == "framework.chicken-rice-bowl" }
             val selections = framework.slots.associate { it.id to app.pokeplan.base.FrameworkSelection(it.defaultOptionIds) }
             val recipe = app.pokeplan.base.CookingContent.build(library, framework.id, selections).recipe!!
