@@ -538,9 +538,9 @@ object RescueBase {
             RescueRequestKind.FOES -> floor - 1 + MAIL_FOES_AHEAD
         }
         val base = reward(max(floor, target))
-        val apples = ceil(base * if (kind == RescueRequestKind.BOSS) 5.0 else 3.0)
-        val stones = ceil(base * if (kind == RescueRequestKind.BOSS) 2.0 else 0.5)
-        val gummis = if (kind == RescueRequestKind.BOSS || state.mail % 3 == 0) 1 else 0
+        val apples = ceil(max(base * 30.0, applesPerSecond(state) * 180.0) * if (kind == RescueRequestKind.BOSS) 2.0 else 1.0)
+        val stones = ceil(base * if (kind == RescueRequestKind.BOSS) 5.0 else 2.0)
+        val gummis = (if (kind == RescueRequestKind.BOSS) 4 else 2) + target / 50
         return RescueRequest(kind, target, apples, stones, gummis)
     }
 

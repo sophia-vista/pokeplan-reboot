@@ -463,6 +463,10 @@ class RescueBaseTest {
         assertTrue(!RescueBase.requestDone(RescueState(floor = 4), foes))
         val allKinds = (0 until 12).map { RescueBase.newRequest(RescueState(seed = 3, floor = 7, mail = it)).kind }.toSet()
         assertEquals(RescueRequestKind.entries.toSet(), allKinds)
+        val rewardRequest = RescueBase.newRequest(RescueState(seed = 3, floor = 12, gummis = 0))
+        assertTrue(rewardRequest.apples >= 180.0)
+        assertTrue(rewardRequest.stones >= 12.0)
+        assertTrue(rewardRequest.gummis >= 2)
         val kept = RescueBase.restart(taken.copy(floor = 31))
         assertEquals(taken.request, kept.request)
     }
