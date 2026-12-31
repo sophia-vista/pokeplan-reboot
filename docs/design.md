@@ -4,7 +4,7 @@
 
 The park runs while its screen is active, without numbered days. Habitat families hold up to 3, 5 or 8 residents, depending on their home's level. Four care needs drop every ten active minutes and can be restored manually or by trained staff. Good care advances breeding, individual evolution and the weekly take-home egg. Closed gates stop guests but not active care; time away does not advance these processes.
 
-One guest arrives every 15 active seconds while the gates are open. Admission controls ticket price and whether guests may catch individually designated surplus. Founders and shinies cannot be designated. Ticket income, stalls, rides, costs, reputation and park prizes settle on arrival. Rules and starting values are in `pokelife/MODULES/REGION_GAMES.md`.
+One guest arrives every 15 active seconds while the gates are open. Admission controls ticket price and whether guests may catch individually designated surplus: sightseeing never catches, Safari catches half the time, and premium always catches. Founders and shinies cannot be designated. Ticket income, stalls, rides, costs, reputation and park prizes settle on arrival. Rules and starting values are in `pokelife/MODULES/REGION_GAMES.md`.
 
 ## Battle Points and item access
 

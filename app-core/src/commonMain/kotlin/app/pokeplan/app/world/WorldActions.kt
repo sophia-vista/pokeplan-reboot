@@ -298,7 +298,8 @@ fun GameStore.safariCamp(change: (SafariPark) -> SafariPark) {
             plot to family
         }.toMap()
         val residents = after.plots.values.mapNotNull { it.resident }.toSet()
-        d.copy(world = world.copy(safari = after, safariFamilies = placed, safariSpareFamilies = held - residents))
+        val live = world.safariLive?.let { if (placed.isEmpty() && it.open) it.copy(open = false, arrivalMillis = 0) else it }
+        d.copy(world = world.copy(safari = after, safariFamilies = placed, safariSpareFamilies = held - residents, safariLive = live))
     }
 }
 

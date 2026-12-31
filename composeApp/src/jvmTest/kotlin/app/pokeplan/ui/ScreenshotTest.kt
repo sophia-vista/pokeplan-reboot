@@ -120,6 +120,8 @@ import app.pokeplan.app.world.avenueCamp
 import app.pokeplan.app.world.avenueSave
 import app.pokeplan.world.stockUpAll
 import app.pokeplan.app.world.safariCamp
+import app.pokeplan.app.world.safariConvert
+import app.pokeplan.app.world.safariGates
 import app.pokeplan.app.world.safariSave
 import app.pokeplan.app.setPlanLead
 import app.pokeplan.app.transferMany
@@ -1250,22 +1252,30 @@ class ScreenshotTest {
 
     @Test
     fun worldSafariContinuous() {
-        val store = started()
-        val model = AppModel(store)
-        render("safari-live-interaction", height = 1100, frames = 50, interact = { scene ->
-            fun tap(x: Float, y: Float) {
-                val at = androidx.compose.ui.geometry.Offset(x, y)
+        for (dark in listOf(true, false)) {
+            val overview = AppModel(started())
+            render("safari-flow-overview-${if (dark) "dark" else "light"}", height = 1100, frames = 50) {
+                PixelTheme(dark) {
+                    Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                        app.pokeplan.ui.world.SafariView(overview, {})
+                    }
+                }
+            }
+            val store = started()
+            store.safariConvert()
+            store.safariGates(true, app.pokeplan.world.SafariAdmission.SAFARI)
+            assertTrue(store.data.world.safariLive?.open == true)
+            val model = AppModel(store)
+            render("safari-flow-habitat-${if (dark) "dark" else "light"}", height = 1600, frames = 50, interact = { scene ->
+                val at = androidx.compose.ui.geometry.Offset(120f, 180f)
                 scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at)
                 scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at)
                 repeat(16) { frameNanos += 50_000_000; scene.render(frameNanos).close(); Thread.sleep(20) }
-            }
-            tap(270f, 775f)
-            assertTrue(store.data.world.safariLive?.open == true)
-            tap(120f, 180f)
-        }) {
-            PixelTheme(true) {
-                Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
-                    app.pokeplan.ui.world.SafariView(model, {})
+            }) {
+                PixelTheme(dark) {
+                    Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                        app.pokeplan.ui.world.SafariView(model, {})
+                    }
                 }
             }
         }

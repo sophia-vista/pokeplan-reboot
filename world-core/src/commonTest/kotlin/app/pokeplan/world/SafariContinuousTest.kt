@@ -44,6 +44,17 @@ class SafariContinuousTest {
     }
 
     @Test
+    fun premiumGuestsAlwaysCatchOfferedResidents() {
+        val home = SafariFamily(listOf(SafariAnimal(129, founder = true), SafariAnimal(129, available = true)))
+        val start = SafariProgress(park, mapOf(0 to home), SafariLive(open = true, admission = SafariAdmission.PREMIUM))
+        val after = SafariContinuous.advance(start, SafariContinuous.ARRIVAL_INTERVAL, active = true)
+        assertEquals(1L, after.live.guests)
+        assertEquals(129, after.live.lastCatch)
+        assertEquals(listOf(129), after.families.getValue(0).animals.map { it.species })
+        assertEquals(1, after.families.getValue(0).animals.size)
+    }
+
+    @Test
     fun partitioningTimeDoesNotChangeTheResult() {
         val safari = start.copy(live = start.live.copy(admission = SafariAdmission.SAFARI))
         val whole = SafariContinuous.advance(safari, 600_000, active = true)

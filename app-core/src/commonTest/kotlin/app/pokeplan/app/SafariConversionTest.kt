@@ -17,6 +17,7 @@ import app.pokeplan.world.SafariWorker
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.datetime.TimeZone
@@ -106,6 +107,19 @@ class SafariConversionTest {
         reloaded.safariCamp { Safari.settleIn(it, SafariResident.NIDORAN_M, 1) }
         assertEquals(family, reloaded.data.world.safariFamilies?.get(1))
         assertTrue(reloaded.data.world.safariSpareFamilies.isEmpty())
+    }
+
+    @Test
+    fun clearingTheLastResidentClosesTheGates() {
+        val s = store().also { it.start("Red", 25) }
+        assertTrue(s.safariConvert())
+        s.safariGates(true, SafariAdmission.SAFARI)
+        assertTrue(s.data.world.safariLive?.open == true)
+        s.safariCamp { Safari.clear(it, 0) }
+        assertTrue(s.data.world.safariLive?.open == true)
+        s.safariCamp { Safari.clear(it, 3) }
+        assertFalse(s.data.world.safariLive?.open == true)
+        assertEquals(0L, s.data.world.safariLive?.arrivalMillis)
     }
 
     @Test

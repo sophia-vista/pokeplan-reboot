@@ -110,7 +110,12 @@ object SafariContinuous {
         val mew = !progress.park.mew && Safari.perfect(progress.park.copy(fame = fame))
         var families = progress.families
         var caught: Int? = null
-        if (live.admission != SafariAdmission.SIGHTSEEING && Random(progress.park.seed * 31 + guest).nextBoolean()) {
+        val catches = when (live.admission) {
+            SafariAdmission.SIGHTSEEING -> false
+            SafariAdmission.SAFARI -> Random(progress.park.seed * 31 + guest).nextBoolean()
+            SafariAdmission.PREMIUM -> true
+        }
+        if (catches) {
             val available = families.keys.sorted().firstNotNullOfOrNull { plot ->
                 val family = families.getValue(plot)
                 family.animals.indexOfFirst { it.available && !it.founder && !it.shiny }.takeIf { it >= 0 }?.let { plot to it }
