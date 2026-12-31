@@ -197,6 +197,7 @@ data class Recipe(
     val frameworkId: String = "",
     val componentIds: List<String> = emptyList(),
     val learning: List<RecipeLearning> = emptyList(),
+    val safety: List<RecipeSafety> = emptyList(),
 )
 
 @Serializable

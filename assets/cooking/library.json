@@ -9,6 +9,7 @@
       "summary": "Choose a bun, patty, sauce and toppings. Each choice is a separate component, so you can swap one part without rewriting the whole burger.",
       "aliases": ["burger", "hamburger", "burger framework"],
       "keywords": ["sandwich", "toppings", "patty", "bun", "sauce"],
+      "orderSlotIds": ["burger.sauce", "burger.bun", "burger.toppings", "burger.patty"],
       "slots": [
         {
           "id": "burger.bun",
@@ -56,6 +57,13 @@
         }
       ],
       "steps": [],
+      "assemblySteps": [
+        {
+          "text": "Build the burger: spread sauce on the bottom bun, add the patty, then finish with the toppings and the top bun.",
+          "tipIds": [],
+          "guideIds": []
+        }
+      ],
       "tipIds": ["tip.toast-buns", "tip.rest-meat"],
       "guideIds": ["guide.browning"]
     },
@@ -66,6 +74,7 @@
       "summary": "Pick a chicken preparation, a rice base, vegetables and one or more sauces. Use the marinade guide if you want to change the seasoning direction.",
       "aliases": ["chicken bowl", "rice bowl", "chicken rice"],
       "keywords": ["rice", "chicken", "bowl", "marinade", "sauce"],
+      "orderSlotIds": ["bowl.sauce", "bowl.vegetables", "bowl.chicken", "bowl.base"],
       "slots": [
         {
           "id": "bowl.chicken",
@@ -113,6 +122,13 @@
         }
       ],
       "steps": [],
+      "assemblySteps": [
+        {
+          "text": "Spoon the rice into bowls, add the rested sliced chicken and vegetables, then spoon over the sauce.",
+          "tipIds": [],
+          "guideIds": []
+        }
+      ],
       "tipIds": ["tip.rest-meat"],
       "guideIds": ["guide.marinating-chicken", "guide.chicken-safety"]
     }
@@ -238,6 +254,8 @@
       "title": "Classic burger sauce",
       "role": "Sauce",
       "summary": "Creamy, tangy and a little sweet, like the sauce on a diner burger.",
+      "yield": "Makes about 3/4 cup",
+      "use": "Use about 2 tbsp per burger.",
       "aliases": ["burger sauce", "special sauce"],
       "keywords": ["mayonnaise", "ketchup", "mustard", "pickle", "diner"],
       "ingredients": ["1/2 cup mayonnaise", "2 tbsp ketchup", "1 tbsp yellow mustard", "2 tbsp finely chopped pickle", "1 tsp pickle brine"],
@@ -257,6 +275,8 @@
       "title": "Banana ketchup burger sauce",
       "role": "Sauce",
       "summary": "A Filipino-inspired sauce built on banana ketchup, with a brighter sweet and tangy flavour than tomato ketchup.",
+      "yield": "Makes about 3/4 cup",
+      "use": "Use about 2 tbsp per burger.",
       "aliases": ["banana ketchup sauce", "Filipino burger sauce"],
       "keywords": ["banana ketchup", "calamansi", "garlic", "Filipino"],
       "ingredients": ["1/2 cup banana ketchup", "2 tbsp mayonnaise", "1 tsp calamansi juice or rice vinegar", "1 small garlic clove, grated"],
@@ -276,6 +296,8 @@
       "title": "Miso mayo",
       "role": "Sauce",
       "summary": "A Japanese-inspired creamy sauce with savoury miso. Good on burgers, chicken and rice bowls.",
+      "yield": "Makes about 3/4 cup",
+      "use": "Use about 2 tbsp per burger or 1 tbsp per rice bowl.",
       "aliases": ["miso mayonnaise", "Japanese burger sauce"],
       "keywords": ["miso", "mayonnaise", "Japanese", "umami"],
       "ingredients": ["1/2 cup mayonnaise", "1 tbsp white miso", "1 tsp rice vinegar", "1 tsp soy sauce"],
@@ -295,6 +317,8 @@
       "title": "Spicy chili mayo",
       "role": "Sauce",
       "summary": "A quick, creamy sauce with a chilli kick and a little lime.",
+      "yield": "Makes about 3/4 cup",
+      "use": "Use about 2 tbsp per burger or 1 tbsp per rice bowl.",
       "aliases": ["spicy burger sauce", "chili mayo", "sriracha mayo"],
       "keywords": ["spicy", "chili", "sriracha", "mayonnaise", "lime"],
       "ingredients": ["1/2 cup mayonnaise", "1 tbsp sriracha or chili garlic sauce", "1 tsp lime juice", "1 pinch smoked paprika"],
@@ -314,6 +338,8 @@
       "title": "Soy ginger dressing",
       "role": "Sauce",
       "summary": "A thin, salty, aromatic dressing for rice and vegetables.",
+      "yield": "Makes about 1/4 cup",
+      "use": "Use 1 to 2 tbsp per rice bowl.",
       "aliases": ["soy ginger sauce", "rice bowl dressing"],
       "keywords": ["soy sauce", "ginger", "sesame oil", "dressing"],
       "ingredients": ["2 tbsp soy sauce", "1 tbsp rice vinegar", "1 tsp grated fresh ginger", "1 tsp sesame oil", "1/2 tsp sugar"],
@@ -395,7 +421,7 @@
       "ingredients": ["1 slice cheddar cheese per serving"],
       "steps": [
         {
-          "text": "Place the cheese on the hot patty during the last minute of cooking so it softens.",
+          "text": "Place the cheese on the hot patty as soon as it comes off the heat so it softens.",
           "tipIds": [],
           "guideIds": []
         }
@@ -666,13 +692,14 @@
       "aliases": ["chicken doneness", "is chicken done", "chicken temperature"],
       "keywords": ["chicken", "doneness", "thermometer", "temperature", "165", "74"],
       "sections": [
-        {"heading": "Where to measure", "body": "Put the thermometer into the thickest part of the meat, away from bone and fat. For a whole bird, check the thickest part of the thigh without touching the bone."},
-        {"heading": "The safety limit", "body": "Cook chicken until every measured part reaches 74°C (165°F). Let it rest for a few minutes before slicing.", "safetyLimit": true},
-        {"heading": "If you have no thermometer", "body": "Cut into the thickest piece and check that the meat is opaque and the juices are clear, not pink. This is a fallback check, not a guarantee. Use a thermometer when you can."}
+        {"heading": "Where to measure", "body": "Put the thermometer into the thickest part of the meat, away from bone and fat. For a whole bird, check the innermost part of the thigh, the innermost part of the wing and the thickest part of the breast."},
+        {"heading": "The safety limit", "body": "Cook chicken until every checked part reaches 74°C (165°F). Let it rest for a few minutes before slicing.", "safetyLimit": true},
+        {"heading": "Only a thermometer is reliable", "body": "Colour, juices and firmness can look done before the centre is safe, and chicken can stay pink after it is safely cooked. Use a food thermometer. If you do not have one, do not rely on appearance to decide whether chicken is cooked."}
       ],
       "relatedIds": ["guide.chicken-safety", "guide.chicken-cuts", "guide.pan-frying"],
       "sources": [
-        {"title": "USDA FSIS: Safe Minimum Internal Temperature Chart", "url": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/safe-temperature-chart", "reviewed": "2026-12-31"}
+        {"title": "USDA FSIS: Safe Minimum Internal Temperature Chart", "url": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/safe-temperature-chart", "reviewed": "2027-01-01"},
+        {"title": "USDA FSIS: Food Thermometers", "url": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/food-thermometers", "reviewed": "2027-01-01"}
       ],
       "reviewed": "2026-12-31"
     },
@@ -687,7 +714,7 @@
         {"heading": "Keep it cold", "body": "Thaw frozen chicken in the refrigerator or as the package directs, never on the counter. Keep raw chicken in the refrigerator until you are ready to cook it.", "safetyLimit": true},
         {"heading": "Do not wash raw chicken", "body": "Rinsing raw chicken can splash germs onto the sink, counter and nearby food. Pat it dry with a paper towel and wash your hands, board and knife afterwards.", "safetyLimit": true},
         {"heading": "Use separate tools", "body": "Use a separate board and knife for raw chicken, or wash them with soap and hot water before touching salad, cooked food or bread.", "safetyLimit": true},
-        {"heading": "Cook to temperature", "body": "Cook chicken until the thickest part reaches 74°C (165°F). Keep cooked chicken hot until serving.", "safetyLimit": true},
+        {"heading": "Cook to temperature", "body": "Cook chicken until the thickest part reaches 74°C (165°F). For a whole bird, check the innermost thigh, innermost wing and thickest breast. Keep cooked chicken hot until serving.", "safetyLimit": true},
         {"heading": "Cool and store", "body": "Move leftovers to shallow containers and refrigerate them within 2 hours, or within 1 hour if the room is hot above 32°C (90°F).", "safetyLimit": true}
       ],
       "relatedIds": ["guide.checking-doneness", "guide.marinating-chicken", "guide.chicken-cuts"],
@@ -836,7 +863,7 @@
       "id": "tip.beef-doneness",
       "text": "Safety limit: cook ground beef patties until the centre reaches 71°C (160°F).",
       "safety": true,
-      "guideIds": ["guide.checking-doneness"],
+      "guideIds": [],
       "source": "https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/food-safety-basics/safe-temperature-chart",
       "reviewed": "2026-12-31"
     },

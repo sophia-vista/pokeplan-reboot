@@ -19,7 +19,7 @@ class CookingContentTest {
         assertTrue(CookingContent.search(library, "marinate chicken").any { it.id == "guide.marinating-chicken" })
         assertTrue(CookingContent.search(library, "burger sauce").any { it.id == "component.sauce-classic-burger" })
         val calamansi = CookingContent.search(library, "calamansi substitute")
-        assertEquals("sub.calamansi", calamansi.first { it.kind == LibraryHitKind.SUBSTITUTION }.id)
+        assertEquals(listOf("sub.calamansi"), calamansi.filter { it.kind == LibraryHitKind.SUBSTITUTION }.map { it.id })
         assertTrue(CookingContent.substitutionsFor(library, "component.chicken-soy-calamansi").any { it.id == "sub.calamansi" })
         assertTrue("sub.mayonnaise" in CookingContent.substitutionsFor(library, "component.sauce-classic-burger").map { it.id })
     }
@@ -33,6 +33,11 @@ class CookingContentTest {
             assertTrue(draft.learning.isNotEmpty(), framework.title)
             assertEquals(framework.id, draft.frameworkId)
         }
+        val burger = assertNotNull(CookingContent.build(library, "framework.burger", library.frameworks.first { it.id == "framework.burger" }.slots.associate { it.id to app.pokeplan.base.FrameworkSelection(it.defaultOptionIds) }).recipe)
+        assertTrue(burger.steps.first().contains("Stir the mayonnaise"))
+        assertEquals("Build the burger", burger.steps.last().substringBefore(":"))
+        assertTrue(burger.learning.all { it.occurrence == 0 })
+        assertTrue(library.components.filter { it.role == "Sauce" }.all { it.yield.isNotBlank() && it.use.isNotBlank() })
     }
 
     @Test fun `safety guidance carries sources review dates and separate limits`() {
@@ -46,7 +51,9 @@ class CookingContentTest {
         val qualityOnly = library.guides.first { it.id == "guide.flavor-balance" }
         assertTrue(qualityOnly.sections.none { it.safetyLimit })
         val safetyTips = library.tips.filter { it.safety }
-        assertTrue(safetyTips.isNotEmpty() && safetyTips.all { it.source.startsWith("https://") && it.reviewed.isNotBlank() && it.guideIds.isNotEmpty() })
+        assertTrue(safetyTips.isNotEmpty() && safetyTips.all { it.source.startsWith("https://") && it.reviewed.isNotBlank() })
+        assertTrue(safetyTips.first { it.id == "tip.chicken-doneness" }.guideIds.isNotEmpty())
+        assertTrue(library.guides.first { it.id == "guide.checking-doneness" }.sections.none { it.heading == "If you have no thermometer" })
     }
 
     @Test fun `a saved framework recipe does not change when the bundled library updates`() {

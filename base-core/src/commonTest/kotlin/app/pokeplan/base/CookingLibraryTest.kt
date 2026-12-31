@@ -83,6 +83,11 @@ class CookingLibraryTest {
         val stale = CookingContent.build(lib, "framework.burger", mapOf("slot.bun" to FrameworkSelection(listOf("component.removed"))))
         assertNull(stale.recipe)
         assertEquals(listOf("slot.bun"), stale.missingSlotIds)
+        val custom = assertNotNull(
+            CookingContent.build(lib, "framework.burger", mapOf("slot.bun" to FrameworkSelection(listOf("component.bun"), listOf("Custom bun")))).recipe,
+        )
+        assertEquals(listOf("Custom bun"), custom.ingredients)
+        assertTrue(custom.steps.isEmpty())
         val built = CookingContent.build(lib, "framework.burger", mapOf("slot.bun" to FrameworkSelection(listOf("component.bun"))))
         val recipe = assertNotNull(built.recipe)
         assertEquals(listOf("1 bun"), recipe.ingredients)
@@ -123,6 +128,71 @@ class CookingLibraryTest {
         assertEquals(listOf("2 new buns"), fresh.ingredients)
     }
 
+    @Test fun `authored order and assembly override slot order`() {
+        val base = library()
+        val ordered = base.copy(
+            frameworks = base.frameworks.map {
+                it.copy(
+                    orderSlotIds = listOf("slot.sauce", "slot.bun"),
+                    assemblySteps = listOf(CookingStep("Assemble the burger.")),
+                )
+            },
+        )
+        val built = CookingContent.build(
+            ordered, "framework.burger",
+            mapOf("slot.bun" to FrameworkSelection(listOf("component.bun")), "slot.sauce" to FrameworkSelection(listOf("component.sauce"))),
+        )
+        val recipe = assertNotNull(built.recipe)
+        assertEquals(listOf("Stir the sauce.", "Toast the bun.", "Assemble the burger."), recipe.steps)
+    }
+
+    @Test fun `duplicate step text gets separate guidance occurrences`() {
+        val base = library()
+        val repeated = base.copy(
+            frameworks = base.frameworks.map {
+                it.copy(steps = listOf(CookingStep("Repeat.", tipIds = listOf("tip.toast")), CookingStep("Repeat.", tipIds = listOf("tip.chicken"))))
+            },
+        )
+        val recipe = assertNotNull(CookingContent.build(repeated, "framework.burger", mapOf("slot.bun" to FrameworkSelection(listOf("component.bun")))).recipe)
+        assertEquals(listOf(0, 1), recipe.learning.filter { it.step == "Repeat." }.map { it.occurrence })
+        assertEquals(listOf("tip.toast"), RecipeRules.learningFor(recipe, 0)?.tipIds)
+        assertEquals(listOf("tip.chicken"), RecipeRules.learningFor(recipe, 1)?.tipIds)
+    }
+
+    @Test fun `too much combined content is refused instead of silently cut`() {
+        val lib = library()
+        val huge = PersonalComponent("mine", "Huge topping", slotIds = listOf("slot.topping"), ingredients = (1..(RecipeRules.INGREDIENTS_MAX + 1)).map { "$it g item $it" })
+        val built = CookingContent.build(
+            lib, "framework.burger",
+            mapOf("slot.bun" to FrameworkSelection(listOf("component.bun")), "slot.topping" to FrameworkSelection(listOf("mine"))),
+            listOf(huge),
+        )
+        assertNull(built.recipe)
+        assertTrue(built.problems.any { "${RecipeRules.INGREDIENTS_MAX}" in it })
+    }
+
+    @Test fun `safety guidance is copied into the saved recipe and kept by tidy`() {
+        val base = library()
+        val withSafety = base.copy(
+            frameworks = base.frameworks.map { it.copy(tipIds = listOf("tip.chicken")) },
+            components = base.components.map {
+                if (it.id == "component.sauce") it.copy(steps = listOf(CookingStep("Stir the sauce.", tipIds = listOf("tip.chicken")))) else it
+            },
+        )
+        val built = CookingContent.build(
+            withSafety, "framework.burger",
+            mapOf("slot.bun" to FrameworkSelection(listOf("component.bun")), "slot.sauce" to FrameworkSelection(listOf("component.sauce"))),
+        )
+        val saved = assertNotNull(built.recipe)
+        val cue = assertNotNull(RecipeRules.learningFor(saved, 1))
+        assertEquals("Safety limit: cook chicken to 74°C.", cue.safety.single().text)
+        assertEquals(cue.safety, RecipeRules.tidy(saved).learning.first { it.step == cue.step && it.occurrence == cue.occurrence }.safety)
+        val recipeLevel = base.copy(frameworks = base.frameworks.map { it.copy(tipIds = listOf("tip.chicken")) })
+        val top = assertNotNull(CookingContent.build(recipeLevel, "framework.burger", mapOf("slot.bun" to FrameworkSelection(listOf("component.bun")))).recipe)
+        assertEquals("Safety limit: cook chicken to 74°C.", top.safety.single().text)
+        assertEquals(top.safety, RecipeRules.tidy(top).safety)
+    }
+
     @Test fun `substitutions are scoped to the component that uses them`() {
         val lib = library()
         assertEquals(listOf("sub.mayo", "sub.calamansi"), CookingContent.substitutionsFor(lib, "component.sauce").map { it.id })
@@ -155,6 +225,18 @@ class CookingLibraryTest {
         val tidied = RecipeRules.tidy(r)
         assertEquals(listOf("Cook."), tidied.learning.map { it.step })
         assertEquals(listOf("tip.chicken"), tidied.learning.single().tipIds)
+    }
+
+    @Test fun `duplicate step editing keeps cues tied to their own occurrence`() {
+        val r = Recipe(
+            "r", "R", steps = listOf("Repeat.", "Repeat."),
+            learning = listOf(
+                RecipeLearning("Repeat.", 0, tipIds = listOf("tip.toast")),
+                RecipeLearning("Repeat.", 1, tipIds = listOf("tip.chicken")),
+            ),
+        )
+        assertEquals(listOf("tip.toast"), RecipeRules.learningFor(r, 0)?.tipIds)
+        assertEquals(listOf("tip.chicken"), RecipeRules.learningFor(r, 1)?.tipIds)
     }
 
     @Test fun `personal content is validated and tidied`() {

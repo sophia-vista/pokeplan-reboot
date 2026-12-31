@@ -84,6 +84,7 @@ internal class RecipesState(shared: String?) {
 
     var query by mutableStateOf("")
     var category by mutableStateOf<String?>(null)
+    var favoritesOnly by mutableStateOf(false)
     var message by mutableStateOf<String?>(null)
 
     var section by mutableStateOf(RecipesSection.MY)
@@ -96,6 +97,10 @@ internal class RecipesState(shared: String?) {
     var builderSelections by mutableStateOf<Map<String, FrameworkSelection>>(emptyMap())
     var cookIndex by mutableStateOf(0)
     var cookRecipeId by mutableStateOf<String?>(null)
+    var timerMinutes by mutableStateOf<Map<String, Int>>(emptyMap())
+    var timerDeadline by mutableStateOf<Map<String, Long?>>(emptyMap())
+    var servingsRecipeId by mutableStateOf<String?>(null)
+    var servings by mutableStateOf<Int?>(null)
 
     fun startCooking(id: String) {
         if (cookRecipeId != id) {
@@ -119,6 +124,7 @@ internal fun RecipesTab(model: AppModel, state: RecipesState, openId: String?, o
     val home = model.base
     val data = model.baseData
     var draft by remember { mutableStateOf<Recipe?>(null) }
+    var reviewKey by remember { mutableStateOf(0) }
     var editId by remember { mutableStateOf<String?>(null) }
     var category by state::category
     var message by state::message
@@ -170,12 +176,21 @@ internal fun RecipesTab(model: AppModel, state: RecipesState, openId: String?, o
     val pending = draft
     when {
         pending != null -> {
-            RecipeEditor(model, pending, isNew = true, onSaved = { saved ->
-                state.section = RecipesSection.MY
-                state.openRef = null
-                backToList()
-                onOpen(saved.id)
-            }, onCancel = ::backToList)
+            androidx.compose.runtime.key(reviewKey) {
+                RecipeEditor(
+                    model, pending, isNew = true, draftKey = "review:$reviewKey",
+                    onSaved = { saved ->
+                        state.section = RecipesSection.MY
+                        state.openRef = null
+                        backToList()
+                        onOpen(saved.id)
+                    },
+                    onCancel = {
+                        model.formDrafts.remove("base:recipe:review:$reviewKey")
+                        backToList()
+                    },
+                )
+            }
             return
         }
         state.addingComponent || state.editingComponentId != null -> {
@@ -235,35 +250,41 @@ internal fun RecipesTab(model: AppModel, state: RecipesState, openId: String?, o
     if (libraryLoaded && library == null) {
         Text("The cooking library is unavailable. Your recipes still work.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning)
     }
-    if (query.isNotBlank()) {
-        CookingSearchResults(model, library, state, onOpenRecipe = { message = null; editId = null; onOpen(it) })
-        return
-    }
-    if (state.section != RecipesSection.MY) {
+    if (libraryContentVisible(state)) {
         val lib = library
         if (lib != null) {
             CookingLibraryContent(
                 model, lib, state,
                 onOpenRecipe = { message = null; editId = null; onOpen(it) },
-                onReviewRecipe = { draft = it },
+                onReviewRecipe = {
+                    reviewKey += 1
+                    draft = it
+                },
                 onOpenGuide = { state.guideOverlayId = it },
                 onOpenRelated = ::openRelated,
             )
         }
         return
     }
+    if (query.isNotBlank()) {
+        CookingSearchResults(model, library, state, onOpenRecipe = { message = null; editId = null; onOpen(it) })
+        return
+    }
+    if (state.section != RecipesSection.MY) return
     val recipes = data.recipes.sortedBy { it.name.lowercase() }
     val categories = RecipeRules.categories(recipes)
     val picked = category?.takeIf { c -> categories.any { it.equals(c, ignoreCase = true) } }
-    val shown = recipes.filter { r -> picked == null || r.category.equals(picked, ignoreCase = true) }
+    val shown = recipes.filter { r -> (picked == null || r.category.equals(picked, ignoreCase = true)) && (!state.favoritesOnly || r.favorite) }
     if (recipes.isEmpty()) {
         PixelTitle("No recipes yet")
         return
     }
-    if (categories.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        ChoiceChip("All", picked == null, { category = null }, key = accent)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        ChoiceChip("All", picked == null && !state.favoritesOnly, { category = null; state.favoritesOnly = false }, key = accent)
+        ChoiceChip("Favorites", state.favoritesOnly, { state.favoritesOnly = !state.favoritesOnly }, key = accent)
         categories.forEach { c -> ChoiceChip(c, picked.equals(c, ignoreCase = true), { category = c }, key = accent) }
     }
+    if (shown.isEmpty()) Text(if (state.favoritesOnly) "No favorite recipes yet." else "No recipe matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     message?.let { Report(model, it, NoticeTone.INFO) }
     shown.forEachIndexed { i, r ->
         if (i > 0) Rule()
@@ -279,6 +300,9 @@ internal fun RecipesTab(model: AppModel, state: RecipesState, openId: String?, o
         }
     }
 }
+
+internal fun libraryContentVisible(state: RecipesState): Boolean =
+    state.section != RecipesSection.MY && (state.query.isBlank() || state.openRef != null)
 
 /** The cooking view: servings that scale the quantities on screen, the steps, and the way to Shopping. Nothing here changes the saved recipe. */
 @Composable
@@ -319,7 +343,11 @@ private fun RecipeView(
     model: AppModel, state: RecipesState, r: Recipe, library: CookingLibrary? = null, onOpenGuide: (String) -> Unit = {},
     onEdit: () -> Unit, onDelete: () -> Unit,
 ) {
-    var servings by remember(r.id, r.servings) { mutableStateOf(r.servings) }
+    val servings = if (state.servingsRecipeId == r.id) state.servings else r.servings
+    fun setServings(value: Int) {
+        state.servingsRecipeId = r.id
+        state.servings = value
+    }
     var more by remember(r.id) { mutableStateOf(false) }
     val uri = LocalUriHandler.current
     val lines = RecipeRules.scaled(r, servings)
@@ -337,9 +365,9 @@ private fun RecipeView(
                 if (split.size == 2) Text(split.joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
             if (base != null && now != null) {
-                PixelButton("−", { servings = (now - 1).coerceAtLeast(1) }, Modifier.widthIn(min = Spacing.Target).semantics { contentDescription = "One serving less" }, Pixel.InkSoft, enabled = now > 1, compact = true)
+                PixelButton("−", { setServings((now - 1).coerceAtLeast(1)) }, Modifier.widthIn(min = Spacing.Target).semantics { contentDescription = "One serving less" }, Pixel.InkSoft, enabled = now > 1, compact = true)
                 Text("$now", Modifier.semantics { contentDescription = "Serves $now" }, style = MaterialTheme.typography.titleSmall)
-                PixelButton("+", { servings = (now + 1).coerceAtMost(RecipeRules.SERVINGS_MAX) }, Modifier.widthIn(min = Spacing.Target).semantics { contentDescription = "One serving more" }, Pixel.InkSoft, enabled = now < RecipeRules.SERVINGS_MAX, compact = true)
+                PixelButton("+", { setServings((now + 1).coerceAtMost(RecipeRules.SERVINGS_MAX)) }, Modifier.widthIn(min = Spacing.Target).semantics { contentDescription = "One serving more" }, Pixel.InkSoft, enabled = now < RecipeRules.SERVINGS_MAX, compact = true)
             }
         }
         FormGroup(title = "You need") {
@@ -358,10 +386,10 @@ private fun RecipeView(
             r.steps.forEachIndexed { i, step ->
                 Row(Modifier.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     Text("${i + 1}", style = MaterialTheme.typography.titleSmall)
-                    val cue = r.learning.firstOrNull { it.step == step }
+                    val cue = RecipeRules.learningFor(r, i)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                         Text(step, style = MaterialTheme.typography.bodyLarge.longText())
-                        if (cue != null) StepGuidance(library, step, cue.tipIds, cue.guideIds, onOpenGuide)
+                        if (cue != null) StepGuidance(library, step, cue.tipIds, cue.guideIds, onOpenGuide, cue.safety)
                     }
                 }
             }
@@ -444,8 +472,11 @@ private fun lineCount(n: Int) = if (n == 0) "" else if (n == 1) "1 line" else "$
 
 /** The recipe form. A name is all it needs; everything else sits under Additional details, which opens by itself when there is something to check (an import, an edit). */
 @Composable
-private fun RecipeEditor(model: AppModel, start: Recipe, isNew: Boolean, onSaved: (Recipe) -> Unit, onCancel: () -> Unit) {
-    val draft = model.formDraft("base:recipe:" + if (isNew) "new:${start.source}:${start.frameworkId}:${start.componentIds.joinToString(",")}" else start.id)
+private fun RecipeEditor(
+    model: AppModel, start: Recipe, isNew: Boolean, draftKey: String? = null,
+    onSaved: (Recipe) -> Unit, onCancel: () -> Unit,
+) {
+    val draft = model.formDraft("base:recipe:" + (draftKey ?: if (isNew) "new:${start.source}:${start.frameworkId}" else start.id))
     app.pokeplan.ui.screens.UpTo(onCancel)
     val home = model.base
     var name by draft.kept("name") { mutableStateOf(start.name) }

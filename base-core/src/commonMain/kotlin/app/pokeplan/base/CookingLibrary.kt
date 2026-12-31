@@ -72,6 +72,8 @@ data class Component(
     val title: String,
     val role: String = "",
     val summary: String = "",
+    val yield: String = "",
+    val use: String = "",
     val aliases: List<String> = emptyList(),
     val keywords: List<String> = emptyList(),
     val ingredients: List<String> = emptyList(),
@@ -103,7 +105,9 @@ data class Framework(
     val aliases: List<String> = emptyList(),
     val keywords: List<String> = emptyList(),
     val slots: List<FrameworkSlot> = emptyList(),
+    val orderSlotIds: List<String> = emptyList(),
     val steps: List<CookingStep> = emptyList(),
+    val assemblySteps: List<CookingStep> = emptyList(),
     val tipIds: List<String> = emptyList(),
     val guideIds: List<String> = emptyList(),
 )
@@ -120,10 +124,15 @@ data class CookingLibrary(
 )
 
 @Serializable
+data class RecipeSafety(val text: String, val source: String = "", val reviewed: String = "")
+
+@Serializable
 data class RecipeLearning(
     val step: String,
+    val occurrence: Int = 0,
     val tipIds: List<String> = emptyList(),
     val guideIds: List<String> = emptyList(),
+    val safety: List<RecipeSafety> = emptyList(),
 )
 
 @Serializable
@@ -164,7 +173,11 @@ data class LibraryHit(val kind: LibraryHitKind, val id: String, val title: Strin
 
 data class FrameworkSelection(val optionIds: List<String> = emptyList(), val custom: List<String> = emptyList())
 
-data class FrameworkBuild(val recipe: Recipe? = null, val missingSlotIds: List<String> = emptyList())
+data class FrameworkBuild(
+    val recipe: Recipe? = null,
+    val missingSlotIds: List<String> = emptyList(),
+    val problems: List<String> = emptyList(),
+)
 
 object CookingContent {
     private val json = Json { encodeDefaults = true; ignoreUnknownKeys = true }
@@ -198,6 +211,8 @@ object CookingContent {
             links("Framework ${f.id}", f.guideIds, guides)
             links("Framework ${f.id}", f.tipIds, tips)
             f.steps.forEach { links("Step in ${f.id}", it.guideIds, guides); links("Step in ${f.id}", it.tipIds, tips) }
+            f.assemblySteps.forEach { links("Step in ${f.id}", it.guideIds, guides); links("Step in ${f.id}", it.tipIds, tips) }
+            f.orderSlotIds.filterNot { id -> f.slots.any { it.id == id } }.forEach { problems += "Framework ${f.id} orders missing slot $it" }
             f.slots.forEach { s ->
                 links("Slot ${s.id}", s.optionIds, components)
                 links("Slot ${s.id}", s.guideIds, guides)
@@ -261,9 +276,9 @@ object CookingContent {
             )
         }.forEach { g -> hits += LibraryHit(LibraryHitKind.GUIDE, g.id, g.title, g.summary) }
         library.substitutions.filter { s ->
-            val substituteWord = "substitute substitution substitute for replacement"
+            val substituteWord = "substitute substitution replacement"
             matches(
-                query, s.ingredient, s.use, substituteWord, s.targets.joinToString(" ") { components[it]?.title.orEmpty() },
+                query, s.ingredient, s.use, substituteWord,
                 s.alternatives.joinToString(" ") { listOf(it.name, it.amount, it.changes, it.caution).joinToString(" ") },
             )
         }.forEach { s ->
@@ -313,12 +328,17 @@ object CookingContent {
         val framework = library.frameworks.firstOrNull { it.id == frameworkId } ?: return FrameworkBuild()
         val components = library.components.associateBy { it.id }
         val personal = personalComponents.associateBy { it.id }
+        val tips = library.tips.associateBy { it.id }
         fun resolved(slot: FrameworkSlot, id: String): Boolean =
             components[id] != null && id in slot.optionIds || personal[id]?.let { id in slot.optionIds || slot.id in it.slotIds } == true
+        fun customLines(slot: FrameworkSlot, choice: FrameworkSelection): List<String> =
+            if (slot.allowCustom) choice.custom.map { it.trim() }.filter { it.isNotEmpty() } else emptyList()
         val missing = framework.slots.filter { slot ->
             if (!slot.required) return@filter false
             val choice = selections[slot.id] ?: FrameworkSelection()
-            choice.optionIds.none { resolved(slot, it) } && choice.custom.none { it.isNotBlank() }
+            val custom = customLines(slot, choice)
+            if (!slot.multiple && custom.isNotEmpty()) return@filter false
+            choice.optionIds.none { resolved(slot, it) } && custom.isEmpty()
         }.map { it.id }
         if (missing.isNotEmpty()) return FrameworkBuild(missingSlotIds = missing)
 
@@ -326,24 +346,44 @@ object CookingContent {
         val steps = mutableListOf<String>()
         val learning = mutableListOf<RecipeLearning>()
         val used = mutableListOf<String>()
+        val occurrences = mutableMapOf<String, Int>()
+        val safetyByText = linkedMapOf<String, RecipeSafety>()
+        val yieldNotes = mutableListOf<String>()
+        fun safetyFor(step: CookingStep): List<RecipeSafety> =
+            step.tipIds.mapNotNull { tips[it] }.filter { it.safety }.map { RecipeSafety(it.text, it.source, it.reviewed) }.distinctBy { it.text }
         fun addStep(step: CookingStep) {
-            steps += step.text
-            val existing = learning.firstOrNull { it.step == step.text }
-            if (existing == null) learning += RecipeLearning(step.text, step.tipIds, step.guideIds)
-            else learning[learning.indexOf(existing)] = existing.copy(
-                tipIds = (existing.tipIds + step.tipIds).distinct(), guideIds = (existing.guideIds + step.guideIds).distinct(),
-            )
+            val text = step.text.trim()
+            if (text.isEmpty()) return
+            val occurrence = occurrences[text] ?: 0
+            occurrences[text] = occurrence + 1
+            steps += text
+            val safety = safetyFor(step)
+            safety.forEach { safetyByText.putIfAbsent(it.text, it) }
+            learning += RecipeLearning(text, occurrence, step.tipIds, step.guideIds, safety)
         }
         framework.steps.forEach(::addStep)
-        for (slot in framework.slots) {
+        val orderedSlots = framework.orderSlotIds.mapNotNull { id -> framework.slots.firstOrNull { it.id == id } } +
+            framework.slots.filter { it.id !in framework.orderSlotIds }
+        for (slot in orderedSlots) {
             val choice = selections[slot.id] ?: continue
-            val picked = if (slot.multiple) choice.optionIds.distinct() else choice.optionIds.take(1)
+            val custom = customLines(slot, choice)
+            val picked = when {
+                !slot.multiple && custom.isNotEmpty() -> emptyList()
+                slot.multiple -> choice.optionIds.distinct()
+                else -> choice.optionIds.take(1)
+            }
             for (id in picked) {
                 if (!resolved(slot, id)) continue
                 val builtIn = components[id]?.takeIf { id in slot.optionIds }
                 if (builtIn != null) {
-                    if (builtIn.id !in used) used += builtIn.id
+                    if (builtIn.id !in used) {
+                        used += builtIn.id
+                        if (builtIn.yield.isNotBlank() || builtIn.use.isNotBlank()) {
+                            yieldNotes += listOf(builtIn.title, builtIn.yield, builtIn.use).filter { it.isNotBlank() }.joinToString(": ")
+                        }
+                    }
                     ingredients += builtIn.ingredients
+                    builtIn.tipIds.mapNotNull { tips[it] }.filter { it.safety }.forEach { safetyByText.putIfAbsent(it.text, RecipeSafety(it.text, it.source, it.reviewed)) }
                     builtIn.steps.forEach(::addStep)
                 } else {
                     val mine = personal[id]?.takeIf { id in slot.optionIds || slot.id in it.slotIds }
@@ -354,22 +394,35 @@ object CookingContent {
                     }
                 }
             }
-            if (slot.allowCustom) choice.custom.map { it.trim() }.filter { it.isNotEmpty() }.forEach { ingredients += it }
+            custom.forEach { ingredients += it }
         }
-        val cleanIngredients = RecipeRules.ingredientLines(ingredients.joinToString("\n"))
-        val cleanSteps = steps.map { it.trim() }.filter { it.isNotEmpty() }
-        val cueByStep = learning.associateBy { it.step }
-        val cleanLearning = cleanSteps.mapNotNull { cueByStep[it.trim()] }.filter { it.tipIds.isNotEmpty() || it.guideIds.isNotEmpty() }
+        framework.assemblySteps.forEach(::addStep)
+        framework.tipIds.mapNotNull { tips[it] }.filter { it.safety }.forEach { safetyByText.putIfAbsent(it.text, RecipeSafety(it.text, it.source, it.reviewed)) }
+        val rawIngredients = ingredients.map { it.trim() }.filter { it.isNotEmpty() }
+        val rawSteps = steps.map { it.trim() }.filter { it.isNotEmpty() }
+        val problems = mutableListOf<String>()
+        if (rawIngredients.size > RecipeRules.INGREDIENTS_MAX) problems += "This recipe has more than ${RecipeRules.INGREDIENTS_MAX} ingredient lines. Remove a component or shorten your own entries."
+        if (rawSteps.size > RecipeRules.STEPS_MAX) problems += "This recipe has more than ${RecipeRules.STEPS_MAX} steps. Remove a component and try again."
+        if (rawIngredients.any { it.length > RecipeRules.INGREDIENT_MAX }) problems += "An ingredient line is longer than ${RecipeRules.INGREDIENT_MAX} characters. Shorten it before saving."
+        if (rawSteps.any { it.length > RecipeRules.STEP_MAX }) problems += "A step is longer than ${RecipeRules.STEP_MAX} characters. Shorten it before saving."
+        val note = yieldNotes.joinToString("\n")
+        if (note.length > BaseRules.NOTE_MAX) problems += "The component notes are too long. Remove a component and try again."
+        if (problems.isNotEmpty()) return FrameworkBuild(problems = problems)
+        val cleanLearning = learning.filter { it.tipIds.isNotEmpty() || it.guideIds.isNotEmpty() || it.safety.isNotEmpty() }
+        val stepSafety = cleanLearning.flatMap { it.safety }.map { it.text }.toSet()
+        val recipeSafety = safetyByText.values.filter { it.text !in stepSafety }
         return FrameworkBuild(
             recipe = Recipe(
                 id = "",
                 name = framework.title,
                 category = framework.category,
-                ingredients = cleanIngredients,
-                steps = cleanSteps,
+                ingredients = rawIngredients,
+                steps = rawSteps,
+                note = note,
                 frameworkId = framework.id,
                 componentIds = used,
                 learning = cleanLearning,
+                safety = recipeSafety,
             ),
         )
     }

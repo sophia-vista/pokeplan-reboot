@@ -34,6 +34,7 @@ import app.pokeplan.base.PersonalComponent
 import app.pokeplan.base.PersonalSubstitution
 import app.pokeplan.base.Recipe
 import app.pokeplan.base.RecipeRules
+import app.pokeplan.base.RecipeSafety
 import app.pokeplan.base.Substitution
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Report
@@ -277,13 +278,18 @@ private fun FrameworkDetail(
                                 slot.multiple -> if (chosen) sel.optionIds - id else sel.optionIds + id
                                 else -> if (chosen && !slot.required) emptyList() else listOf(id)
                             }
-                            state.builderSelections = state.builderSelections + (slot.id to sel.copy(optionIds = next))
+                            val custom = if (!slot.multiple && next.isNotEmpty()) emptyList() else sel.custom
+                            state.builderSelections = state.builderSelections + (slot.id to sel.copy(optionIds = next, custom = custom))
                         }, key = accent)
                     }
                 }
                 if (slot.allowCustom) PixelField(
                     sel.custom.joinToString("\n"),
-                    { text -> state.builderSelections = state.builderSelections + (slot.id to sel.copy(custom = text.lines())) },
+                    { text ->
+                        val lines = text.lines()
+                        val chosen = if (!slot.multiple && lines.any { it.isNotBlank() }) emptyList() else sel.optionIds
+                        state.builderSelections = state.builderSelections + (slot.id to sel.copy(optionIds = chosen, custom = lines))
+                    },
                     Modifier.fillMaxWidth(), label = "Own choice, one per line, optional", singleLine = false, minLines = 1,
                 )
                 if (sel.optionIds.isNotEmpty() || sel.custom.any { it.isNotBlank() }) {
@@ -306,6 +312,7 @@ private fun FrameworkDetail(
             val missing = slots.filter { it.id in result.missingSlotIds }.joinToString(", ") { it.title }
             Text("Choose something for: $missing.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning)
         }
+        result.problems.forEach { problem -> Text(problem, style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) }
         PixelButton("Review recipe", { result.recipe?.let(onReviewRecipe) }, Modifier.fillMaxWidth(), accent, enabled = result.recipe != null, main = true)
         PixelButton("Reset choices", { state.builderSelections = state.builderSelections - slots.map { it.id }.toSet() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
@@ -313,6 +320,8 @@ private fun FrameworkDetail(
 
 @Composable
 private fun ComponentInfo(library: CookingLibrary, data: BaseData, component: Component, onOpenGuide: (String) -> Unit) {
+    if (component.yield.isNotBlank()) Text(component.yield, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    if (component.use.isNotBlank()) Text(component.use, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     if (component.ingredients.isNotEmpty()) IngredientLines(component.ingredients)
     component.steps.forEach { step -> StepLearning(library, step, onOpenGuide) }
     if (component.tipIds.isNotEmpty() || component.guideIds.isNotEmpty()) LearningLinks(library, component.tipIds, component.guideIds, onOpenGuide)
@@ -356,6 +365,8 @@ private fun ComponentDetailPage(
         FormHeadline(component.title)
         if (component.role.isNotBlank()) Text(component.role, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         Text(component.summary, style = MaterialTheme.typography.bodyLarge)
+        if (component.yield.isNotBlank()) Text(component.yield, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        if (component.use.isNotBlank()) Text(component.use, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         if (component.ingredients.isNotEmpty()) FormGroup(title = "Ingredients") { IngredientLines(component.ingredients) }
         if (component.steps.isNotEmpty()) FormGroup(title = "Method") { component.steps.forEach { StepLearning(library, it, onOpenGuide) } }
         val subs = CookingContent.substitutionsFor(library, component.id)
@@ -556,12 +567,17 @@ internal fun StepLearning(library: CookingLibrary?, step: CookingStep, onOpenGui
 }
 
 @Composable
-internal fun StepGuidance(library: CookingLibrary?, recipeStep: String, tipIds: List<String>, guideIds: List<String>, onOpenGuide: (String) -> Unit) {
-    if (library == null) return
-    val tips = tipIds.mapNotNull { id -> library.tips.firstOrNull { it.id == id } }
-    tips.filter { it.safety }.forEach { tip ->
-        Text(tip.text, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
+internal fun StepGuidance(
+    library: CookingLibrary?, recipeStep: String, tipIds: List<String>, guideIds: List<String>,
+    onOpenGuide: (String) -> Unit, storedSafety: List<RecipeSafety> = emptyList(),
+) {
+    val tips = library?.let { lib -> tipIds.mapNotNull { id -> lib.tips.firstOrNull { it.id == id } } }.orEmpty()
+    val safety = storedSafety + tips.filter { it.safety }.filter { tip -> storedSafety.none { it.text == tip.text } }
+        .map { RecipeSafety(it.text, it.source, it.reviewed) }
+    safety.forEach { note ->
+        Text(note.text, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
     }
+    if (library == null) return
     val ordinary = tips.filterNot { it.safety }
     val guides = guideIds.mapNotNull { id -> library.guides.firstOrNull { it.id == id } }
     if (ordinary.isNotEmpty() || guides.isNotEmpty()) {
@@ -577,19 +593,25 @@ internal fun StepGuidance(library: CookingLibrary?, recipeStep: String, tipIds: 
 
 @Composable
 internal fun RecipeContext(library: CookingLibrary?, r: Recipe, data: BaseData, onOpenGuide: (String) -> Unit) {
-    if (r.frameworkId.isBlank() && r.componentIds.isEmpty() && r.learning.isEmpty()) return
+    if (r.frameworkId.isBlank() && r.componentIds.isEmpty() && r.learning.isEmpty() && r.safety.isEmpty()) return
     val framework = library?.frameworks?.firstOrNull { it.id == r.frameworkId }
     val components = r.componentIds.mapNotNull { id -> library?.components?.firstOrNull { it.id == id } }
     val personalNames = r.componentIds.mapNotNull { id -> data.cookingComponents.firstOrNull { it.id == id }?.name }
     val tipIds = (framework?.tipIds.orEmpty() + components.flatMap { it.tipIds }).distinct()
     val guideIds = (framework?.guideIds.orEmpty() + components.flatMap { it.guideIds }).distinct()
-    FormGroup(title = "From the Cooking Library") {
+    if (r.frameworkId.isNotBlank() || r.componentIds.isNotEmpty() || r.learning.isNotEmpty()) FormGroup(title = "From the Cooking Library") {
         val names = listOfNotNull(framework?.title, *components.map { it.title }.toTypedArray(), *personalNames.toTypedArray())
         Text(
             if (names.isNotEmpty()) "Adapted from ${names.joinToString(", ")}. Your saved recipe is a separate copy."
             else "Adapted from a Cooking Library framework. Your saved recipe is a separate copy.",
             style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
         )
+    }
+    if (r.safety.isNotEmpty()) FormGroup(title = "Safety") {
+        r.safety.forEach { note ->
+            Text(note.text, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
+            if (note.reviewed.isNotBlank()) Text("Reviewed ${note.reviewed}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        }
     }
     LearningLinks(library, tipIds, guideIds, onOpenGuide)
 }
@@ -648,7 +670,7 @@ internal fun PersonalComponentForm(model: AppModel, library: CookingLibrary, sta
                 library.frameworks.forEach { f ->
                     f.slots.forEach { slot ->
                         val id = slot.id
-                        ChoiceChip(slot.title, id in slotIds, {
+                        ChoiceChip("${f.title}: ${slot.title}", id in slotIds, {
                             slotIds = if (id in slotIds) slotIds - id else slotIds + id
                         }, key = accent)
                     }

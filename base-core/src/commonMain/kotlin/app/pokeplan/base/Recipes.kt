@@ -43,14 +43,38 @@ object RecipeRules {
             imageUrl = r.imageUrl.trim().takeIf { checkLink(it) is Check.Ok }.orEmpty(),
             frameworkId = r.frameworkId.trim().take(120),
             componentIds = r.componentIds.map { it.trim().take(120) }.filter { it.isNotEmpty() }.distinct().take(100),
-            learning = r.learning.filter { it.step.trim() in keptSteps }.map {
-                it.copy(
-                    step = it.step.trim(),
-                    tipIds = it.tipIds.map(String::trim).filter(String::isNotEmpty).distinct().take(100),
-                    guideIds = it.guideIds.map(String::trim).filter(String::isNotEmpty).distinct().take(100),
-                )
-            }.take(STEPS_MAX),
+            learning = tidyLearning(keptSteps, r.learning),
+            safety = r.safety.map { it.copy(text = it.text.trim().take(BaseRules.NOTE_MAX), source = it.source.trim().take(LINK_MAX), reviewed = it.reviewed.trim().take(20)) }
+                .filter { it.text.isNotEmpty() }.distinctBy { it.text }.take(INGREDIENTS_MAX),
         )
+    }
+
+    private fun tidyLearning(steps: List<String>, learning: List<RecipeLearning>): List<RecipeLearning> {
+        val byKey = learning.groupBy { it.step.trim() to it.occurrence.coerceAtLeast(0) }
+        val seen = mutableMapOf<String, Int>()
+        val result = mutableListOf<RecipeLearning>()
+        for (step in steps) {
+            val occurrence = seen[step] ?: 0
+            seen[step] = occurrence + 1
+            byKey[step to occurrence].orEmpty().forEach { cue ->
+                val tidy = cue.copy(
+                    step = step,
+                    occurrence = occurrence,
+                    tipIds = cue.tipIds.map(String::trim).filter(String::isNotEmpty).distinct().take(100),
+                    guideIds = cue.guideIds.map(String::trim).filter(String::isNotEmpty).distinct().take(100),
+                    safety = cue.safety.map { it.copy(text = it.text.trim().take(STEP_MAX), source = it.source.trim().take(LINK_MAX), reviewed = it.reviewed.trim().take(20)) }
+                        .filter { it.text.isNotEmpty() }.distinctBy { it.text }.take(50),
+                )
+                if (tidy.tipIds.isNotEmpty() || tidy.guideIds.isNotEmpty() || tidy.safety.isNotEmpty()) result += tidy
+            }
+        }
+        return result.take(STEPS_MAX)
+    }
+
+    fun learningFor(r: Recipe, stepIndex: Int): RecipeLearning? {
+        val step = r.steps.getOrNull(stepIndex) ?: return null
+        val occurrence = r.steps.take(stepIndex).count { it == step }
+        return r.learning.firstOrNull { it.step == step && it.occurrence == occurrence }
     }
 
     fun check(r: Recipe): Check {
