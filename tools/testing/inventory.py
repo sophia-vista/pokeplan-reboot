@@ -41,7 +41,7 @@ def inventory():
         if TEST_PATH.fullmatch(name):
             source = (ROOT / path).read_text().replace("@kotlin.test.Test", "@Test")
             methods = METHOD.findall(source)
-            if len(methods) != len(re.findall(r"@Test\b", source)):
+            if len(methods) != len(re.findall(r'(?<!")@Test\b(?!")', source)):
                 raise ValueError(f"Check annotation parsing in {path}")
             package = re.search(r"package ([\w.]+)", source)[1]
             tier = "release"

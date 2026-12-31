@@ -15,6 +15,14 @@ require(versionNumbers[0] in 0..2099 && versionNumbers[1] in 0..999 && versionNu
 }
 val appVersionCode = versionNumbers[0] * 1_000_000 + versionNumbers[1] * 1_000 + versionNumbers[2]
 
+val namedTests = gradle.startParameter.taskRequests.flatMap { it.args }.any { it == "--tests" || it.startsWith("--tests=") }
+val affectedTests = (rootProject.extra["affectedTestFilters"] as? Map<*, *>)?.get(project.path) as? List<*>
+tasks.withType<Test>().configureEach {
+    if (name == "testDebugUnitTest" && affectedTests != null && !namedTests) {
+        affectedTests.forEach { filter.includeTestsMatching(it as String) }
+    }
+}
+
 android {
     namespace = "app.pokeplan"
     compileSdk = 37

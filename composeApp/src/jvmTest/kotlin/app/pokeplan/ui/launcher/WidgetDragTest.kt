@@ -19,6 +19,8 @@ import app.pokeplan.app.storage.MemoryStorage
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Place
 import app.pokeplan.ui.UiThread
+import app.pokeplan.ui.pumpedScene
+import app.pokeplan.ui.settleScene
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelTheme
 import kotlinx.datetime.TimeZone
@@ -60,35 +62,39 @@ class WidgetDragTest {
                 { prefs = it }, {}, {}, {}, {}, {}, {}, {},
             )
         }
-        val scene = ImageComposeScene(width = 540, height = 1170, density = Density(1.5f, 1f)) {
+        val scene = pumpedScene(width = 540, height = 1170, density = Density(1.5f, 1f)) {
             PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Night)) { GridHomePage(env(), null) } }
         }
-        fun frames(n: Int = 20) = repeat(n) { scene.render(it * 50_000_000L).close(); Thread.sleep(10) }
-        frames()
-        val before = prefs.gridWidgets.first { it.kind == WidgetKind.NAV }
-        val rowPx = WidgetGrid.ROW_DP * 1.5f
-        val from = Offset(150f, 420f)
-        scene.sendPointerEvent(PointerEventType.Press, from)
-        frames(2)
-        scene.sendPointerEvent(PointerEventType.Move, from + Offset(0f, rowPx))
-        frames(2)
-        scene.sendPointerEvent(PointerEventType.Move, from + Offset(0f, rowPx * 2))
-        frames(2)
-        scene.sendPointerEvent(PointerEventType.Release, from + Offset(0f, rowPx * 2))
-        frames(4)
-        val moved = prefs.gridWidgets.first { it.kind == WidgetKind.NAV }
-        assertEquals(before.row + 2, moved.row, "the drag moved the shortcuts two rows down")
-        val corner = Offset(474f, 24f + (moved.bottom * rowPx) - 42f)
-        scene.sendPointerEvent(PointerEventType.Press, corner)
-        frames(2)
-        scene.sendPointerEvent(PointerEventType.Move, corner + Offset(0f, rowPx))
-        frames(2)
-        scene.sendPointerEvent(PointerEventType.Release, corner + Offset(0f, rowPx))
-        frames(4)
-        val resized = prefs.gridWidgets.first { it.kind == WidgetKind.NAV }
-        assertEquals(moved.h + 1, resized.h, "the corner pulled it one row taller")
-        assertEquals(moved.row, resized.row)
-        scene.close()
+        var nanos = 0L
+        fun frames(n: Int = 20) { nanos = settleScene(scene, nanos, n) }
+        try {
+            frames()
+            val before = prefs.gridWidgets.first { it.kind == WidgetKind.NAV }
+            val rowPx = WidgetGrid.ROW_DP * 1.5f
+            val from = Offset(150f, 420f)
+            scene.sendPointerEvent(PointerEventType.Press, from)
+            frames(2)
+            scene.sendPointerEvent(PointerEventType.Move, from + Offset(0f, rowPx))
+            frames(2)
+            scene.sendPointerEvent(PointerEventType.Move, from + Offset(0f, rowPx * 2))
+            frames(2)
+            scene.sendPointerEvent(PointerEventType.Release, from + Offset(0f, rowPx * 2))
+            frames(4)
+            val moved = prefs.gridWidgets.first { it.kind == WidgetKind.NAV }
+            assertEquals(before.row + 2, moved.row, "the drag moved the shortcuts two rows down")
+            val corner = Offset(474f, 24f + (moved.bottom * rowPx) - 42f)
+            scene.sendPointerEvent(PointerEventType.Press, corner)
+            frames(2)
+            scene.sendPointerEvent(PointerEventType.Move, corner + Offset(0f, rowPx))
+            frames(2)
+            scene.sendPointerEvent(PointerEventType.Release, corner + Offset(0f, rowPx))
+            frames(4)
+            val resized = prefs.gridWidgets.first { it.kind == WidgetKind.NAV }
+            assertEquals(moved.h + 1, resized.h, "the corner pulled it one row taller")
+            assertEquals(moved.row, resized.row)
+        } finally {
+            scene.close()
+        }
     }
 
     @Test
@@ -97,7 +103,7 @@ class WidgetDragTest {
         val model = AppModel(store)
         var prefs by mutableStateOf(LauncherPrefs.decode(""))
         var wentTo = -1
-        val scene = ImageComposeScene(width = 540, height = 1170, density = Density(1.5f, 1f)) {
+        val scene = pumpedScene(width = 540, height = 1170, density = Density(1.5f, 1f)) {
             PixelTheme {
                 Box(Modifier.fillMaxSize().background(Pixel.Night)) {
                     GridHomePage(
@@ -109,16 +115,26 @@ class WidgetDragTest {
                 }
             }
         }
-        fun frames(n: Int = 10, pause: Long = 10) = repeat(n) { scene.render(it * 50_000_000L).close(); Thread.sleep(pause) }
-        frames()
-        val nav = prefs.gridWidgets.first { it.kind == WidgetKind.NAV }
-        val ptr = PointerEventType
-        val from = Offset(150f, 24f + nav.row * WidgetGrid.ROW_DP * 1.5f + 60f)
-        scene.sendPointerEvent(ptr.Press, from); frames(2)
-        scene.sendPointerEvent(ptr.Move, from + Offset(150f, 0f)); frames(2)
-        scene.sendPointerEvent(ptr.Move, Offset(525f, from.y)); frames(2)
-        for (i in 0 until 12) { scene.sendPointerEvent(ptr.Move, Offset(526f - i % 2, from.y)); frames(1, 100) }
-        scene.close()
+        var nanos = 0L
+        fun frames(n: Int = 10, pause: Long = 50_000_000L) { nanos = settleScene(scene, nanos, n, pause) }
+        try {
+            frames()
+            val nav = prefs.gridWidgets.first { it.kind == WidgetKind.NAV }
+            val ptr = PointerEventType
+            val from = Offset(150f, 24f + nav.row * WidgetGrid.ROW_DP * 1.5f + 60f)
+            scene.sendPointerEvent(ptr.Press, from)
+            frames(2)
+            scene.sendPointerEvent(ptr.Move, from + Offset(150f, 0f))
+            frames(2)
+            scene.sendPointerEvent(ptr.Move, Offset(525f, from.y))
+            frames(2)
+            for (i in 0 until 12) {
+                scene.sendPointerEvent(ptr.Move, Offset(526f - i % 2, from.y))
+                frames(1, 100_000_000L)
+            }
+        } finally {
+            scene.close()
+        }
         assertEquals(WidgetPage.TODAY, prefs.gridWidgets.first { it.kind == WidgetKind.NAV }.page, "held at the right side, the shortcuts hopped to Today")
         assertEquals(1, wentTo, "and the launcher went to that page")
     }

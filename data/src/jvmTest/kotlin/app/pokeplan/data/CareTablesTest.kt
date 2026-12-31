@@ -15,21 +15,14 @@ import kotlin.test.assertTrue
 
 class CareTablesTest {
     private fun fixture(name: String) = javaClass.getResource("/fixtures/0.123.0/$name")!!.readText()
-    private fun obj(text: String) = Json.parseToJsonElement(text) as JsonObject
+    private fun obj(text: String) = jsonObject(text)
     private fun live(): DataStore = JvmDatabase.open().also { it.live.activate(null, null, 1) }
 
-    private fun count(s: DataStore, table: String): Long =
-        s.driver.executeQuery(null, "SELECT count(*) FROM $table", { c -> app.cash.sqldelight.db.QueryResult.Value(if (c.next().value) c.getLong(0) else null) }, 0).value ?: 0L
+    private fun count(s: DataStore, table: String): Long = countRows(s, table)
 
-    private fun countWrites(s: DataStore) {
-        s.driver.execute(null, "CREATE TABLE write_log(t TEXT NOT NULL)", 0)
-        for (t in listOf("care_routine", "care_routine_completion", "care_diary_card", "care_journal_entry", "care_state", "care_visitor")) {
-            s.driver.execute(null, "CREATE TRIGGER log_ins_$t AFTER INSERT ON $t BEGIN INSERT INTO write_log VALUES ('$t'); END", 0)
-            s.driver.execute(null, "CREATE TRIGGER log_del_$t AFTER DELETE ON $t BEGIN INSERT INTO write_log VALUES ('$t'); END", 0)
-        }
-    }
+    private fun countWrites(s: DataStore) = logWrites(s, listOf("care_routine", "care_routine_completion", "care_diary_card", "care_journal_entry", "care_state", "care_visitor"))
 
-    private fun writes(s: DataStore) = count(s, "write_log")
+    private fun writes(s: DataStore) = loggedWrites(s)
 
     @Test
     fun theFiveFixturesMoveIntoTablesAndReadBackEqual() {

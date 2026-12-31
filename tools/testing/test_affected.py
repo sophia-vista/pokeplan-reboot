@@ -68,6 +68,44 @@ class AffectedTest(unittest.TestCase):
     def test_no_changes_runs_every_test(self):
         self.assertEqual(sorted(set(affected.module_tasks(self.modules).values()) | {":toolGate"}), self.tasks())
 
+    def test_test_only_change_selects_its_class(self):
+        path = "composeApp/src/jvmTest/kotlin/app/PageTest.kt"
+        source = self.root / path
+        source.parent.mkdir(parents=True)
+        source.write_text("package app\n\nclass PageTest\n", encoding="utf-8")
+        tasks, filters = affected.affected_selection(self.root, [path], self.modules, self.dependents)
+        self.assertEqual([":composeApp:jvmTest"], tasks)
+        self.assertEqual({"composeApp": ["app.PageTest"]}, filters)
+
+    def test_other_modules_keep_the_whole_task(self):
+        path = "world-core/src/commonTest/kotlin/app/RegionTest.kt"
+        source = self.root / path
+        source.parent.mkdir(parents=True)
+        source.write_text("package app\n\nclass RegionTest\n", encoding="utf-8")
+        tasks, filters = affected.affected_selection(self.root, [path], self.modules, self.dependents)
+        self.assertEqual([":world-core:jvmTest"], tasks)
+        self.assertEqual({}, filters)
+
+    def test_shared_test_helper_runs_the_whole_module(self):
+        path = "composeApp/src/jvmTest/kotlin/app/ScenePump.kt"
+        source = self.root / path
+        source.parent.mkdir(parents=True)
+        source.write_text("package app\n\nclass ScenePump\n", encoding="utf-8")
+        tasks, filters = affected.affected_selection(self.root, [path], self.modules, self.dependents)
+        self.assertEqual([":composeApp:jvmTest"], tasks)
+        self.assertEqual({}, filters)
+
+    def test_production_change_does_not_narrow_a_test_change(self):
+        path = "composeApp/src/jvmTest/kotlin/app/PageTest.kt"
+        source = self.root / path
+        source.parent.mkdir(parents=True)
+        source.write_text("package app\n\nclass PageTest\n", encoding="utf-8")
+        tasks, filters = affected.affected_selection(
+            self.root, [path, "composeApp/src/commonMain/kotlin/app/Main.kt"], self.modules, self.dependents
+        )
+        self.assertIn(":composeApp:jvmTest", tasks)
+        self.assertEqual({}, filters)
+
 
 if __name__ == "__main__":
     unittest.main()
