@@ -33,8 +33,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.LocalSystemTheme
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.SystemTheme
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Arrangement
@@ -126,7 +130,7 @@ import app.pokeplan.app.transferMany
 import app.pokeplan.app.slotGuardian
 import org.junit.Rule
 
-@OptIn(ExperimentalComposeUiApi::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class ScreenshotTest {
     @get:Rule val uiThread = UiThread()
     /** The scene's clock as an `interact` block may advance it: it renders its own frames from here and leaves the new time behind. */
@@ -144,8 +148,9 @@ class ScreenshotTest {
     private fun render(name: String, frames: Int = 60, fontScale: Float = 1f, height: Int = 1080, width: Int = 540, density: Float = 1.5f, minBytes: Int = 5_000, timer: kotlinx.coroutines.test.TestDispatcher? = null, advanceDelays: Boolean = false, verify: (ImageComposeScene) -> Unit = {}, interact: (ImageComposeScene) -> Unit = {}, content: @Composable () -> Unit) {
         if (name in ScreenshotCompare.GOLDEN) warmImages(width, height, Density(density, fontScale), frames, content)
         val scale = Density(density, fontScale)
-        val scene = if (timer == null) ImageComposeScene(width = width, height = height, density = scale) { content() }
-        else ImageComposeScene(width = width, height = height, density = scale, coroutineContext = timer) { content() }
+        val shown = @Composable { CompositionLocalProvider(LocalSystemTheme provides SystemTheme.Light) { content() } }
+        val scene = if (timer == null) ImageComposeScene(width = width, height = height, density = scale) { shown() }
+        else ImageComposeScene(width = width, height = height, density = scale, coroutineContext = timer) { shown() }
         try {
             var nanos = 0L
             repeat(frames) {
@@ -182,7 +187,7 @@ class ScreenshotTest {
     }
 
     private fun warmImages(width: Int, height: Int, density: Density, frames: Int, content: @Composable () -> Unit) {
-        val scene = ImageComposeScene(width = width, height = height, density = density) { content() }
+        val scene = ImageComposeScene(width = width, height = height, density = density) { CompositionLocalProvider(LocalSystemTheme provides SystemTheme.Light) { content() } }
         try {
             repeat(frames) { scene.render(it * 50_000_000L).close(); Thread.sleep(20) }
         } finally {

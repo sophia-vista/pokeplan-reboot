@@ -134,18 +134,7 @@ internal fun SettingBlock(content: @Composable () -> Unit) {
 
 @Composable
 internal fun SettingSwitch(label: String, on: Boolean, detail: String? = null, onChange: (Boolean) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).focusRing(DialogueShape)
-            .toggleable(value = on, role = Role.Switch, onValueChange = onChange)
-            .padding(vertical = Spacing.S),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(label, style = MaterialTheme.typography.bodyLarge)
-            if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        }
-        PixelToggle(on)
-    }
+    app.pokeplan.ui.theme.ToggleRow(label, on, Modifier.padding(vertical = Spacing.S), detail, onChange)
 }
 
 @Composable

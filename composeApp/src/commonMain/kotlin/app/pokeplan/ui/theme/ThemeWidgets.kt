@@ -247,9 +247,20 @@ fun StatChip(text: String, icon: @Composable () -> Unit, modifier: Modifier = Mo
             .pixelPlate()
             .padding(start = Spacing.XS, end = Spacing.M),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.XS),
     ) {
         icon()
         RollingNumber(text, MaterialTheme.typography.bodyLarge)
+    }
+}
+
+@Composable
+fun CountBadge(count: Int, modifier: Modifier = Modifier) {
+    Box(
+        modifier.defaultMinSize(minWidth = Spacing.XXL, minHeight = Spacing.XXL).background(Pixel.Red, DialogueShape).padding(horizontal = Spacing.XS),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text("$count", style = MaterialTheme.typography.labelMedium, color = onFill(Pixel.Red), maxLines = 1)
     }
 }
 
