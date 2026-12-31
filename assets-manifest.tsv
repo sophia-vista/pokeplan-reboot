@@ -2245,7 +2245,7 @@ asset	files/move-fx/moves.tsv	move-fx	attack-effect	-	sky-rom	Chunsoft, Nintendo
 asset	files/npc/kecleon-purple.png	npc	sprite	0352	spritecollab-keeper	Chunsoft, Top_Kec	assets/npc/kecleon-purple.png	7ea4844375b5810236c9340c6aa2fd895b25d3f247e13d5d239c7ae857eba85c	1051
 asset	files/paldea/court.png	paldea	tournament	-	paldea-pictures	Nintendo, Game Freak, Creatures	assets/paldea/court.png	8a0cd30473827c12f6b951dd83502b7179c58787e81a8112001272203806e12c	70125
 asset	files/paldea/league.png	paldea	tournament	-	paldea-pictures	Nintendo, Game Freak, Creatures	assets/paldea/league.png	19a8b41344607ba4588a0cefba034ab8deead44fc9fd3d74e995dc986037e323	870580
-asset	files/paldea/showdown.js	paldea	engine	-	showdown-sim	Guangcong Luo and Pokemon Showdown contributors	assets/paldea/showdown.js	d19b8cda9a09df3c33f2f8c9d74acaf1249c2aba560cdce36fa3e13bd688a5ff	6568563
+asset	files/paldea/showdown.js	paldea	engine	-	showdown-sim	Guangcong Luo and Pokemon Showdown contributors	assets/paldea/showdown.js	11acb087002122ce093104a32898ea0f18559e9c9dac48027b320cc81db5c822	6572876
 asset	files/pelago/bean.png	pelago	pelago	-	poke-pelago	Nintendo, Game Freak, Creatures	assets/pelago/bean.png	32bb3836245dcdadf96467451defd05203e473adff9976d58c5657f50df8b8c0	1366
 asset	files/pelago/beans.png	pelago	pelago	-	poke-pelago	Nintendo, Game Freak, Creatures	assets/pelago/beans.png	58e61efd60a0e6ab3429e8a0b8371878235fd41753001e4ac2b59336a8b98a27	141014
 asset	files/pelago/berries.png	pelago	pelago	-	poke-pelago	Nintendo, Game Freak, Creatures	assets/pelago/berries.png	fc7798530392297ca73c5e033ddae79db1938ebf714d9ed951af5acd1d240257	139491

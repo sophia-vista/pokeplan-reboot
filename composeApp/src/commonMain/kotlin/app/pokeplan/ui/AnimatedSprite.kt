@@ -194,6 +194,7 @@ fun AnimatedSprite(
     soak: Boolean = false,
     keepScale: Boolean = false,
     keepHead: Boolean = false,
+    alignFeet: Boolean = false,
     featured: Boolean = false,
     scene: Boolean = false,
     flash: () -> Float = { 0f },
@@ -267,6 +268,7 @@ fun AnimatedSprite(
     }
     val waterline = remember(image, a, soak) { if (soak) waterline(image, a.width, a.height) else null }
     val headroom = remember(image, a, keepHead) { if (keepHead) headroom(image, a.width, a.height) else 0 }
+    val feet = remember(image, a, alignFeet) { if (alignFeet) feetRows(image, a.width, a.height, a.frames) else IntArray(0) }
     val older = !idle.dir.startsWith("pmd")
     Canvas(modifier.size(size).semantics { contentDescription = description }) {
         val box = if (keepScale) size.toPx() - ground.toPx() else min(this.size.width, this.size.height - ground.toPx())
@@ -278,8 +280,9 @@ fun AnimatedSprite(
         val foot = if (older) olderFooting(a.width, a.height, centre, line, scale, scenePixel ?: scale)
         else footing(a.ground, a.height, frame, centre, line, scale, if (keepIn) (this.size.height - line).toInt() else Int.MAX_VALUE)
         val left = foot.left
-        val lower = if (keepHead) (-headroom * scale - foot.top).coerceAtLeast(0) else if (keepIn) (-foot.top).coerceIn(0, (this.size.height - line).toInt()) else 0
-        val top = foot.top + lower
+        val base = if (alignFeet) line - feet[frame.coerceAtMost(a.frames - 1)] * scale else foot.top
+        val lower = if (keepHead) (-headroom * scale - base).coerceAtLeast(0) else if (keepIn) (-base).coerceIn(0, (this.size.height - line).toInt()) else 0
+        val top = base + lower
         val above = waterline ?: a.height
         val sunk = if (soak) (this.size.height - ground.toPx()).toInt() / scale * scale - above * scale - top else 0
         ripple?.let { rippleAt(it, (this.size.width / 2).toInt(), (this.size.height - ground.toPx()).toInt(), if (older) scenePixel ?: scale else scale) }
@@ -315,6 +318,15 @@ private fun headroom(sheet: ImageBitmap, width: Int, height: Int): Int {
     sheet.readPixels(pixels, width = width, height = height)
     return (0 until height).firstOrNull { y -> (0 until width).any { x -> pixels[y * width + x] ushr 24 != 0 } } ?: 0
 }
+
+private fun feetRows(sheet: ImageBitmap, width: Int, height: Int, frames: Int): IntArray {
+    val pixels = IntArray(sheet.width * sheet.height)
+    sheet.readPixels(pixels)
+    return IntArray(frames) { frame -> feetRow(pixels, width, height, sheet.width, frame * width) }
+}
+
+internal fun feetRow(pixels: IntArray, width: Int, height: Int, stride: Int = width, from: Int = 0): Int =
+    (height - 1 downTo 0).firstOrNull { y -> (from until from + width).any { x -> pixels[y * stride + x] ushr 24 != 0 } }?.plus(1) ?: height
 
 internal fun soaked(top: Int, bottom: Int): Int = bottom - ((bottom - top) * SOAKED_UNDER).toInt()
 
