@@ -30,9 +30,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import app.pokeplan.app.world.aceAct
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.dex.FormInfo
@@ -286,27 +289,35 @@ private fun Court(foe: FormInfo, mine: FormInfo, shiny: Boolean, maxed: Boolean,
     val striking = strike != rested && !still
     BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(COURT_SHAPE)) {
         val scale = (constraints.maxWidth / COURT_WIDE).coerceAtLeast(1)
+        val density = LocalDensity.current
         val box = pixelsDp(SPRITE_BOX * scale)
         val foeLeft = maxWidth * 0.81f - box / 2
-        val foeTop = maxHeight * 0.85f - box
+        val foeTop = courtTop(density, maxHeight, box, scale)
         court?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, filterQuality = FilterQuality.High) }
         Box(Modifier.offset(foeLeft, foeTop)) {
             AnimatedSprite(
-                foe.id, false, Dex.species(foe.speciesId).name, size = box, animate = !still, ground = pixelsDp(0), fixedScale = scale, keepHead = true, mirror = true,
+                foe.id, false, Dex.species(foe.speciesId).name, size = box, animate = !still, ground = pixelsDp(0), fixedScale = scale, keepHead = true, alignFeet = true, mirror = true,
                 action = if (striking) SpriteAction.ATTACK_SIDE else SpriteAction.IDLE_SIDE, actionKey = strike,
             )
         }
         val mineScale = if (maxed) scale + 1 else scale
         val mineBox = pixelsDp(SPRITE_BOX * mineScale)
         val mineLeft = maxWidth * 0.19f - mineBox / 2
-        val mineTop = maxHeight * 0.85f - box
+        val mineTop = courtTop(density, maxHeight, mineBox, mineScale)
         Box(Modifier.offset(mineLeft, mineTop)) {
             AnimatedSprite(
-                mine.id, shiny, Dex.species(mine.speciesId).name, size = mineBox, animate = !still, ground = pixelsDp(0), fixedScale = mineScale, keepHead = true,
+                mine.id, shiny, Dex.species(mine.speciesId).name, size = mineBox, animate = !still, ground = pixelsDp(0), fixedScale = mineScale, keepHead = true, alignFeet = true,
                 action = if (striking) SpriteAction.ATTACK_SIDE else SpriteAction.IDLE_SIDE, actionKey = strike, onActionDone = { rested = strike },
             )
         }
     }
+}
+
+internal fun courtTopPx(height: Float, box: Float, pixel: Int): Float =
+    height * 0.85f - ((minOf(box, height) / pixel).toInt() * pixel)
+
+private fun courtTop(density: Density, height: Dp, box: Dp, pixel: Int): Dp = with(density) {
+    courtTopPx(height.toPx(), box.toPx(), pixel).toDp()
 }
 
 private fun label(name: String, level: Int, side: AceSide): String =
