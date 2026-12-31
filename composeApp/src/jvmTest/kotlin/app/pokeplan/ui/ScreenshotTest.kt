@@ -3431,6 +3431,65 @@ class ScreenshotTest {
     }
 
     @Test
+    fun cookingLibraryScreens() {
+        val library = app.pokeplan.base.CookingContent.decode(File("../assets/cooking/library.json").readText())
+        val store = storeWithTeam()
+        store.markRewardsSeen()
+        val model = AppModel(store)
+        val saved = model.base.addRecipe(app.pokeplan.base.Recipe("", "Chicken adobo", category = "Dinner", servings = 4, prepMinutes = 10, cookMinutes = 45, ingredients = listOf("1 kg chicken", "1/2 cup soy sauce", "6 cloves garlic"), steps = listOf("Marinate the chicken.", "Brown the chicken."))).record!!
+        model.base.toggleRecipeFavorite(saved.id)
+        model.base.addRecipe(app.pokeplan.base.Recipe("", "Garlic rice", category = "Side", servings = 2, ingredients = listOf("1 cup rice", "2 cloves garlic"), steps = listOf("Fry the garlic.", "Toss with rice.")))
+        fun page(name: String, height: Int, content: @Composable () -> Unit) = render("cooking-$name", height = height, frames = 80) {
+            PixelTheme(dark = false) {
+                Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(20.dp)) {
+                    Column(Modifier.fillMaxSize()) { content() }
+                }
+            }
+        }
+        page("my-recipes", 1100) {
+            app.pokeplan.ui.base.RecipesTab(model, app.pokeplan.ui.base.RecipesState(null), null) {}
+        }
+        page("explore", 1900) {
+            val state = app.pokeplan.ui.base.RecipesState(null).apply { section = app.pokeplan.ui.base.RecipesSection.EXPLORE }
+            app.pokeplan.ui.base.RecipesMainTabs(state, app.pokeplan.ui.base.accent)
+            app.pokeplan.ui.base.RecipesSearchField(state)
+            app.pokeplan.ui.base.CookingLibraryContent(model, library, state, {}, {}, {}, {})
+        }
+        page("learn", 1900) {
+            val state = app.pokeplan.ui.base.RecipesState(null).apply { section = app.pokeplan.ui.base.RecipesSection.LEARN }
+            app.pokeplan.ui.base.RecipesMainTabs(state, app.pokeplan.ui.base.accent)
+            app.pokeplan.ui.base.RecipesSearchField(state)
+            app.pokeplan.ui.base.CookingLibraryContent(model, library, state, {}, {}, {}, {})
+        }
+        page("burger-builder", 2600) {
+            val state = app.pokeplan.ui.base.RecipesState(null).apply {
+                section = app.pokeplan.ui.base.RecipesSection.EXPLORE
+                openRef = app.pokeplan.ui.base.LibraryRef(app.pokeplan.base.LibraryHitKind.FRAMEWORK, "framework.burger")
+            }
+            app.pokeplan.ui.base.RecipesMainTabs(state, app.pokeplan.ui.base.accent)
+            app.pokeplan.ui.base.RecipesSearchField(state)
+            app.pokeplan.ui.base.CookingLibraryContent(model, library, state, {}, {}, {}, {})
+        }
+        page("guide-safety", 1900) {
+            val state = app.pokeplan.ui.base.RecipesState(null).apply {
+                section = app.pokeplan.ui.base.RecipesSection.LEARN
+                openRef = app.pokeplan.ui.base.LibraryRef(app.pokeplan.base.LibraryHitKind.GUIDE, "guide.chicken-safety")
+            }
+            app.pokeplan.ui.base.CookingLibraryContent(model, library, state, {}, {}, {}, {})
+        }
+        page("cook-guidance", 1300) {
+            val framework = library.frameworks.first { it.id == "framework.chicken-rice-bowl" }
+            val selections = framework.slots.associate { it.id to app.pokeplan.base.FrameworkSelection(it.defaultOptionIds) }
+            val recipe = app.pokeplan.base.CookingContent.build(library, framework.id, selections).recipe!!
+            val state = app.pokeplan.ui.base.RecipesState(null).apply {
+                startCooking(recipe.id)
+                cookIndex = 4
+            }
+            app.pokeplan.ui.base.CookView(model, recipe, 2, library, state, {}) {}
+        }
+    }
+
+    @Test
     fun basePages() {
         listOf("chore", "supply", "item", "recipe").forEach { kind ->
             basePage("base-record-$kind", null, height = 1500) { model -> RecordPreview(model, kind) }
