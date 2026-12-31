@@ -1,5 +1,11 @@
 # Game mechanics
 
+## Kanto Safari Zone
+
+The park runs while its screen is active, without numbered days. Habitat families hold up to 3, 5 or 8 residents, depending on their home's level. Four care needs drop every ten active minutes and can be restored manually or by trained staff. Good care advances breeding, individual evolution and the weekly take-home egg. Closed gates stop guests but not active care; time away does not advance these processes.
+
+One guest arrives every 15 active seconds while the gates are open. Admission controls ticket price and whether guests may catch individually designated surplus. Founders and shinies cannot be designated. Ticket income, stalls, rides, costs, reputation and park prizes settle on arrival. Rules and starting values are in `pokelife/MODULES/REGION_GAMES.md`.
+
 ## Battle Points and item access
 
 Kecleon sells evolution requirements, supported form items, Lures, fossils, Apricorns and held perks permanently. The Camp crafts a Ball from the matching Apricorn. The Battle Shop uses shared BP for training and battle items. Regional prize choices wait at the same counter. The first Dynamax Band still comes from Dusty Bowl floor 9. Old Mega Zygarde stones stay in saves without granting a form or bonus while its art is missing.

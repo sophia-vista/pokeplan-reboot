@@ -1249,6 +1249,29 @@ class ScreenshotTest {
     }
 
     @Test
+    fun worldSafariContinuous() {
+        val store = started()
+        val model = AppModel(store)
+        render("safari-live-interaction", height = 1100, frames = 50, interact = { scene ->
+            fun tap(x: Float, y: Float) {
+                val at = androidx.compose.ui.geometry.Offset(x, y)
+                scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at)
+                scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at)
+                repeat(16) { frameNanos += 50_000_000; scene.render(frameNanos).close(); Thread.sleep(20) }
+            }
+            tap(270f, 775f)
+            assertTrue(store.data.world.safariLive?.open == true)
+            tap(120f, 180f)
+        }) {
+            PixelTheme(true) {
+                Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                    app.pokeplan.ui.world.SafariView(model, {})
+                }
+            }
+        }
+    }
+
+    @Test
     fun worldSafari() {
         val home = app.pokeplan.world.SafariPlace.TALL_GRASS
         fun plot(r: app.pokeplan.world.SafariResident) = app.pokeplan.world.SafariPlot(r.home, r)
@@ -1302,6 +1325,9 @@ class ScreenshotTest {
         shot("safari-plan-dark", true, built)
         shot("safari-plan-light", false, built)
         shot("safari-plan-large-dark", true, built, 1.5f)
+        shot("safari-family-dark", true, built, taps = listOf(120f to 280f))
+        shot("safari-family-light", false, built, taps = listOf(120f to 280f))
+        shot("safari-family-large-dark", true, built, 1.5f, taps = listOf(120f to 280f))
         val wide = dressed.copy(
             fame = 120, money = 900, rides = setOf(app.pokeplan.world.SafariResident.TAUROS),
             plots = dressed.plots - 5 + (8 to plot(app.pokeplan.world.SafariResident.TAUROS)) + (13 to plot(app.pokeplan.world.SafariResident.DODUO)),

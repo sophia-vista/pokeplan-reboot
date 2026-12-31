@@ -85,7 +85,7 @@ private const val FRIEND_DAYS = 3
 private enum class SafariStep { LOOK, MOVE, CHANGE }
 
 @Composable
-internal fun SafariView(model: AppModel, onBack: () -> Unit) {
+internal fun LegacySafariView(model: AppModel, onBack: () -> Unit) {
     var park by remember { mutableStateOf(model.data.world.safari) }
     var day by remember { mutableStateOf(model.data.world.safariDay) }
     var selected by remember { mutableStateOf<Int?>(null) }
@@ -287,7 +287,7 @@ private fun name(resident: SafariResident): String = Dex.species(resident.specie
 
 private fun name(park: SafariPark, resident: SafariResident): String = Dex.species(Safari.species(park, resident)).name
 
-private fun friendVisit(model: AppModel, park: SafariPark): SafariGuestFriend? {
+internal fun friendVisit(model: AppModel, park: SafariPark): SafariGuestFriend? {
     val random = Random(park.seed * 211 + park.day)
     if (!model.link.safariOn || random.nextInt(FRIEND_DAYS) != 0) return null
     val person = model.linkData.people.filter { !it.isMe && !it.archived && model.link.safariPool(it.id).isNotEmpty() }.randomOrNull(random) ?: return null
@@ -315,7 +315,7 @@ internal fun safariMoney(value: Int): String {
 }
 
 @Composable
-private fun ParkPurse(park: SafariPark) {
+internal fun ParkPurse(park: SafariPark) {
     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
         Purse(safariMoney(park.money), "park money")
         StarRow(park.stars, "${park.stars} of ${Safari.STAR_FAME.size} park stars", Pixel.Yellow, Color.White)
@@ -391,7 +391,7 @@ private fun HomeSheet(park: SafariPark, plot: Int, moving: Boolean, onMove: () -
 }
 
 @Composable
-private fun SafariChoices(park: SafariPark, plot: Int, modifier: Modifier, onClose: () -> Unit, onPick: ((SafariPark) -> SafariPark) -> Unit) {
+internal fun SafariChoices(park: SafariPark, plot: Int, modifier: Modifier, onClose: () -> Unit, onPick: ((SafariPark) -> SafariPark) -> Unit) {
     val here = park.plots[plot]
     fun price(cost: Int, stars: Int): String = if (park.stars < stars) "At $stars ${if (stars == 1) "star" else "stars"}" else "$cost"
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.L, vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -416,7 +416,7 @@ private fun SafariChoices(park: SafariPark, plot: Int, modifier: Modifier, onClo
             if (have > 0) FactRow(place.label, value = if (park.plots.values.count { it.place == place } < have) "Settle in" else "Move here", onClick = { onPick { Safari.setUp(it, place, plot) } })
             Safari.placePrice(park, place)?.let { cost ->
                 val ready = park.money >= cost && park.stars >= place.stars
-                FactRow(if (have > 0) "Another ${place.label.lowercase()}" else place.label, if (place == SafariPlace.STALL) "Guests buy lunch" else "Brings 2 more guests a day", action = "Build $cost".takeIf { ready }, value = if (ready) "" else price(cost, place.stars), onClick = if (ready) ({ onPick { Safari.build(it, place, plot) } }) else null)
+                FactRow(if (have > 0) "Another ${place.label.lowercase()}" else place.label, if (place == SafariPlace.STALL) "Guests buy lunch" else "Draws more guests", action = "Build $cost".takeIf { ready }, value = if (ready) "" else price(cost, place.stars), onClick = if (ready) ({ onPick { Safari.build(it, place, plot) } }) else null)
             }
         }
         if (others.isNotEmpty()) WorldHead("Invite someone new")

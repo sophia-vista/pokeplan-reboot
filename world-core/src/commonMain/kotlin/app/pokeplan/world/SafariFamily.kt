@@ -1,0 +1,145 @@
+package app.pokeplan.world
+
+import app.pokeplan.core.dex.Dex
+import kotlinx.serialization.Serializable
+
+@Serializable
+data class SafariAnimal(
+    val species: Int,
+    val shiny: Boolean = false,
+    val founder: Boolean = false,
+    val available: Boolean = false,
+    val happyMillis: Long = 0,
+)
+
+@Serializable
+data class SafariFamily(
+    val animals: List<SafariAnimal>,
+    val fed: Int = 3,
+    val clean: Int = 3,
+    val cared: Int = 3,
+    val enriched: Int = 3,
+    val careMillis: Long = 0,
+    val breedingMillis: Long = 0,
+)
+
+enum class SafariCare(val worker: SafariWorker) {
+    FEED(SafariWorker.CHANSEY), CLEAN(SafariWorker.MACHOP), CARE(SafariWorker.CHANSEY), ENRICH(SafariWorker.GROWLITHE),
+}
+
+data class SafariConversion(
+    val park: SafariPark,
+    val day: SafariDay?,
+    val families: Map<Int, SafariFamily>,
+)
+
+object SafariFamilies {
+    const val CARE_INTERVAL = 10 * 60_000L
+    const val BREEDING_INTERVAL = 5 * 60_000L
+    const val EVOLUTION_INTERVAL = 30 * 60_000L
+    const val CARE_MAX = 3
+    const val CARE_GOOD = 2
+
+    fun fromPark(park: SafariPark, plot: Int): SafariFamily? {
+        val resident = park.plots[plot]?.resident ?: return null
+        return SafariFamily(listOf(SafariAnimal(Safari.species(park, resident), resident in park.shiny, founder = true)))
+    }
+
+    fun convert(park: SafariPark, day: SafariDay?, week: Long, date: Long): SafariConversion? {
+        if (day != null && day.books == null && day.day != park.day) return null
+        val (settledPark, settledDay) = if (day != null && day.books == null) {
+            Safari.close(park, day.copy(millis = Safari.OPEN_MILLIS), week, date)
+        } else {
+            park to day
+        }
+        val families = settledPark.plots.keys.mapNotNull { plot -> fromPark(settledPark, plot)?.let { plot to it } }.toMap()
+        return SafariConversion(settledPark, settledDay, families)
+    }
+
+    fun capacity(level: Int): Int = when {
+        level <= 0 -> 3
+        level == 1 -> 5
+        else -> 8
+    }
+
+    fun addOffspring(family: SafariFamily, level: Int): SafariFamily {
+        val first = family.animals.firstOrNull() ?: return family
+        if (family.animals.size >= capacity(level)) return family
+        return family.copy(animals = family.animals + SafariAnimal(Dex.lineRoot(first.species)))
+    }
+
+    fun tend(family: SafariFamily, care: SafariCare): SafariFamily = when (care) {
+        SafariCare.FEED -> family.copy(fed = CARE_MAX)
+        SafariCare.CLEAN -> family.copy(clean = CARE_MAX)
+        SafariCare.CARE -> family.copy(cared = CARE_MAX)
+        SafariCare.ENRICH -> family.copy(enriched = CARE_MAX)
+    }
+
+    fun evolve(family: SafariFamily, index: Int, species: Int): SafariFamily {
+        val animal = family.animals.getOrNull(index) ?: return family
+        if (animal.happyMillis < EVOLUTION_INTERVAL || Dex.evolutionsFrom(animal.species).none { it.to == species }) return family
+        return family.copy(animals = family.animals.mapIndexed { i, it ->
+            if (i == index) it.copy(species = species, happyMillis = 0) else it
+        })
+    }
+
+    internal fun automate(family: SafariFamily, automatic: Set<SafariCare>): SafariFamily {
+        var state = family
+        if (SafariCare.FEED in automatic && state.fed < CARE_GOOD) state = tend(state, SafariCare.FEED)
+        if (SafariCare.CLEAN in automatic && state.clean < CARE_GOOD) state = tend(state, SafariCare.CLEAN)
+        if (SafariCare.CARE in automatic && state.cared < CARE_GOOD) state = tend(state, SafariCare.CARE)
+        if (SafariCare.ENRICH in automatic && state.enriched < CARE_GOOD) state = tend(state, SafariCare.ENRICH)
+        return state
+    }
+
+    fun advance(family: SafariFamily, level: Int, millis: Long, active: Boolean, automatic: Set<SafariCare> = emptySet()): SafariFamily {
+        if (!active || millis <= 0) return family
+        var state = automate(family, automatic)
+        var left = millis
+        while (left > 0) {
+            if (state.fed == 0 && state.clean == 0 && state.cared == 0 && state.enriched == 0) {
+                return state.copy(careMillis = (state.careMillis + left % CARE_INTERVAL) % CARE_INTERVAL)
+            }
+            val happy = minOf(state.fed, state.clean, state.cared, state.enriched) >= CARE_GOOD
+            val breeding = happy && state.animals.isNotEmpty() && state.animals.size < capacity(level)
+            val toCare = CARE_INTERVAL - state.careMillis
+            val toBirth = if (breeding) BREEDING_INTERVAL - state.breedingMillis else Long.MAX_VALUE
+            val step = minOf(left, toCare, toBirth)
+            state = state.copy(
+                animals = if (happy) state.animals.map { animal ->
+                    val kept = animal.happyMillis.coerceIn(0, EVOLUTION_INTERVAL)
+                    animal.copy(happyMillis = kept + minOf(step, EVOLUTION_INTERVAL - kept))
+                } else state.animals,
+                careMillis = state.careMillis + step,
+                breedingMillis = state.breedingMillis + if (breeding) step else 0,
+            )
+            left -= step
+            if (state.breedingMillis == BREEDING_INTERVAL) {
+                state = addOffspring(state, level).copy(breedingMillis = 0)
+            }
+            if (state.careMillis == CARE_INTERVAL) {
+                state = state.copy(
+                    fed = (state.fed - 1).coerceAtLeast(0),
+                    clean = (state.clean - 1).coerceAtLeast(0),
+                    cared = (state.cared - 1).coerceAtLeast(0),
+                    enriched = (state.enriched - 1).coerceAtLeast(0),
+                    careMillis = 0,
+                )
+                state = automate(state, automatic)
+            }
+        }
+        return state
+    }
+
+    fun designate(family: SafariFamily, index: Int, available: Boolean): SafariFamily {
+        val animal = family.animals.getOrNull(index) ?: return family
+        if (animal.founder || animal.shiny) return family
+        return family.copy(animals = family.animals.mapIndexed { i, it -> if (i == index) it.copy(available = available) else it })
+    }
+
+    fun catch(family: SafariFamily, index: Int): SafariFamily {
+        val animal = family.animals.getOrNull(index) ?: return family
+        if (!animal.available || animal.founder || animal.shiny) return family
+        return family.copy(animals = family.animals.filterIndexed { i, _ -> i != index })
+    }
+}

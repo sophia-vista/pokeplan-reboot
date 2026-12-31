@@ -67,6 +67,7 @@ import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.world.Safari
 import app.pokeplan.world.SafariCourier
 import app.pokeplan.world.SafariDay
+import app.pokeplan.world.SafariFamily
 import app.pokeplan.world.SafariJob
 import app.pokeplan.world.SafariPark
 import app.pokeplan.world.SafariPlace
@@ -360,10 +361,11 @@ private fun rememberSafariArt(park: SafariPark): Map<String, ImageBitmap> {
 }
 
 @Composable
-private fun rememberMons(park: SafariPark, buddy: Pair<Int, Boolean>?, extras: List<Int>): Map<MonKey, Strip> {
-    val wanted = remember(park.plots, park.shiny, park.grown, park.jobs, buddy, extras) {
+private fun rememberMons(park: SafariPark, buddy: Pair<Int, Boolean>?, extras: List<Int>, families: Map<Int, SafariFamily>?): Map<MonKey, Strip> {
+    val wanted = remember(park.plots, park.shiny, park.grown, park.jobs, buddy, extras, families) {
         (park.plots.values.mapNotNull { it.resident }.map { formOf(park, it) to (it in park.shiny) } +
-            SafariWorker.entries.map { formOf(park, it) to false } + extras.map { Dex.defaultForm(it).id to false } + listOfNotNull(buddy)).distinct()
+            SafariWorker.entries.map { formOf(park, it) to false } + extras.map { Dex.defaultForm(it).id to false } +
+            families.orEmpty().values.flatMap { family -> family.animals.map { Dex.defaultForm(it.species).id to it.shiny } } + listOfNotNull(buddy)).distinct()
     }
     val strips by produceState(emptyMap<MonKey, Strip>(), wanted) {
         value = wanted.flatMap { (id, shiny) -> FACINGS.mapNotNull { facing -> strip(id, facing, shiny)?.let { MonKey(id, shiny, facing) to it } } }.toMap()
@@ -433,6 +435,7 @@ private fun DrawScope.park(
     park: SafariPark, day: SafariDay?, art: Map<String, ImageBitmap>, mons: Map<MonKey, Strip>, routes: List<Route>,
     buddy: Pair<Int, Boolean>?, visit: Route, walks: Map<SafariResident, Walk>, greeted: Float, clock: Float, seconds: Float, still: Boolean,
     friend: SafariGuestFriend?, friendTour: Route, sight: Sight, gifts: List<Int>, riders: Set<SafariResident>,
+    families: Map<Int, SafariFamily>?, liveRoutes: List<Route>,
 ) {
     val moving = if (still) 0f else clock
     art["safari/park"]?.let { pixels(it, 0f, 0f) }
@@ -455,7 +458,14 @@ private fun DrawScope.park(
     val away = day?.troubles?.filter { it.job == SafariJob.WANDER && (day.waits(it) || day.helping(it)) }.orEmpty()
     park.plots.forEach { (plot, here) ->
         val resident = here.resident
-        if (resident != null) {
+        if (resident != null && families != null) {
+            val animals = families[plot]?.animals.orEmpty()
+            animals.forEachIndexed { who, animal ->
+                resting(plot, who, animals.size, walks[resident].takeIf { who == 0 }, clock, still)?.let { pose ->
+                    mon(Dex.defaultForm(animal.species).id, animal.shiny, pose, who * 0.4f)
+                }
+            }
+        } else if (resident != null) {
             val form = formOf(park, resident)
             val many = crowd(Safari.draw(park, resident))
             val out = away.firstOrNull { it.plot == plot }
@@ -476,6 +486,11 @@ private fun DrawScope.park(
     }
     park.egg?.let { item("mystery-egg", middle(it.plot), (top(it.plot) + 5) * CELL + 12f) }
     if (day == null) {
+        liveRoutes.forEachIndexed { i, route ->
+            val time = (clock + i * ARRIVE_SECONDS) % route.ends
+            val pose = (if (still) route.still(time) else route.at(time)) ?: return@forEachIndexed
+            art["safari/guest_${LOOKS[i % LOOKS.size]}"]?.let { image -> layers += pose.y to { guest(image, pose, clock) } }
+        }
         if (buddy != null && park.plots.isNotEmpty()) buddyPose(visit, clock, still)?.let { pose ->
             mon(buddy.first, buddy.second, pose, 0f)
             val stop = visit.stops.firstOrNull { clock % visit.ends in it.from..it.from + EMOTE_SECONDS }
@@ -547,6 +562,7 @@ internal fun SafariMap(
     park: SafariPark, day: SafariDay?, clock: State<Float>, dayTime: () -> Float, still: Boolean, buddy: Pair<Int, Boolean>?,
     friend: SafariGuestFriend?, selected: Int?, moving: Boolean, scroll: ScrollState, modifier: Modifier, onPlot: (Int) -> Unit, onBuddy: () -> Unit, onTrouble: (Int) -> Unit,
     gifts: List<Int> = emptyList(), onGift: () -> Unit = {}, locks: Map<Int, Int> = emptyMap(), main: Boolean = true,
+    families: Map<Int, SafariFamily>? = null, liveGuests: Int = 0,
 ) {
     val art = rememberSafariArt(park)
     val visitor = remember(park.day, park.seed, main) { if (main) Safari.visitor(park) else null }
@@ -554,9 +570,12 @@ internal fun SafariMap(
     var found by remember(park.day) { mutableStateOf<Float?>(null) }
     var said by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(said) { if (said != null) { delay(SAID_MILLIS); said = null } }
-    val mons = rememberMons(park, buddy, listOfNotNull(friend?.species, visitor?.species) + gifts)
+    val mons = rememberMons(park, buddy, listOfNotNull(friend?.species, visitor?.species) + gifts, families)
     val friendTour = remember(park.plots) { route(park, Random(park.seed * 31 + park.day + FRIEND_KEY), 0f) }
     val tours = remember(day?.seed) { day?.let { routes(park, it) }.orEmpty() }
+    val liveRoutes = remember(park.plots, park.seed, liveGuests) {
+        if (park.plots.isNotEmpty()) List(liveGuests.coerceIn(0, 3)) { route(park, Random(park.seed * 37 + it), 0f) } else emptyList()
+    }
     val visit = remember(park.plots) { route(park, Random(park.seed * 31 + park.day + BUDDY_KEY), 0f) }
     val arrivals = remember { Arrivals() }
     val walks = remember(park.plots) { arrivals.see(park, Snapshot.withoutReadObservation { clock.value }) }
@@ -576,7 +595,7 @@ internal fun SafariMap(
             Canvas(Modifier.size(unit * MAP_WIDTH, unit * MAP_HEIGHT)) {
                 val seconds = dayTime()
                 withTransform({ scale(unitPx, unitPx, Offset.Zero); translate(-MAP_EDGE.toFloat(), 0f) }) {
-                    park(park, day, art, mons, tours, buddy, visit, walks, greeted, clock.value, seconds, still, friend, friendTour, Sight(park, visitor, found), gifts, riders)
+                    park(park, day, art, mons, tours, buddy, visit, walks, greeted, clock.value, seconds, still, friend, friendTour, Sight(park, visitor, found), gifts, riders, families, liveRoutes)
                     for (plot in 0 until Safari.PLOTS) if (plot == selected || moving) drawRect(
                         accent, Offset(left(plot) * CELL.toFloat(), top(plot) * CELL.toFloat()), Size(HOME_WIDTH * CELL.toFloat(), HOME_HEIGHT * CELL.toFloat()),
                         alpha = if (plot == selected) 1f else DIM, style = Stroke(if (plot == selected) 2f else 1f),
