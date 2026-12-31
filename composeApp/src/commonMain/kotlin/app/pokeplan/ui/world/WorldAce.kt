@@ -287,23 +287,23 @@ private fun Court(foe: FormInfo, mine: FormInfo, shiny: Boolean, maxed: Boolean,
     BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(COURT_SHAPE)) {
         val scale = (constraints.maxWidth / COURT_WIDE).coerceAtLeast(1)
         val box = pixelsDp(SPRITE_BOX * scale)
-        val foeLeft = maxWidth * 0.75f - box / 2
-        val foeTop = (maxHeight - box) / 2
+        val foeLeft = maxWidth * 0.81f - box / 2
+        val foeTop = maxHeight * 0.85f - box
         court?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, filterQuality = FilterQuality.High) }
         Box(Modifier.offset(foeLeft, foeTop)) {
             AnimatedSprite(
-                foe.id, false, Dex.species(foe.speciesId).name, size = box, animate = !still, ground = pixelsDp(0), fixedScale = scale, keepHead = true,
-                action = if (striking) SpriteAction.ATTACK else SpriteAction.IDLE, actionKey = strike,
+                foe.id, false, Dex.species(foe.speciesId).name, size = box, animate = !still, ground = pixelsDp(0), fixedScale = scale, keepHead = true, mirror = true,
+                action = if (striking) SpriteAction.ATTACK_SIDE else SpriteAction.IDLE_SIDE, actionKey = strike,
             )
         }
-        val mineScale = if (maxed) scale + (scale / 2).coerceAtLeast(1) else scale
+        val mineScale = if (maxed) scale + 1 else scale
         val mineBox = pixelsDp(SPRITE_BOX * mineScale)
-        val mineLeft = maxWidth * 0.25f - mineBox / 2
-        val mineTop = (maxHeight - mineBox) / 2
+        val mineLeft = maxWidth * 0.19f - mineBox / 2
+        val mineTop = maxHeight * 0.85f - box
         Box(Modifier.offset(mineLeft, mineTop)) {
             AnimatedSprite(
                 mine.id, shiny, Dex.species(mine.speciesId).name, size = mineBox, animate = !still, ground = pixelsDp(0), fixedScale = mineScale, keepHead = true,
-                action = if (striking) SpriteAction.ATTACK_UP else SpriteAction.IDLE_UP, actionKey = strike, onActionDone = { rested = strike },
+                action = if (striking) SpriteAction.ATTACK_SIDE else SpriteAction.IDLE_SIDE, actionKey = strike, onActionDone = { rested = strike },
             )
         }
     }
