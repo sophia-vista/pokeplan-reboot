@@ -3,6 +3,7 @@ package app.pokeplan.world
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.dex.FormInfo
 import app.pokeplan.core.dex.PokemonType
+import app.pokeplan.core.pokemon.FormRoutes
 import app.pokeplan.core.pokemon.Items
 import app.pokeplan.core.pokemon.Moveset
 import app.pokeplan.core.pokemon.OwnedPokemon
@@ -24,6 +25,8 @@ data class AceSet(
     val nature: String = "",
     val level: Int = 50,
     val tera: String = "",
+    val mega: String = "",
+    val band: Boolean = false,
     val ivs: AceStats = AceStats(),
     val evs: AceStats = AceStats(),
 )
@@ -66,11 +69,32 @@ data class AceSide(
     val status: String = "",
     val order: Int = 1,
     val tera: String = "",
+    val changes: String = "",
+    val details: List<String> = emptyList(),
+    val types: String = "",
+    val mega: Boolean = false,
+    val maxed: Boolean = false,
     val teraType: String = "",
 )
 
 @Serializable
-data class AceMove(val name: String = "", val pp: Int = 0, val maxpp: Int = 0, val disabled: Boolean = false)
+data class AceMoveInfo(val type: String = "", val match: String = "", val summary: String = "", val description: String = "")
+
+@Serializable
+data class AceMove(
+    val name: String = "",
+    val pp: Int = 0,
+    val maxpp: Int = 0,
+    val disabled: Boolean = false,
+    val info: AceMoveInfo = AceMoveInfo(),
+    val maxName: String = "",
+    val maxDisabled: Boolean = false,
+    val maxInfo: AceMoveInfo? = null,
+) {
+    fun shown(maxed: Boolean): AceMove = if (maxed && maxName.isNotEmpty()) {
+        copy(name = maxName, disabled = maxDisabled, info = maxInfo ?: info)
+    } else this
+}
 
 @Serializable
 data class AceView(
@@ -79,6 +103,10 @@ data class AceView(
     val mine: List<AceSide> = emptyList(),
     val foe: List<AceSide> = emptyList(),
     val moves: List<AceMove> = emptyList(),
+    val field: List<String> = emptyList(),
+    val history: List<String> = emptyList(),
+    val canMax: Boolean = false,
+    val canMega: Boolean = false,
     val canTera: Boolean = false,
     val trapped: Boolean = false,
     val mustSwitch: Boolean = false,
@@ -128,6 +156,7 @@ object AceTournament {
     private val typesByName: Map<String, PokemonType> by lazy { Dex.moves.associate { plain(it.name) to it.type } }
 
     fun type(mon: AceMon, move: AceMove): PokemonType? {
+        PokemonType.entries.firstOrNull { it.name.equals(move.info.type, ignoreCase = true) }?.let { return it }
         val wanted = plain(move.name)
         return mon.set.moves.firstOrNull { plain(it) == wanted }?.let(Dex::move)?.type ?: typesByName[wanted]
     }
@@ -140,6 +169,7 @@ object AceTournament {
             num = p.speciesId, form = p.formIdentifier, name = Dex.species(p.speciesId).name,
             moves = Moveset.active(p.copy(level = maxOf(p.level, LEVEL))).map { it.identifier },
             ability = p.ability, nature = p.nature.name, level = LEVEL, tera = (p.teraType ?: p.form.types.first()).name,
+            mega = FormRoutes.megaForm(p)?.identifier.orEmpty(), band = p.heldItem == Items.DYNAMAX_BAND,
             ivs = stats(p.ivs), evs = stats(p.evs),
         ),
         p.id, p.isShiny,

@@ -36,7 +36,7 @@ class PokedexPullRevealTest {
 
     private class Dex(private val scene: ImageComposeScene) {
         private var nanos = 0L
-        fun settle() = repeat(30) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(8) }
+        fun settle() { nanos = settleScene(scene, nanos, 30) }
         private fun tree(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap(::tree)
         fun shows(word: String) = scene.semanticsOwners.flatMap { tree(it.rootSemanticsNode) }.any { n ->
             (n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }).any { it == word }
@@ -57,7 +57,7 @@ class PokedexPullRevealTest {
     private fun dex(start: DexView, body: Dex.(set: (DexView) -> Unit) -> Unit) {
         val model = AppModel(GameStore(MemoryStorage(), clock).also { it.start("Tester", 25); it.markRewardsSeen() })
         var view by mutableStateOf(start)
-        val scene = ImageComposeScene(540, 900, Density(1.5f, 1f)) {
+        val scene = pumpedScene(540, 900, Density(1.5f, 1f)) {
             PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { PokedexView(model, view, { view = it }) {} } }
         }
         try {

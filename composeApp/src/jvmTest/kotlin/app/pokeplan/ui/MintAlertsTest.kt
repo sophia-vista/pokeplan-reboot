@@ -54,9 +54,10 @@ class MintAlertsTest {
     private fun SemanticsNode.words() = tree().flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + it.config.getOrNull(SemanticsProperties.Text).orEmpty().map { t -> t.text } }.joinToString(" ")
 
     private fun show(model: AppModel, block: (settle: () -> Unit, nodes: () -> List<SemanticsNode>) -> Unit) {
-        val scene = ImageComposeScene(width = 540, height = 1600, density = Density(1.5f, 1f)) { PixelTheme { Column { PendingReview(model) } } }
+        val scene = pumpedScene(width = 540, height = 1600, density = Density(1.5f, 1f)) { PixelTheme { Column { PendingReview(model) } } }
         var nanos = 0L
-        try { block({ repeat(30) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(5) } }) { scene.semanticsOwners.flatMap { it.rootSemanticsNode.tree() } } } finally { scene.close() }
+        fun settle() { nanos = settleScene(scene, nanos, 30) }
+        try { block(::settle) { scene.semanticsOwners.flatMap { it.rootSemanticsNode.tree() } } } finally { scene.close() }
     }
 
     private fun model(box: Box, account: Boolean) = AppModel(GameStore(MemoryStorage(), clock).also { it.start("Sophia", 25) }, capture = box).also { m ->

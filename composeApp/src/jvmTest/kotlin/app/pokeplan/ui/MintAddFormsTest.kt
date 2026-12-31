@@ -44,12 +44,12 @@ class MintAddFormsTest {
         model.mint.addAccount("Daily", app.pokeplan.mint.AccountType.BANK, "PHP", 1_000_000)
         model.module = Module.MINT
         model.mintSection = MintSection.PLANS
-        val scene = ImageComposeScene(width = 540, height = 2400, density = Density(1.5f, 1f)) {
+        val scene = pumpedScene(width = 540, height = 2400, density = Density(1.5f, 1f)) {
             PixelTheme { Box(Modifier.fillMaxSize()) { ModulesScreen(model, focusTab = true) {} } }
         }
         try {
             var nanos = 0L
-            fun settle() = repeat(30) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(8) }
+            fun settle() { nanos = settleScene(scene, nanos, 30) }
             fun nodes() = scene.semanticsOwners.flatMap { it.rootSemanticsNode.tree() }
             fun shows(text: String) = nodes().any { text in it.words() }
             fun tap(text: String) {

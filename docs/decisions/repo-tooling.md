@@ -45,7 +45,7 @@ The release workflow runs in one concurrency group per branch (`latest-apk-<ref>
 
 ### Tests before a release
 
-Until 28 December 2026 a merge was published without a test run on GitHub (REP-316). Now the `tests` job runs `jvmTest` and `:androidApp:testDebugUnitTest`, and the `publish` job needs it, so one failure publishes nothing and the phone keeps its version. The next green merge publishes the blocked changes too: the version and the notes count from the last published tag.
+Until 28 December 2026 a merge was published without a test run on GitHub (REP-316). Now the `tests` job runs the affected test tasks with the release tier against `HEAD^1` (the merge's first parent), and the `publish` job needs it, so one failure publishes nothing and the phone keeps its version. A branch dispatch still runs the full regression after the affected release check. The next green merge publishes the blocked changes too: the version and the notes count from the last published tag.
 
 - **Three jobs: the tests and the build side by side, then the publish.** Until REP-317 the build waited for the tests, which added about six minutes to every release. Only `publish` can write to the repository, and it starts only when both others passed. The tests keep a read-only token and their own time limit, so a slow test cannot cut a publish in half. A run started by hand on a branch runs the tests and publishes nothing; the other two jobs run on `main` only.
 - **The APK goes from `build` to `publish` through the Actions cache,** not as an artifact, because artifacts hit the storage quota before. The key holds the run and the attempt, and `publish` checks the SHA-256 that `build` reported, so it can only publish what this run built. A missing entry stops the publish. GitHub drops an entry nobody read for a week: then use "Re-run all jobs", not "Re-run failed jobs".
@@ -90,7 +90,11 @@ the app; a patch that does not reproduce the manifest's SHA-256 is dropped and t
 
 ### One command for the whole gate
 
-`./gradlew gate --continue` runs every `jvmTest`, `:androidApp:testDebugUnitTest` and `:androidApp:assembleDebug` in one Gradle run (REP-317). Sessions ran them one after another: 7m 9s, 2m 33s and 1m 42s on 28 December 2026. In one run the Android half compiles while the page tests run: from a clean build with the build cache off it took 7m 0s on four cores, against 11m 24s for the three commands of pull request 877. `--continue` finishes the rest when one part fails, and the next run repeats only what failed.
+Until the affected-test selector below, `./gradlew gate --continue` ran every `jvmTest`, `:androidApp:testDebugUnitTest` and `:androidApp:assembleDebug` in one Gradle run (REP-317). Sessions ran them one after another: 7m 9s, 2m 33s and 1m 42s on 28 December 2026. In one run the Android half compiles while the page tests run: from a clean build with the build cache off it took 7m 0s on four cores, against 11m 24s for the three commands of pull request 877. `--continue` finishes the rest when one part fails, and the next run repeats only what failed.
+
+### Gate runs only the tests a change can affect
+
+`tools/testing/affected.py` compares the working tree with the merge base of `origin/main` (or `--base` / `-PaffectedBase`), adds untracked files, and maps each changed path to its module's test task plus every module that depends on it. A test-only change runs only that module's tests. Shared build files, unknown paths, a clean tree or a missing base run every test; `-PgateAll` forces the full gate. The module dependency graph is read from `settings.gradle.kts` and each module's `build.gradle.kts`, so a new module dependency is picked up without editing the selector. Tool changes select their own Python checks; module `jvmTest` no longer runs all tool tests, and `toolGate` runs them once when needed. Compose tests default to the release tier; detailed UI checks need `-PtestTier=full`. The gate always builds `:androidApp:assembleDebug`. The release workflow uses the same selector with `--base HEAD^1` and the release tier; a branch dispatch still runs full regression.
 
 ### The migration check can crash by chance
 

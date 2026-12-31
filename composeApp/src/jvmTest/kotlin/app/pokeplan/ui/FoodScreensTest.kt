@@ -65,11 +65,11 @@ class FoodScreensTest {
                 respond("""{"status":1,"product":{"product_name":"Crackers","serving_size":"1 pack","serving_quantity":25,"nutriments":{"energy-kcal_100g":440,"proteins_100g":8}}}""")
             })
         }
-        val scene = ImageComposeScene(width = 540, height = height, density = Density(1.5f, 1f)) {
+        val scene = pumpedScene(width = 540, height = height, density = Density(1.5f, 1f)) {
             PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.theme.ModuleTone(app.pokeplan.ui.theme.ModuleAccent.HEAL) { FoodView(model, start, client) } } }
         }
         var nanos = 0L
-        fun settle(n: Int = 40) = repeat(n) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(8) }
+        fun settle(n: Int = 40) { nanos = settleScene(scene, nanos, n) }
         try {
             settle()
             for (tap in taps) {
