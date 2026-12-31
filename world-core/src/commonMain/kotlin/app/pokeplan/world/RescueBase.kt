@@ -412,39 +412,59 @@ object RescueBase {
     fun feedAll(state: RescueState): GummiFeed {
         val slots = state.helpers.indices.toList()
         if (slots.isEmpty() || gummiTotal(state) == 0) return GummiFeed(state)
-        var now = state
+        val fav = slots.associateWith { slot -> form(look(state, slot)).types.map { gummiType(it) }.toSet() }
+        val iqMap = state.iq.toMutableMap()
+        val treats = state.treats.toMutableMap()
+        var plain = state.gummis
         val consumed = mutableMapOf<PokemonType?, Int>()
         val gained = mutableMapOf<Int, Int>()
         var turn = 0
-        fun give(slot: Int, type: PokemonType?) {
-            val before = iq(now, slot)
-            val fed = feed(now, slot, type)
-            if (fed == now) return
-            now = fed
+        fun gain(slot: Int, type: PokemonType?): Int {
+            if (type == null || type !in fav.getValue(slot)) return 1
+            val gourmet = state.challenge != RescueChallenge.BARE && (iqMap[slot] ?: 0) >= RescueIq.GOURMET.iq && RescueIq.GOURMET in state.picks[slot].orEmpty()
+            return if (gourmet) GOURMET_MATCH else GUMMI_MATCH
+        }
+        fun order(slot: Int): List<PokemonType?> {
+            val typed = treats.filterValues { it > 0 }.keys
+            val types = if (plain > 0) listOf<PokemonType?>(null) + typed else typed.toList()
+            return types.sortedWith(
+                compareByDescending<PokemonType?> { gain(slot, it) }
+                    .thenBy { type -> type != null && slots.any { it != slot && type in fav.getValue(it) } }
+                    .thenBy { it != null }
+                    .thenByDescending { type -> if (type == null) plain else treats[type] ?: 0 },
+            )
+        }
+        fun give(slot: Int, type: PokemonType?): Boolean {
+            val held = if (type == null) plain else treats[type] ?: 0
+            if (held <= 0) return false
+            val add = gain(slot, type)
+            if (type == null) plain-- else treats[type] = held - 1
+            iqMap[slot] = (iqMap[slot] ?: 0) + add
             consumed[type] = (consumed[type] ?: 0) + 1
-            gained[slot] = (gained[slot] ?: 0) + iq(now, slot) - before
+            gained[slot] = (gained[slot] ?: 0) + add
+            return true
         }
         fun nextTurn(): Int = slots[turn++ % slots.size]
         while (true) {
             var gave = false
             repeat(slots.size) {
                 val slot = nextTurn()
-                val type = gummiOrder(now, slot).firstOrNull { it != null && favourite(now, slot, it) }
-                if (type != null) { give(slot, type); gave = true }
+                val type = order(slot).firstOrNull { it != null && it in fav.getValue(slot) }
+                if (type != null && give(slot, type)) gave = true
             }
             if (!gave) break
         }
-        while (now.gummis > 0) give(nextTurn(), null)
+        while (plain > 0) give(nextTurn(), null)
         while (true) {
             var gave = false
             repeat(slots.size) {
                 val slot = nextTurn()
-                val type = gummiOrder(now, slot).firstOrNull { it != null && !favourite(now, slot, it) }
-                if (type != null) { give(slot, type); gave = true }
+                val type = order(slot).firstOrNull { it != null && it !in fav.getValue(slot) }
+                if (type != null && give(slot, type)) gave = true
             }
             if (!gave) break
         }
-        return GummiFeed(now, consumed, gained)
+        return GummiFeed(state.copy(gummis = plain, treats = treats, iq = iqMap), consumed, gained)
     }
 
     private fun leaders(state: RescueState): Double = 1 + state.helpers.indices.sumOf {
@@ -738,6 +758,16 @@ object RescueBase {
             val hired = hire(next)
             if (hired == next) return next
             next = hired
+        }
+    }
+
+    fun hireAllCost(state: RescueState): Double {
+        var count = state.helpers.size
+        var total = 0.0
+        while (true) {
+            val cost = hireCost(state.copy(helpers = List(count) { RescueHelper() })) ?: return total
+            total += cost
+            count++
         }
     }
 

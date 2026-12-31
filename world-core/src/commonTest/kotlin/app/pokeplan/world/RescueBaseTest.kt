@@ -210,6 +210,9 @@ class RescueBaseTest {
         val handsOff = RescueBase.hireAll(RescueState(challenge = RescueChallenge.NO_TAP))
         assertEquals(1, handsOff.helpers.size)
         assertEquals(0.0, handsOff.apples)
+        assertEquals(10.0, RescueBase.hireAllCost(RescueState(challenge = RescueChallenge.SOLO)))
+        assertEquals(1_333_320.0, RescueBase.hireAllCost(RescueState(challenge = RescueChallenge.NO_TAP)))
+        assertEquals(1_333_330.0, RescueBase.hireAllCost(RescueState()))
     }
 
     @Test

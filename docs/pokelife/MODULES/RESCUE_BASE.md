@@ -23,7 +23,7 @@ Keep recruitment. First clearing floor 10 also sends three Sweet Berries to the 
 ## The base game
 
 - **Resources:** Apples (level helpers) and Stones (build the base).
-- **Helpers:** six, met one after another with Apples. Meet all offers the affordable helpers in order and shows the count and total cost, stopping at the first unaffordable helper or the challenge limit. Each is set to **Gather** or **Battle**.
+- **Helpers:** six, met one after another with Apples. Meet all offers the affordable helpers in order and shows the count and total cost, stopping at the first unaffordable helper or the challenge limit. When no helpers are met and Apples per tap exceeds the combined cost of every helper allowed, the main Meet button offers everyone for that combined cost instead. Each is set to **Gather** or **Battle**.
 - **Helper level:** the cost grows 15% a level. Output grows with the level and doubles every 25 levels.
 - **Gather:** tapping the tree gives Apples. Gatherers give Apples every second.
 - **Battle:** fighters and taps lower the foe's health. Health grows 55% a floor up to floor 31, then 27%. Every tenth floor is a boss with eight times the health. A beaten foe gives Stones. Occasionally an active-play normal encounter is a **Monster House**: a group of foes with twice the health, beaten on the same shared health bar for three times the Stones, bonus Apples and one Gummi. Away farming never triggers or climbs a Monster House.
