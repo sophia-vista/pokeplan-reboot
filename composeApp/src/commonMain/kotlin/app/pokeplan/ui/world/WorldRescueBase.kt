@@ -309,7 +309,7 @@ internal fun RescueBaseView(model: AppModel, onBack: () -> Unit) {
                         if (place == Place.BATTLE && remember(state.helpers, state.lineup, state.floor, state.recruited) { RescueBase.bestTeam(state) != state })
                             PixelButton("Best team for ${RescueBase.theme(state).title}", { act(Sfx.SELECT) { RescueBase.bestTeam(it) } }, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, compact = true)
                         Helpers(state, job, others, amount, opened, { opened = if (opened == it) null else it; swapping = null }, swapping, { swapping = if (swapping == it) null else it }, ::act)
-                        if (state.helpers.isEmpty()) Meet(state) { act(Sfx.RECRUIT) { RescueBase.hire(it) } }
+                        if (state.helpers.isEmpty()) Meet(state, { act(Sfx.RECRUIT) { RescueBase.hire(it) } }, { act(Sfx.RECRUIT) { RescueBase.hireAll(it) } })
                     }
                 }
             }
@@ -396,9 +396,20 @@ private fun feedSummary(state: RescueState, feed: GummiFeed): String {
 private fun nextFace(state: RescueState): String = Dex.species(RescueBase.species(state, state.helpers.size)).name
 
 @Composable
-private fun Meet(state: RescueState, hire: () -> Unit) {
+private fun Meet(state: RescueState, hire: () -> Unit, hireAll: () -> Unit) {
     val cost = RescueBase.hireCost(state) ?: return
-    PixelButton("Meet ${nextFace(state)} for ${short(cost)} Apples", hire, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, enabled = state.apples >= cost, main = true, maxLines = 2)
+    val everyone = RescueBase.hireAllCost(state)
+    val all = RescueBase.applesPerTap(state) > everyone
+    val total = if (all) everyone else cost
+    PixelButton(
+        if (all) "Meet everyone for ${short(total)} Apples" else "Meet ${nextFace(state)} for ${short(cost)} Apples",
+        if (all) hireAll else hire,
+        Modifier.fillMaxWidth(),
+        color = Module.WORLD.look.accent,
+        enabled = state.apples >= total,
+        main = true,
+        maxLines = 2,
+    )
 }
 
 private fun areaTitle(name: String): String = name.split('_').joinToString(" ") { it.lowercase().replaceFirstChar(Char::uppercase) }
