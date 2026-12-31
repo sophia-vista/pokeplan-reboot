@@ -964,6 +964,18 @@ class ScreenshotTest {
                     node.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
                     repeat(20) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(15) }
                 }
+                if (name == "max-dark" || name == "max-light") {
+                    for (label in listOf("Give up", "Max Guard")) {
+                        val button = scene.semanticsOwners.flatMap { tree(it.rootSemanticsNode) }.first { n ->
+                            androidx.compose.ui.semantics.SemanticsActions.OnClick in n.config &&
+                                tree(n).any { c ->
+                                    c.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().any { it.text == label } ||
+                                        c.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty().any { it == label }
+                                }
+                        }
+                        check(button.boundsInRoot.bottom <= 2280f) { "$label extends below the screen" }
+                    }
+                }
                 frameNanos = nanos
             }) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.AceTournamentView(model, {}) } } }
         }

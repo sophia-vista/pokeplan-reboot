@@ -71,9 +71,9 @@ import kotlinx.coroutines.launch
 
 private const val COURT_WIDE = 180
 private const val SPRITE_BOX = 72
-private const val FOE_FOOT = 0.44f
+private const val FOE_FOOT = 0.50f
 private const val MINE_FOOT = 0.96f
-private const val COURT_SHAPE = 400f / 280f
+private const val COURT_SHAPE = 2.4f
 private const val LEAGUE_SHAPE = 2.4f
 
 private enum class AceStep { BRACKET, TEAM, BATTLE }
@@ -290,7 +290,7 @@ private fun Court(foe: FormInfo, mine: FormInfo, shiny: Boolean, maxed: Boolean,
         val scale = (constraints.maxWidth / COURT_WIDE).coerceAtLeast(1)
         val box = pixelsDp(SPRITE_BOX * scale)
         val middle = (maxWidth - box) / 2
-        court?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.High) }
+        court?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, filterQuality = FilterQuality.High) }
         Box(Modifier.offset(middle, maxHeight * FOE_FOOT - box)) {
             AnimatedSprite(
                 foe.id, false, Dex.species(foe.speciesId).name, size = box, animate = !still, ground = pixelsDp(0), fixedScale = scale,
@@ -361,7 +361,7 @@ private fun Battle(
     val scroll = rememberScrollState()
     var logOpen by remember { mutableStateOf(false) }
     if (logOpen) {
-        StoryLog(view.history.map { LoggedLine(null, it) }) { logOpen = false }
+        StoryLog(view.history.map { LoggedLine(null, it) }, background = Pixel.Paper, ink = Pixel.Ink) { logOpen = false }
         return
     }
     var quitting by remember(view.turn) { mutableStateOf(false) }
@@ -422,14 +422,6 @@ private fun Battle(
                     }
                     Text("$change. Pick a move", style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
                 }
-                MoveKeys(moves.size) { at, modifier ->
-                    val move = moves[at]
-                    val open = !busy && !move.disabled && move.pp > 0
-                    MoveKey(
-                        move.name, AceTournament.type(mineMon, move), modifier, mark = move.info.match, uses = "${move.pp}/${move.maxpp}", ready = !move.disabled && move.pp > 0,
-                        state = if (move.pp == 0) "Used up" else if (move.disabled) "Cannot be used now" else "", enabled = open,
-                    ) { onChoose("move ${at + 1}" + if (power.isEmpty()) "" else " $power") }
-                }
                 if (quitting) Confirm("Give up? Your tournament ends.", "Give up", "Battle on", onGiveUp) { quitting = false }
                 else {
                     val powers = buildList {
@@ -453,6 +445,14 @@ private fun Battle(
                     else extra.chunked(if (extra.size == 3) 3 else 2).forEach { buttons ->
                         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) { buttons.forEach { it(Modifier.weight(1f)) } }
                     }
+                }
+                MoveKeys(moves.size) { at, modifier ->
+                    val move = moves[at]
+                    val open = !busy && !move.disabled && move.pp > 0
+                    MoveKey(
+                        move.name, AceTournament.type(mineMon, move), modifier, mark = move.info.match, uses = "${move.pp}/${move.maxpp}", ready = !move.disabled && move.pp > 0,
+                        state = if (move.pp == 0) "Used up" else if (move.disabled) "Cannot be used now" else "", enabled = open,
+                    ) { onChoose("move ${at + 1}" + if (power.isEmpty()) "" else " $power") }
                 }
             }
         }
