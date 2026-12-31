@@ -43,11 +43,11 @@ class SettingsHomeTest {
 
     private class Screen(val scene: ImageComposeScene) {
         var nanos = 0L
-        fun settle() = repeat(30) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(8) }
+        fun settle() { nanos = settleScene(scene, nanos, 30) }
     }
 
     private fun me(model: AppModel, section: Int, block: (shows: (String) -> Boolean, tap: (String) -> Unit) -> Unit) {
-        val screen = Screen(ImageComposeScene(width = 540, height = 4000, density = Density(1.5f, 1f)) {
+        val screen = Screen(pumpedScene(width = 540, height = 4000, density = Density(1.5f, 1f)) {
             PixelTheme { Box(Modifier.fillMaxSize()) { MeScreen(model, section) } }
         })
         try {

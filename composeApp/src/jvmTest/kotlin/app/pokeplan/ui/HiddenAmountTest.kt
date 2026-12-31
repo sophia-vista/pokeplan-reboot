@@ -36,11 +36,11 @@ class HiddenAmountTest {
     }
 
     private class Screen(val model: AppModel) {
-        private val scene = ImageComposeScene(width = 540, height = 4000, density = Density(1.5f, 1f)) {
+        private val scene = pumpedScene(width = 540, height = 4000, density = Density(1.5f, 1f)) {
             PixelTheme { app.pokeplan.ui.screens.ModulesScreen(model, focusTab = true) {} }
         }
         private var nanos = 0L
-        fun settle() = repeat(20) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(4) }
+        fun settle() { nanos = settleScene(scene, nanos, 20) }
 
         private fun SemanticsNode.tree(): List<SemanticsNode> = listOf(this) + children.flatMap { it.tree() }
         fun nodes() = scene.semanticsOwners.flatMap { it.rootSemanticsNode.tree() }

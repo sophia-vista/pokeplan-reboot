@@ -27,11 +27,10 @@ import org.junit.Rule
 class BaselineTest {
     @get:Rule val uiThread = UiThread()
     private fun bottoms(content: @Composable RowScope.() -> Unit): Pair<Int, Int> {
-        val scene = ImageComposeScene(width = 600, height = 160, density = Density(2f, 1f)) {
+        val scene = pumpedScene(width = 600, height = 160, density = Density(2f, 1f)) {
             PixelTheme { Row(Modifier.fillMaxSize().background(Color.White), verticalAlignment = Alignment.CenterVertically) { content() } }
         }
-        var n = 0L
-        repeat(30) { scene.render(n).close(); n += 50_000_000; Thread.sleep(10) }
+        val n = settleScene(scene, 0L, 30)
         val bmp = Bitmap.makeFromImage(scene.render(n))
         fun bottom(x0: Int, x1: Int): Int {
             var last = -1

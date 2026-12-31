@@ -38,11 +38,11 @@ class TrackedDaysTest {
         val model = AppModel(GameStore(MemoryStorage(), clock).also { it.start("Tester", 25); it.markRewardsSeen() })
         model.module = Module.PLAN
         model.store.saveTracker(Tracker("w", "Work", listOf(TrackedState("o", "Office", 0xFFF59E0BL), TrackedState("h", "WFH", 0xFF0D9488L)), LocalDate(2026, 1, 1)))
-        val scene = ImageComposeScene(540, 1500, Density(1.5f, 1f)) {
+        val scene = pumpedScene(540, 1500, Density(1.5f, 1f)) {
             PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { EventsScreen(model, emptySet(), {}, startView = EventsView.MONTH) } }
         }
         var nanos = 0L
-        fun settle() = repeat(30) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(8) }
+        fun settle() { nanos = settleScene(scene, nanos, 30) }
         fun tree(n: SemanticsNode): List<SemanticsNode> = listOf(n) + n.children.flatMap(::tree)
         fun nodes() = scene.semanticsOwners.flatMap { tree(it.rootSemanticsNode) }
         fun SemanticsNode.words() = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }

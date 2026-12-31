@@ -1,3 +1,4 @@
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -7,18 +8,34 @@ import version
 
 
 class VersionTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.seed_tmp = tempfile.TemporaryDirectory()
+        cls.seed = Path(cls.seed_tmp.name)
+        cls.run_git(cls.seed, "init", "-q")
+        (cls.seed / "VERSION").write_text("0.429.0\n")
+        cls.run_git(cls.seed, "add", "VERSION")
+        cls.run_git(cls.seed, "commit", "-qm", "VERSION")
+        cls.run_git(cls.seed, "tag", "v0.429.0")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.seed_tmp.cleanup()
+
+    @staticmethod
+    def run_git(root, *args):
+        subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", *args], check=True, capture_output=True)
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name)
-        self.git("init", "-q")
-        self.commit("VERSION", "0.429.0\n")
-        self.git("tag", "v0.429.0")
+        shutil.copytree(self.seed, self.root, dirs_exist_ok=True)
 
     def tearDown(self):
         self.tmp.cleanup()
 
     def git(self, *args):
-        subprocess.run(["git", "-C", str(self.root), "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", *args], check=True, capture_output=True)
+        self.run_git(self.root, *args)
 
     def commit(self, name, content):
         path = self.root / name
