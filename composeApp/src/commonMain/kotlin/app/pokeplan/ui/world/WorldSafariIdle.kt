@@ -19,12 +19,14 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.world.Safari
 import app.pokeplan.world.SafariCourier
 import app.pokeplan.world.SafariIdle
 import app.pokeplan.world.SafariKeepsake
 import app.pokeplan.world.SafariPark
+import app.pokeplan.world.SafariResident
 
-internal enum class SafariSheet { COURIERS, ALBUM }
+internal enum class SafariSheet { COURIERS, ALBUM, GUIDE }
 
 private const val MINUTE = 60_000L
 
@@ -92,6 +94,18 @@ internal fun AlbumSheet(park: SafariPark, onClose: () -> Unit) = NavSheet("Album
         if (park.album.isEmpty()) Text("Couriers and visitors bring keepsakes", style = MaterialTheme.typography.bodyLarge)
         SafariKeepsake.entries.filter { it in park.album }.forEach { keepsake ->
             FactRow(keepsake.label, "From ${Dex.species(park.album.getValue(keepsake)).name}", lead = { ItemIcon(keepsake.item, size = Sizes.IconL, description = null) })
+        }
+    }
+}
+
+@Composable
+internal fun GuideSheet(park: SafariPark, onClose: () -> Unit) = NavSheet("Field Guide", onClose) {
+    SheetBody {
+        val species = (SafariResident.entries.map { it.species } + SafariResident.entries.mapNotNull { it.grows } + Safari.MEW_SPECIES).distinct()
+        val found = species.count { it in park.discovered }
+        Text("$found of ${species.size} sightings", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        species.forEach { id ->
+            FactRow(Dex.species(id).name, if (id in park.discovered) "Seen in your park" else "Not seen yet")
         }
     }
 }

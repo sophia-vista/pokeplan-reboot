@@ -12,59 +12,95 @@ class SafariContinuousTest {
     private val start = SafariProgress(park, mapOf(0 to family), SafariLive(open = true))
 
     @Test
-    fun ticketsPayOnlyWhileOpenAndActive() {
+    fun ticketsPayOnlyWhileOpen() {
         val after = SafariContinuous.advance(start, 45_000, active = true)
         assertEquals(3L, after.live.guests)
         val net = Safari.ticket(park) - (Safari.draw(park, SafariResident.NIDORAN_M) * 2 + Safari.upkeep(park) + 3) / 4
         assertEquals(park.money + 3 * net, after.park.money)
-        assertEquals(start, SafariContinuous.advance(start, 45_000, active = false))
         val closed = start.copy(live = start.live.copy(open = false))
         assertEquals(park.money, SafariContinuous.advance(closed, 45_000, active = true).park.money)
     }
 
     @Test
-    fun happyGuestsBuildReputationAndFundAwayTakings() {
+    fun awayTimeSettlesOpenParkIncomeAndGrowth() {
+        val after = SafariContinuous.advance(start, 6 * 60_000L, active = false)
+        assertEquals(24L, after.live.guests)
+        assertTrue(after.park.money > park.money)
+        assertEquals(6, after.park.fame)
+        assertTrue(after.births >= 1)
+        assertTrue(after.park.discovered.contains(SafariResident.NIDORAN_M.species))
+        val closed = start.copy(live = start.live.copy(open = false))
+        val closedAfter = SafariContinuous.advance(closed, 6 * 60_000L, active = false)
+        assertEquals(park.money, closedAfter.park.money)
+        assertTrue(closedAfter.births >= 1)
+    }
+
+    @Test
+    fun happyGuestsBuildReputation() {
         val after = SafariContinuous.advance(start, 60_000, active = true)
         assertEquals(1, after.park.fame)
         val net = Safari.ticket(park) - (Safari.draw(park, SafariResident.NIDORAN_M) * 2 + Safari.upkeep(park) + 3) / 4
         assertEquals(net * 4, after.park.lastNet)
-        val unhappy = start.copy(families = mapOf(0 to family.copy(fed = 0)))
-        assertEquals(0, SafariContinuous.advance(unhappy, 60_000, active = true).park.fame)
+        val empty = start.copy(families = mapOf(0 to family.copy(animals = emptyList())))
+        assertEquals(0, SafariContinuous.advance(empty, 60_000, active = true).park.fame)
     }
 
     @Test
-    fun safariTicketsCostMoreAndCatchesRespectProtection() {
-        assertEquals(Safari.ticket(park) * 3 / 2, SafariContinuous.ticket(park, SafariAdmission.SAFARI))
-        assertEquals(Safari.ticket(park) * 2, SafariContinuous.ticket(park, SafariAdmission.PREMIUM))
-        val safari = start.copy(live = start.live.copy(admission = SafariAdmission.SAFARI))
-        val after = SafariContinuous.advance(safari, 300_000, active = true)
-        val residents = after.families.getValue(0).animals
-        assertTrue(residents.any { it.founder })
-        assertTrue(residents.none { it.available })
+    fun safariPassNeedsOfferedResidentsAndProtectsFounders() {
+        val founder = mapOf(0 to SafariFamily(listOf(SafariAnimal(129, founder = true))))
+        assertEquals(0, SafariPass.demandPercent(park, founder))
+        assertEquals(0, SafariPass.offered(founder))
+        val noOffer = SafariContinuous.advance(start.copy(families = founder, live = SafariLive(open = true, safariPass = true)), 60_000, active = true)
+        assertEquals(0L, noOffer.live.passGuests)
+        assertEquals(1, noOffer.families.getValue(0).animals.size)
+        assertTrue(noOffer.families.getValue(0).animals.single().founder)
+        assertTrue(noOffer.caught.isEmpty())
+
+        val home = SafariFamily(listOf(SafariAnimal(129, founder = true), SafariAnimal(129, shiny = true), SafariAnimal(129, available = true)))
+        val families = mapOf(0 to home)
+        assertEquals(1, SafariPass.offered(families))
+        assertEquals(25, SafariPass.demandPercent(park, families))
+        assertEquals(5, SafariPass.price(park, families))
+        val after = SafariContinuous.advance(SafariProgress(park, families, SafariLive(open = true, safariPass = true)), 15 * 60_000L, active = true)
+        assertTrue(after.live.passGuests > 0)
+        assertTrue(after.caught.isNotEmpty())
+        assertTrue(after.families.getValue(0).animals.any { it.founder })
+        assertTrue(after.families.getValue(0).animals.any { it.shiny })
+        assertTrue(after.families.getValue(0).animals.none { it.available })
     }
 
     @Test
-    fun premiumGuestsAlwaysCatchOfferedResidents() {
-        val home = SafariFamily(listOf(SafariAnimal(129, founder = true), SafariAnimal(129, available = true)))
-        val start = SafariProgress(park, mapOf(0 to home), SafariLive(open = true, admission = SafariAdmission.PREMIUM))
-        val after = SafariContinuous.advance(start, SafariContinuous.ARRIVAL_INTERVAL, active = true)
-        assertEquals(1L, after.live.guests)
-        assertEquals(129, after.live.lastCatch)
-        assertEquals(listOf(129), after.families.getValue(0).animals.map { it.species })
-        assertEquals(1, after.families.getValue(0).animals.size)
+    fun awayGuestsDoNotCatchUnavailableResidents() {
+        val home = SafariFamily(listOf(SafariAnimal(129, founder = true), SafariAnimal(129)))
+        val families = mapOf(0 to home)
+        val after = SafariContinuous.advance(SafariProgress(park, families, SafariLive(open = true, safariPass = true)), 15 * 60_000L, active = false)
+        assertTrue(after.caught.isEmpty())
+        assertTrue(after.families.getValue(0).animals.any { it.founder })
+        assertTrue(after.families.getValue(0).animals.size >= 2)
+    }
+
+    @Test
+    fun legacyAdmissionBecomesSafariPass() {
+        val old = SafariLive(admission = SafariAdmission.PREMIUM)
+        assertTrue(old.migrated().safariPass)
+        assertEquals(SafariAdmission.SIGHTSEEING, old.migrated().admission)
     }
 
     @Test
     fun partitioningTimeDoesNotChangeTheResult() {
-        val safari = start.copy(live = start.live.copy(admission = SafariAdmission.SAFARI))
+        val safari = start.copy(live = start.live.copy(safariPass = true))
         val whole = SafariContinuous.advance(safari, 600_000, active = true)
         var split = safari
         repeat(120) { split = SafariContinuous.advance(split, 5_000, active = true) }
         assertEquals(whole, split)
+        val awayWhole = SafariContinuous.advance(safari, 600_000, active = false)
+        var awaySplit = safari
+        repeat(120) { awaySplit = SafariContinuous.advance(awaySplit, 5_000, active = false) }
+        assertEquals(awayWhole, awaySplit)
     }
 
     @Test
-    fun workersGainJobsOnlyForNeededCareAndAutomateAfterGrowing() {
+    fun staffCaresFromTheStartAndManualCareTrainsHelpers() {
         val park = park.copy(jobs = mapOf(SafariWorker.MACHOP to 39))
         val home = family.copy(clean = 1)
         val start = SafariProgress(park, mapOf(0 to home), SafariLive())
@@ -72,11 +108,18 @@ class SafariContinuousTest {
         assertEquals(40, tended.park.jobs[SafariWorker.MACHOP])
         assertEquals(tended, SafariContinuous.tend(tended, 0, SafariCare.CLEAN))
 
-        val later = SafariContinuous.advance(tended, 20 * 60_000L, active = true)
-        assertEquals(3, later.families.getValue(0).clean)
-        assertEquals(1, later.families.getValue(0).fed)
-        assertEquals(40, later.park.jobs[SafariWorker.MACHOP])
-        assertEquals(tended, SafariContinuous.advance(tended, 20 * 60_000L, active = false))
+        val later = SafariContinuous.advance(start, 20 * 60_000L, active = true)
+        assertTrue(minOf(later.families.getValue(0).fed, later.families.getValue(0).clean) >= SafariFamilies.CARE_GOOD)
+        val away = SafariContinuous.advance(start, 60 * 60_000L, active = false)
+        assertTrue(minOf(away.families.getValue(0).fed, away.families.getValue(0).clean) >= SafariFamilies.CARE_GOOD)
+        assertEquals(39, away.park.jobs[SafariWorker.MACHOP])
+    }
+
+    @Test
+    fun staffStagesAddAParkBonus() {
+        val base = SafariContinuous.staffBonus(park)
+        val trained = park.copy(jobs = mapOf(SafariWorker.CHANSEY to 40))
+        assertTrue(SafariContinuous.staffBonus(trained) > base)
     }
 
     @Test

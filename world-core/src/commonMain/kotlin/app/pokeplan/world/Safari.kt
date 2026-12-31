@@ -116,6 +116,8 @@ data class SafariPark(
     val prizeDate: Long = 0,
     val rides: Set<SafariResident> = emptySet(),
     val mew: Boolean = false,
+    val discovered: Set<Int> = emptySet(),
+    val idleRetired: Boolean = false,
 ) {
     val stars: Int get() = Safari.STAR_FAME.count { fame >= it }
     fun level(place: SafariPlace): Int = levels[place] ?: 0

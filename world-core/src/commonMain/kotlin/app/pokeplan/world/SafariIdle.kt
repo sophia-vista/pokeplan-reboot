@@ -64,6 +64,7 @@ object SafariIdle {
     fun room(park: SafariPark): Int = (park.lastNet * DAY_PERCENT / 100 - park.idled).coerceAtLeast(0)
 
     fun waiting(park: SafariPark, now: Long): Int {
+        if (park.idleRetired) return 0
         val away = if (park.takenFrom == 0L) 0L else TimeAway.counted(park.takenFrom, now, AWAY_MILLIS)
         val share = share(park)
         return minOf(park.till + (share * away / AWAY_MILLIS).toInt(), maxOf(share, park.till))
@@ -79,6 +80,13 @@ object SafariIdle {
     }
 
     fun settle(park: SafariPark, now: Long): SafariPark = wake(park, now).let { it.copy(till = waiting(it, now), takenFrom = now) }
+
+    fun reconcile(park: SafariPark, now: Long): Pair<SafariPark, Int> {
+        val woken = wake(park, now)
+        val pending = waiting(woken, now)
+        val paid = (woken.money.toLong() + pending).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        return woken.copy(money = paid, till = 0, takenFrom = now, idleRetired = true) to pending
+    }
 
     fun species(park: SafariPark, courier: SafariCourier): Int = courier.stages[courier.steps.count { (park.flights[courier] ?: 0) >= it }]
 
@@ -115,7 +123,7 @@ object SafariIdle {
     }
 
     fun gifts(park: SafariPark, now: Long): Int =
-        if (park.day <= 1 || park.giftsFrom == 0L) 0 else ((now - park.giftsFrom) / GIFT_MILLIS).coerceIn(0, GIFT_MOST.toLong()).toInt()
+        if (park.giftsFrom == 0L || (park.day <= 1 && park.lastNet <= 0)) 0 else ((now - park.giftsFrom) / GIFT_MILLIS).coerceIn(0, GIFT_MOST.toLong()).toInt()
 
     private fun giftRandom(park: SafariPark, ahead: Int): Random = Random(park.seed * 83 + (park.gifted + ahead) * 7_919L)
 

@@ -10,6 +10,7 @@ data class SafariAnimal(
     val founder: Boolean = false,
     val available: Boolean = false,
     val happyMillis: Long = 0,
+    val eggMillis: Long? = null,
 )
 
 @Serializable
@@ -53,7 +54,8 @@ object SafariFamilies {
             park to day
         }
         val families = settledPark.plots.keys.mapNotNull { plot -> fromPark(settledPark, plot)?.let { plot to it } }.toMap()
-        return SafariConversion(settledPark, settledDay, families)
+        val observed = families.values.flatMap { family -> family.animals.map { it.species } }.toSet() + settledPark.team.map { it.species }
+        return SafariConversion(settledPark.copy(discovered = settledPark.discovered + observed), settledDay, families)
     }
 
     fun capacity(level: Int): Int = when {
@@ -79,7 +81,7 @@ object SafariFamilies {
         val animal = family.animals.getOrNull(index) ?: return family
         if (animal.happyMillis < EVOLUTION_INTERVAL || Dex.evolutionsFrom(animal.species).none { it.to == species }) return family
         return family.copy(animals = family.animals.mapIndexed { i, it ->
-            if (i == index) it.copy(species = species, happyMillis = 0) else it
+            if (i == index) it.copy(species = species, happyMillis = 0, eggMillis = it.eggMillis?.let { 0L }) else it
         })
     }
 
@@ -92,7 +94,9 @@ object SafariFamilies {
         return state
     }
 
-    fun advance(family: SafariFamily, level: Int, millis: Long, active: Boolean, automatic: Set<SafariCare> = emptySet()): SafariFamily {
+    fun eggProgress(animal: SafariAnimal): Long = animal.eggMillis ?: minOf(animal.happyMillis, SafariContinuous.EGG_CARE_MILLIS)
+
+    fun advance(family: SafariFamily, level: Int, millis: Long, active: Boolean, automatic: Set<SafariCare> = emptySet(), countsForEgg: Boolean = active): SafariFamily {
         if (!active || millis <= 0) return family
         var state = automate(family, automatic)
         var left = millis
@@ -108,7 +112,11 @@ object SafariFamilies {
             state = state.copy(
                 animals = if (happy) state.animals.map { animal ->
                     val kept = animal.happyMillis.coerceIn(0, EVOLUTION_INTERVAL)
-                    animal.copy(happyMillis = kept + minOf(step, EVOLUTION_INTERVAL - kept))
+                    val egg = eggProgress(animal)
+                    animal.copy(
+                        happyMillis = kept + minOf(step, EVOLUTION_INTERVAL - kept),
+                        eggMillis = if (countsForEgg) egg + minOf(step, SafariContinuous.EGG_CARE_MILLIS - egg) else animal.eggMillis,
+                    )
                 } else state.animals,
                 careMillis = state.careMillis + step,
                 breedingMillis = state.breedingMillis + if (breeding) step else 0,

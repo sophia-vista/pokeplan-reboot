@@ -119,10 +119,14 @@ import app.pokeplan.app.world.rescueSave
 import app.pokeplan.app.world.avenueCamp
 import app.pokeplan.app.world.avenueSave
 import app.pokeplan.world.stockUpAll
+import app.pokeplan.app.world.safariAdvance
 import app.pokeplan.app.world.safariCamp
 import app.pokeplan.app.world.safariConvert
+import app.pokeplan.app.world.safariDesignate
 import app.pokeplan.app.world.safariGates
+import app.pokeplan.app.world.safariPass
 import app.pokeplan.app.world.safariSave
+import app.pokeplan.app.world.safariSettleAway
 import app.pokeplan.app.setPlanLead
 import app.pokeplan.app.transferMany
 import app.pokeplan.app.slotGuardian
@@ -1254,7 +1258,7 @@ class ScreenshotTest {
     fun worldSafariContinuous() {
         for (dark in listOf(true, false)) {
             val overview = AppModel(started())
-            render("safari-flow-overview-${if (dark) "dark" else "light"}", height = 1100, frames = 50) {
+            render("safari-flow-overview-${if (dark) "dark" else "light"}", height = 1500, frames = 50) {
                 PixelTheme(dark) {
                     Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
                         app.pokeplan.ui.world.SafariView(overview, {})
@@ -1263,7 +1267,8 @@ class ScreenshotTest {
             }
             val store = started()
             store.safariConvert()
-            store.safariGates(true, app.pokeplan.world.SafariAdmission.SAFARI)
+            store.safariPass(true)
+            store.safariGates(true)
             assertTrue(store.data.world.safariLive?.open == true)
             val model = AppModel(store)
             render("safari-flow-habitat-${if (dark) "dark" else "light"}", height = 1600, frames = 50, interact = { scene ->
@@ -1276,6 +1281,23 @@ class ScreenshotTest {
                     Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
                         app.pokeplan.ui.world.SafariView(model, {})
                     }
+                }
+            }
+        }
+        val away = started()
+        away.safariConvert()
+        away.safariGates(true)
+        away.safariPass(true)
+        away.safariAdvance(5 * 60_000L, active = true)
+        away.safariDesignate(0, 1, true)
+        clock.millis += 2 * 3_600_000L
+        away.safariSettleAway()
+        assertTrue(away.data.world.safariLive?.lastReport != null)
+        val awayModel = AppModel(away)
+        render("safari-flow-report-dark", height = 1900, frames = 50) {
+            PixelTheme(true) {
+                Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                    app.pokeplan.ui.world.SafariView(awayModel, {})
                 }
             }
         }

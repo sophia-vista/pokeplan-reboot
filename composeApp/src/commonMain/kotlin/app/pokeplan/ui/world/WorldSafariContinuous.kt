@@ -25,10 +25,13 @@ import app.pokeplan.app.world.safariAdvance
 import app.pokeplan.app.world.safariCamp
 import app.pokeplan.app.world.safariConvert
 import app.pokeplan.app.world.safariDesignate
+import app.pokeplan.app.world.safariDismissReport
 import app.pokeplan.app.world.safariEgg
 import app.pokeplan.app.world.safariEvolve
 import app.pokeplan.app.world.safariGates
 import app.pokeplan.app.world.safariIdle
+import app.pokeplan.app.world.safariPass
+import app.pokeplan.app.world.safariSettleAway
 import app.pokeplan.app.world.safariTend
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.ui.AppModel
@@ -43,16 +46,22 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.world.Safari
-import app.pokeplan.world.SafariAdmission
 import app.pokeplan.world.SafariCare
+import app.pokeplan.world.SafariContinuous
+import app.pokeplan.world.SafariCourier
 import app.pokeplan.world.SafariFamilies
 import app.pokeplan.world.SafariIdle
+import app.pokeplan.world.SafariPass
 import kotlinx.coroutines.delay
 
 @Composable
 internal fun SafariView(model: AppModel, onBack: () -> Unit) {
     var converted by remember { mutableStateOf<Boolean?>(null) }
-    LaunchedEffect(Unit) { converted = model.store.safariConvert() }
+    LaunchedEffect(Unit) {
+        val ok = model.store.safariConvert()
+        if (ok) model.store.safariSettleAway()
+        converted = ok
+    }
     when (converted) {
         null -> Unit
         false -> SectionScaffold("Safari Zone", null, onBack = onBack, color = Module.WORLD.look.header, region = true) {
@@ -62,10 +71,9 @@ internal fun SafariView(model: AppModel, onBack: () -> Unit) {
     }
 }
 
-private fun admissionHelp(admission: SafariAdmission): String = when (admission) {
-    SafariAdmission.SIGHTSEEING -> "Sightseeing only."
-    SafariAdmission.SAFARI -> "Safari guests may catch offered residents."
-    SafariAdmission.PREMIUM -> "Premium guests always catch offered residents."
+private fun awayTime(millis: Long): String {
+    val minutes = millis / 60_000
+    return if (minutes >= 60) "${minutes / 60} h ${minutes % 60} min" else "$minutes min"
 }
 
 @Composable
@@ -175,16 +183,25 @@ private fun ContinuousSafari(model: AppModel, onBack: () -> Unit) {
                     verticalArrangement = Arrangement.spacedBy(Spacing.S),
                 ) {
                     if (plot == null) {
+                        live.lastReport?.let { report ->
+                            WorldHead("Park report")
+                            Text("${awayTime(report.millis)}, ${report.guests} guests", style = MaterialTheme.typography.bodyMedium)
+                            Text("Earnings ${safariMoney(report.earned)}", style = MaterialTheme.typography.bodyLarge, color = Pixel.Green)
+                            if (report.passGuests > 0) Text("Safari Pass sales ${report.passGuests}", style = MaterialTheme.typography.bodyMedium)
+                            if (report.births > 0) Text("New residents ${report.births}", style = MaterialTheme.typography.bodyMedium)
+                            if (report.caught.isNotEmpty()) Text("Caught ${report.caught.joinToString { Dex.species(it).name }}", style = MaterialTheme.typography.bodyMedium)
+                            if (report.discoveries.isNotEmpty()) Text("New sightings ${report.discoveries.size}", style = MaterialTheme.typography.bodyMedium)
+                            if (report.capped) Text("Away time cap reached.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                            PixelButton("Hide report", { act { model.store.safariDismissReport() } }, Modifier.fillMaxWidth(), color = Pixel.InkSoft, compact = true)
+                        }
                         val nextFame = Safari.STAR_FAME.firstOrNull { it > park.fame }
                         Text(if (nextFame != null) "Reputation ${park.fame} / $nextFame" else "All stars reached.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                        PixelChoice(
-                            SafariAdmission.entries.map { it as SafariAdmission? }, live.admission,
-                            { when (it) { SafariAdmission.SAFARI -> "Safari"; SafariAdmission.PREMIUM -> "Premium"; else -> "Visit" } },
-                            { admission -> if (admission != null) act { model.store.safariGates(live.open, admission) } },
-                            key = Module.WORLD.look.accent,
-                        )
-                        Text(admissionHelp(live.admission), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                        Text("Ticket ${app.pokeplan.world.SafariContinuous.ticket(park, live.admission)}", style = MaterialTheme.typography.bodyMedium)
+                        Text("Standard entry ${Safari.ticket(park)}", style = MaterialTheme.typography.bodyMedium)
+                        Text("Safari Pass ${SafariPass.price(park, families)}", style = MaterialTheme.typography.bodyMedium)
+                        Text("Pass demand ${SafariPass.demandPercent(park, families)}%, offered ${SafariPass.offered(families)}, appeal ${SafariPass.appeal(park)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                        Text(if (live.safariPass) "Pass guests may catch offered residents." else "Safari Pass is optional.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                        PixelButton(if (live.safariPass) "Turn Safari Pass off" else "Sell Safari Pass", { act { model.store.safariPass(!live.safariPass) } }, Modifier.fillMaxWidth(), color = Pixel.InkSoft, compact = true)
+                        if (SafariPass.offered(families) == 0 && live.safariPass) Text("Offer eligible surplus to sell passes.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                         Text(
                             when {
                                 live.open -> "Guests arrive every 15 seconds."
@@ -194,16 +211,22 @@ private fun ContinuousSafari(model: AppModel, onBack: () -> Unit) {
                             style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
                         )
                         PixelButton(if (live.open) "Close the gates" else "Open the gates",
-                            { act { model.store.safariGates(!live.open, live.admission) } },
+                            { act { model.store.safariGates(!live.open) } },
                             Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, enabled = live.open || families.isNotEmpty(), main = true)
-                        if (live.open) Text("Keep care at 2 or more.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                        Text("Staff cares for every habitat.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                        Text("Staff bonus +${SafariContinuous.staffBonus(park)}%.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                        Text("Away earns for up to ${SafariIdle.AWAY_MILLIS / SafariIdle.HOUR} hours.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                         live.lastCatch?.let { Text("A guest caught ${Dex.species(it).name}", style = MaterialTheme.typography.bodyMedium) }
                         live.lastPrize?.let { Text("A park prize went to your Bag", style = MaterialTheme.typography.bodyMedium) }
                         if (live.lastMew) Text("Mew joined you!", style = MaterialTheme.typography.bodyMedium)
                         park.egg?.let { PixelButton("Take the egg", { act { model.store.safariEgg() } }, Modifier.fillMaxWidth(), color = Pixel.InkSoft) }
-                        if (park.lastNet > 0) SafariAway(park, wall, note,
-                            onCollect = { note = null; idle(SafariIdle::collect) },
-                            onSheet = { sheet = it }, continuous = true)
+                        note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Green) }
+                        val back = SafariCourier.entries.any { SafariIdle.left(park, it, wall) == 0L }
+                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                            PixelButton(if (back) "Courier is back!" else "Couriers", { sheet = SafariSheet.COURIERS }, Modifier.weight(1f), color = if (back) Pixel.Green else Pixel.InkSoft, compact = true)
+                            PixelButton("Album", { sheet = SafariSheet.ALBUM }, Modifier.weight(1f), color = Pixel.InkSoft, compact = true)
+                            PixelButton("Guide", { sheet = SafariSheet.GUIDE }, Modifier.weight(1f), color = Pixel.InkSoft, compact = true)
+                        }
                     } else {
                         val here = park.plots[plot]
                         val family = families[plot]
@@ -301,6 +324,7 @@ private fun ContinuousSafari(model: AppModel, onBack: () -> Unit) {
             },
         )
         SafariSheet.ALBUM -> AlbumSheet(park) { sheet = null }
+        SafariSheet.GUIDE -> GuideSheet(park) { sheet = null }
         null -> Unit
     }
 }
