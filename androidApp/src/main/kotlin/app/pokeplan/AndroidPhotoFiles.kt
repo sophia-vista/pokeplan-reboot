@@ -2,6 +2,8 @@ package app.pokeplan
 
 import app.pokeplan.data.PhotoFiles
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 /**
  * LINK photo bytes as one file per photo in the app's private storage (`MODULES/LINK.md` 3.3A). A file is written under a temporary name and renamed,
@@ -18,7 +20,7 @@ class AndroidPhotoFiles(private val dir: File) : PhotoFiles {
         val target = file(id)
         val temp = File(dir, "$id.tmp")
         temp.outputStream().use { it.write(bytes); it.fd.sync() }
-        check(temp.renameTo(target)) { "could not finish the photo file" }
+        Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
     }
 
     override fun get(id: String): ByteArray? = runCatching { file(id).takeIf { it.isFile }?.readBytes() }.getOrNull()
