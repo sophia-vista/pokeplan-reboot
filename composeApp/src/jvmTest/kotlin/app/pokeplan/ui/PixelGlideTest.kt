@@ -55,20 +55,21 @@ class PixelGlideTest {
 
     private fun film(hz: Int, calm: Boolean = false, content: @Composable (on: Boolean) -> Unit): Film {
         val on = mutableStateOf(false)
-        val scene = ImageComposeScene(400, 240, Density(DENSITY, 1f)) {
+        val scene = pumpedScene(400, 240, Density(DENSITY, 1f)) {
             CompositionLocalProvider(LocalReduceMotion provides calm) {
                 PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(8.dp)) { content(on.value) } }
             }
         }
+        val step = 1_000_000_000L / hz
         var nanos = 1_000_000_000L
         fun shot(): IntArray {
-            val image = scene.render(nanos)
-            nanos += 1_000_000_000L / hz
+            val image = pumpFrame(scene, nanos, step)
+            nanos += step
             return image.use { it.toComposeImageBitmap().toPixelMap().buffer.copyOf() }
         }
         try {
             var before = shot()
-            repeat(20) { before = shot(); Thread.sleep(4) }
+            repeat(20) { before = shot() }
             on.value = true
             Snapshot.sendApplyNotifications()
             val changed = List(hz) { shot().let { now -> (!now.contentEquals(before)).also { before = now } } }
@@ -121,22 +122,25 @@ class PixelGlideTest {
         listOf<@Composable (Float) -> Unit>({ PixelBar(it, color = fill) }, { ExpBar(it, "Exp", color = fill, tag = "") }).forEach { bar ->
             listOf(0f to 1f, 0.95f to 1f, 1f to 0f).forEach { (from, to) ->
                 val value = mutableStateOf(from)
-                val scene = ImageComposeScene(300, 60, Density(DENSITY, 1f)) { PixelTheme { Box(Modifier.padding(10.dp)) { bar(value.value) } } }
+                val scene = pumpedScene(300, 60, Density(DENSITY, 1f)) { PixelTheme { Box(Modifier.padding(10.dp)) { bar(value.value) } } }
                 var nanos = 1_000_000_000L
-                repeat(5) { scene.render(nanos).close(); nanos += FRAME }
-                value.value = to
-                Snapshot.sendApplyNotifications()
-                repeat(40) {
-                    val map = scene.render(nanos).use { it.toComposeImageBitmap().toPixelMap() }
-                    nanos += FRAME
-                    val left = 10 * DENSITY + 2 * DENSITY
-                    val right = 300 - left
-                    for (y in 0 until map.height) for (x in 0 until map.width) if (x < left - 1 || x >= right + 1) {
-                        val c = map[x, y]
-                        assertFalse(c.red > 0.9f && c.blue > 0.9f && c.green < 0.8f && c.alpha > 0.5f, "fill at $x, $y going $from to $to")
+                try {
+                    nanos = settleScene(scene, nanos, 5, FRAME)
+                    value.value = to
+                    Snapshot.sendApplyNotifications()
+                    repeat(40) {
+                        val map = pumpFrame(scene, nanos, FRAME).use { it.toComposeImageBitmap().toPixelMap() }
+                        nanos += FRAME
+                        val left = 10 * DENSITY + 2 * DENSITY
+                        val right = 300 - left
+                        for (y in 0 until map.height) for (x in 0 until map.width) if (x < left - 1 || x >= right + 1) {
+                            val c = map[x, y]
+                            assertFalse(c.red > 0.9f && c.blue > 0.9f && c.green < 0.8f && c.alpha > 0.5f, "fill at $x, $y going $from to $to")
+                        }
                     }
+                } finally {
+                    scene.close()
                 }
-                scene.close()
             }
         }
     }
@@ -144,12 +148,18 @@ class PixelGlideTest {
     @Test
     fun aFinishedRowTicksThenCloses() {
         var gone = false
-        val scene = ImageComposeScene(300, 200, Density(DENSITY, 1f)) { PixelTheme { Column { FinishingRow(true, { gone = true }) { TickButton("Done", {}) } } } }
+        val scene = pumpedScene(300, 200, Density(DENSITY, 1f)) { PixelTheme { Column { FinishingRow(true, { gone = true }) { TickButton("Done", {}) } } } }
         var nanos = 1_000_000_000L
-        val until = System.currentTimeMillis() + 5_000
         var frames = 0
-        while (!gone && System.currentTimeMillis() < until) { scene.render(nanos).close(); nanos += FRAME; frames++; Thread.sleep(4) }
-        scene.close()
+        try {
+            while (!gone && frames < 300) {
+                pumpFrame(scene, nanos, FRAME).close()
+                nanos += FRAME
+                frames++
+            }
+        } finally {
+            scene.close()
+        }
         assertTrue(gone)
         assertTrue(frames > 25, "$frames frames")
     }

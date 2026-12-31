@@ -34,6 +34,8 @@ The Black/White animation sheets are read only for a form SpriteCollab has no sp
 
 `ScreenshotTest` renders every screen (about 12 of the full gate's 15 minutes), so `jvmTest` skips it unless a test is named with `--tests` or `-Pscreenshots` is passed. The release run skips it too. Name the screens a change touches, for example `--tests "*ScreenshotTest.collection*"`. The default tier is `release`; detailed checks run with `-PtestTier=full`.
 
+Compose version values are generated as an `app-version.properties` resource read by `AppVersion`, not as Kotlin source. `packComposeAssets` caches only the static asset outputs excluding `files/changelog.md`, and `prepareComposeChangelog` writes the generated notes alongside them so a new release notes file does not repack every sprite. The Compose Android asset copy task writes under `generated/composeAndroidAssets` instead of `generated/assets`, because the Android asset merger otherwise includes the same 51,000 files twice and exceeds the unit test APK zip entry limit.
+
 ### The UI tests run in three processes
 
 On four cores (28 December 2026) `:composeApp:jvmTest --rerun` took 418 seconds in one process and 158 to 170 in three, and passed ten times out of ten. The count follows the machine: one less than its cores, between 1 and 3. `-PtestForks=1` runs them in one. A test class must not depend on another class or write a file another one writes. `ScreenshotTest` is one class, so `-Pscreenshots` gains nothing.

@@ -14,26 +14,19 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class BaseTablesTest {
-    private fun obj(text: String) = Json.parseToJsonElement(text) as JsonObject
+    private fun obj(text: String) = jsonObject(text)
     private fun live(): DataStore = JvmDatabase.open().also { it.live.activate(null, null, 1); it.live.moveBaseToTables(2) }
-
-    private fun count(s: DataStore, table: String): Long =
-        s.driver.executeQuery(null, "SELECT count(*) FROM $table", { c -> QueryResult.Value(if (c.next().value) c.getLong(0) else null) }, 0).value ?: 0L
 
     private val tables = listOf(
         "home_area", "home_chore", "home_entry", "home_supply", "home_adjustment", "home_restock",
         "home_asset", "home_schedule", "home_maintenance", "home_warranty", "home_reference", "home_room", "home_plot", "home_project", "home_recipe",
     )
 
-    private fun countWrites(s: DataStore) {
-        s.driver.execute(null, "CREATE TABLE write_log(t TEXT NOT NULL)", 0)
-        for (t in tables + "home_state") {
-            s.driver.execute(null, "CREATE TRIGGER log_ins_$t AFTER INSERT ON $t BEGIN INSERT INTO write_log VALUES ('$t'); END", 0)
-            s.driver.execute(null, "CREATE TRIGGER log_del_$t AFTER DELETE ON $t BEGIN INSERT INTO write_log VALUES ('$t'); END", 0)
-        }
-    }
+    private fun count(s: DataStore, table: String): Long = countRows(s, table)
 
-    private fun writes(s: DataStore) = count(s, "write_log")
+    private fun countWrites(s: DataStore) = logWrites(s, tables + "home_state")
+
+    private fun writes(s: DataStore) = loggedWrites(s)
 
     private val doc = """{
         "areas":[{"id":"ar1","name":"Kitchen"}],

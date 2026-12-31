@@ -40,14 +40,23 @@ class ReleaseWorkflowTest(unittest.TestCase):
     def test_release_is_fresh_and_branch_dispatch_also_runs_full(self):
         commands = [line.strip() for line in self.jobs["tests"]["steps"].splitlines() if "./gradlew" in line]
         self.assertEqual([
-            "./gradlew $TESTS :toolGate -PtestTier=release -PfreshTests --continue --no-daemon",
+            './gradlew "${ARGS[@]}" -PtestTier=release -PfreshTests --continue --no-daemon',
             "run: ./gradlew jvmTest :androidApp:testDebugUnitTest -PtestTier=full -PfreshTests --continue --no-daemon",
         ], commands)
         steps = self.jobs["tests"]["steps"]
-        self.assertIn("python3 tools/testing/affected.py --base HEAD^1", steps)
+        self.assertIn('TESTS="$(python3 tools/testing/affected.py --base HEAD^1 --gradle-args)"', steps)
+        self.assertIn('mapfile -t ARGS <<< "$TESTS"', steps)
+        self.assertNotIn("grep -vx ':toolGate'", steps)
+        self.assertNotIn(":toolGate", commands[0])
         self.assertIn("fetch-depth: 2", steps)
         self.assertIn("github.ref != 'refs/heads/main'", steps)
         self.assertNotIn("if:", steps.split(commands[0])[0])
+
+    def test_release_patches_previous_versions_in_parallel(self):
+        publish = self.jobs["publish"]["steps"]
+        self.assertIn('for previous in $PREV; do patch_from "$previous" & done', publish)
+        self.assertIn("wait", publish)
+        self.assertLess(publish.index("for previous in $PREV; do patch_from"), publish.index("gh release create \"$TAG\""))
 
     def test_only_the_publishing_job_can_write(self):
         self.assertEqual("contents: read", self.top["permissions"].strip())

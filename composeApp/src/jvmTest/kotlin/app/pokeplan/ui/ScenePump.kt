@@ -9,6 +9,7 @@ import java.util.WeakHashMap
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
+import org.jetbrains.skia.Image
 
 private val sceneQueues = WeakHashMap<ImageComposeScene, TestDispatcher>()
 
@@ -21,15 +22,23 @@ internal fun pumpedScene(width: Int, height: Int, density: Density, content: @Co
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
-internal fun settleScene(scene: ImageComposeScene, nanos: Long, frames: Int, step: Long = 50_000_000L): Long {
+internal fun pumpFrame(scene: ImageComposeScene, nanos: Long, step: Long = 50_000_000L): Image {
     val queue = sceneQueues[scene]
+    queue?.scheduler?.runCurrent()
+    Snapshot.sendApplyNotifications()
+    val image = scene.render(nanos)
+    queue?.scheduler?.runCurrent()
+    queue?.scheduler?.advanceTimeBy(step / 1_000_000L)
+    queue?.scheduler?.runCurrent()
+    return image
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+internal fun settleScene(scene: ImageComposeScene, nanos: Long, frames: Int, step: Long = 50_000_000L): Long {
     var n = nanos
     repeat(frames) {
-        queue?.scheduler?.runCurrent()
-        Snapshot.sendApplyNotifications()
-        scene.render(n).close()
+        pumpFrame(scene, n, step).close()
         n += step
-        queue?.scheduler?.advanceTimeBy(50L)
     }
     return n
 }

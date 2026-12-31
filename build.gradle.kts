@@ -58,25 +58,45 @@ subprojects {
     tasks.matching { it.name == "jvmTest" }.configureEach { dependsOn(commentRatchet) }
 }
 
-fun affectedGateTests(): List<String> {
-    val fallback = subprojects.filter { it.name != "androidApp" }.map { "${it.path}:jvmTest" } + listOf(":androidApp:testDebugUnitTest", ":toolGate")
-    if (providers.gradleProperty("gateAll").isPresent) return fallback
+data class AffectedSelection(val tasks: List<String>, val filters: Map<String, List<String>>)
+
+val fallbackAffected = subprojects.filter { it.name != "androidApp" }.map { "${it.path}:jvmTest" } + listOf(":androidApp:testDebugUnitTest", ":toolGate")
+
+fun affectedSelection(): AffectedSelection {
+    if (providers.gradleProperty("gateAll").isPresent) return AffectedSelection(fallbackAffected, emptyMap())
     val command = mutableListOf(python, "tools/testing/affected.py")
     providers.gradleProperty("affectedBase").orNull?.let { command += listOf("--base", it) }
     return try {
         val process = ProcessBuilder(command).directory(rootDir).redirectErrorStream(true).start()
         val output = process.inputStream.bufferedReader().readText()
-        if (process.waitFor() == 0) output.lines().map { it.trim() }.filter { it.startsWith(":") }.ifEmpty { fallback } else fallback
+        if (process.waitFor() != 0) return AffectedSelection(fallbackAffected, emptyMap())
+        val lines = output.lines().map { it.trim() }.filter { it.isNotEmpty() }
+        val tasks = lines.filter { it.startsWith(":") }
+        val filters = lines.filter { it.startsWith("@filter:") }.associate { line ->
+            val (name, classes) = line.removePrefix("@filter:").split("=", limit = 2)
+            ":$name" to classes.split(",").filter { it.isNotBlank() }
+        }
+        AffectedSelection(tasks, filters)
     } catch (e: Exception) {
-        fallback
+        AffectedSelection(fallbackAffected, emptyMap())
     }
 }
+
+val gateRequested = gradle.startParameter.taskNames.any { it == "gate" || it.endsWith(":gate") }
+val selectedForGate = if (gateRequested) affectedSelection() else AffectedSelection(emptyList(), emptyMap())
+val affectedTestFilters = selectedForGate.filters.toMutableMap()
+subprojects.forEach { project ->
+    providers.gradleProperty("testFilter.${project.name}").orNull?.let { value ->
+        affectedTestFilters[project.path] = value.split(",").filter { it.isNotBlank() }
+    }
+}
+extra["affectedTestFilters"] = affectedTestFilters
 
 tasks.register("gate") {
     group = "verification"
     description = "Every check before a merge in one run: affected tests, then the app as it is installed."
-    val tests = affectedGateTests()
-    logger.lifecycle("gate tests: " + tests.joinToString(" "))
-    dependsOn(tests)
+    val selection = if (gateRequested) selectedForGate else affectedSelection()
+    logger.lifecycle("gate tests: " + selection.tasks.joinToString(" "))
+    dependsOn(selection.tasks)
     dependsOn(":androidApp:assembleDebug")
 }
