@@ -38,11 +38,11 @@ private fun wait(millis: Long): String {
 }
 
 @Composable
-internal fun SafariAway(park: SafariPark, now: Long, note: String?, onCollect: () -> Unit, onSheet: (SafariSheet) -> Unit) {
+internal fun SafariAway(park: SafariPark, now: Long, note: String?, onCollect: () -> Unit, onSheet: (SafariSheet) -> Unit, continuous: Boolean = false) {
     val takings = SafariIdle.takings(park, now)
     note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Green) }
     if (takings > 0) PixelButton("Collect ${safariMoney(takings)}", onCollect, Modifier.fillMaxWidth(), color = Pixel.Green, compact = true)
-    else if (SafariIdle.room(park) == 0) Text("Play a day to earn more", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    else if (SafariIdle.room(park) == 0) Text(if (continuous) "Welcome more guests to earn more" else "Play a day to earn more", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     val back = SafariCourier.entries.any { SafariIdle.left(park, it, now) == 0L }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         PixelButton(if (back) "Courier is back!" else "Couriers", { onSheet(SafariSheet.COURIERS) }, Modifier.weight(1f), color = if (back) Pixel.Green else Pixel.InkSoft, compact = true)

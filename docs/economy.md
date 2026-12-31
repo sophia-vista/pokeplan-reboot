@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The exact amounts the code uses, under rules version 70 (`RewardRules.VERSION`). The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
+The exact amounts the code uses, under rules version 71 (`RewardRules.VERSION`). The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
 
 **Keep it true.** A change to what an event pays raises the rules version, updates this file and regenerates the golden test in the same pull request. How to do that is in the `game-rules` skill. PLAN's pace comes from `./gradlew :plan-core:simulateEconomy`, and WORLD's from `./gradlew :world-core:simulateWorldEconomy`.
 
@@ -266,7 +266,7 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 | An errand job (weekly, four of them) | 80 Poké, 40 XP, 2 apricorns |
 | A photo job (every 14 days, six of them) | 60 to 250 Poké, half that in XP, 1 apricorn |
 | The Underground | Spheres for upgrades and tools (50 for each museum skeleton), fossils and halves (500 Poké to revive), newly dug evolution finds and Everstones into the Bag (old dig finds get no new evolution backfill; the historical fossil backfill stays), and Regigigas once. A full stack waits for space |
-| Kanto's Safari Zone | One egg at most a week, after a resident was happy for 3 park days. It hatches like a 60-minute egg into the first stage of that resident's line. Park money stays in the park. A three-star day puts one evolution stone, vitamin or Nature Mint in the Bag, once a date. A perfect five-star park brings Mew once |
+| Kanto's Safari Zone | At most one take-home egg a week, after a resident has 15 active minutes of good care. It hatches like a 60-minute egg into the first stage of that resident's line. Park money stays in the park. A guest at a well-cared-for park with four occupied plots awards one evolution stone, vitamin or Nature Mint and three Sweet Berries, at most once a date. A perfect five-star park brings Mew once |
 | Kalos's special challenger | A pass every 8 hours, up to 3, used only by a win. A Nature Mint, Bottle Cap, Ability Capsule or Mega Stone. The first wins over three challengers bring one Pokémon each |
 | Unova's Join Avenue | Each of three regulars takes one good a date; at 5 stamps a card puts one item in the Bag: an evolution stone, a vitamin or a Nature Mint, by regular. Avenue money stays on the avenue |
 | Kalos's Battle Maison | Diancie once, when the trophy wall is full. Local BP stays in the Maison, with up to 8 hours away. Additional shared BP: 1 per defence win, 6 per non-practice challenger win |

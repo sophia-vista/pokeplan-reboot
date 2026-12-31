@@ -23,6 +23,9 @@ import app.pokeplan.world.DigSort
 import app.pokeplan.world.DigState
 import app.pokeplan.world.Safari
 import app.pokeplan.world.SafariDay
+import app.pokeplan.world.SafariFamilies
+import app.pokeplan.world.SafariBooks
+import app.pokeplan.world.SafariLive
 import app.pokeplan.world.SafariIdle
 import app.pokeplan.world.SafariPark
 import app.pokeplan.world.Underground
@@ -281,7 +284,22 @@ fun GameStore.digCamp(change: (DigProgress) -> DigProgress) {
 
 fun GameStore.safariCamp(change: (SafariPark) -> SafariPark) {
     val seed = nowMillis
-    update { d -> d.copy(world = d.world.copy(safari = change(d.world.safari.let { if (it.seed == 0L) it.copy(seed = seed) else it }))) }
+    update { d ->
+        val world = d.world
+        val before = world.safari.let { if (it.seed == 0L) it.copy(seed = seed) else it }
+        val after = change(before)
+        val families = world.safariFamilies
+        if (families == null) return@update d.copy(world = world.copy(safari = after))
+        if (families.keys.any { before.plots[it]?.resident == null }) return@update d
+        val held = world.safariSpareFamilies + families.map { (plot, family) -> before.plots.getValue(plot).resident!! to family }
+        val placed = after.plots.mapNotNull { (plot, home) ->
+            val resident = home.resident ?: return@mapNotNull null
+            val family = held[resident] ?: SafariFamilies.fromPark(after, plot) ?: return@mapNotNull null
+            plot to family
+        }.toMap()
+        val residents = after.plots.values.mapNotNull { it.resident }.toSet()
+        d.copy(world = world.copy(safari = after, safariFamilies = placed, safariSpareFamilies = held - residents))
+    }
 }
 
 fun GameStore.safariIdle(change: (SafariPark, Long) -> SafariPark) {
@@ -297,11 +315,35 @@ fun GameStore.safariSave(day: SafariDay): SafariDay {
         val kept = d.world.safariDay?.takeIf { it.books != null && it.day == day.day } ?: day
         if (kept.books == null && kept.day != d.world.safari.day) return@commit d to kept
         val (park, settled) = Safari.close(SafariIdle.settle(d.world.safari, now), kept, week, date)
-        val prize = settled.books?.prize?.takeIf { kept.books == null }
-        val player = if (prize == null) d.player else d.player.copy(inventory = d.player.inventory.addCapped(prize, 1).first.addCapped(Items.berry("sweet"), 3).first)
-        val after = d.copy(world = d.world.copy(safari = park, safariDay = settled), player = player)
-        val joined = if (kept.books == null && settled.books?.mew == true) grantIn(after, Safari.MEW_SPECIES, SAFARI_EGG_SOURCE, Origin.How.WORLD).first else after
-        joined to settled
+        val after = d.copy(world = d.world.copy(safari = park, safariDay = settled))
+        safariAward(after, settled.books.takeIf { kept.books == null }) to settled
+    }
+}
+
+private fun GameStore.safariAward(data: AppData, books: SafariBooks?): AppData {
+    return safariAward(data, books?.prize, books?.mew == true)
+}
+
+internal fun GameStore.safariAward(data: AppData, prize: String?, mew: Boolean): AppData {
+    val player = if (prize == null) data.player else data.player.copy(inventory = data.player.inventory.addCapped(prize, 1).first.addCapped(Items.berry("sweet"), 3).first)
+    val after = data.copy(player = player)
+    return if (mew) grantIn(after, Safari.MEW_SPECIES, SAFARI_EGG_SOURCE, Origin.How.WORLD).first else after
+}
+
+fun GameStore.safariConvert(): Boolean {
+    val now = nowMillis
+    val week = weekStart.toEpochDays().toLong()
+    val date = today.toEpochDays().toLong()
+    return commit { d ->
+        if (d.world.safariFamilies != null) {
+            val world = if (d.world.safariLive == null) d.world.copy(safariLive = SafariLive()) else d.world
+            return@commit d.copy(world = world) to true
+        }
+        val day = d.world.safariDay
+        val conversion = SafariFamilies.convert(SafariIdle.settle(d.world.safari, now), day, week, date) ?: return@commit d to false
+        val world = d.world.copy(safari = conversion.park, safariDay = conversion.day, safariFamilies = conversion.families, safariLive = SafariLive())
+        val books = conversion.day?.books.takeIf { day != null && day.books == null }
+        safariAward(d.copy(world = world), books) to true
     }
 }
 

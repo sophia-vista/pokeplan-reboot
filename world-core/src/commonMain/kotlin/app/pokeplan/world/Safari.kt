@@ -424,8 +424,8 @@ object Safari {
         return (40 * mood + 40 * care + 20 * minOf(park.plots.size, PLOTS) / PLOTS).roundToInt()
     }
 
-    fun prize(park: SafariPark): String {
-        val random = Random(park.seed * 31 + park.day)
+    fun prize(park: SafariPark, key: Long = park.day.toLong()): String {
+        val random = Random(park.seed * 31 + key)
         val roll = random.nextInt(100)
         return when {
             roll < 70 -> PRIZE_STONES.random(random)

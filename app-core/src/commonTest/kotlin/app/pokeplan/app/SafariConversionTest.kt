@@ -1,0 +1,142 @@
+package app.pokeplan.app
+
+import app.pokeplan.app.storage.MemoryStorage
+import app.pokeplan.app.world.safariCamp
+import app.pokeplan.app.world.safariAdvance
+import app.pokeplan.app.world.safariConvert
+import app.pokeplan.app.world.safariGates
+import app.pokeplan.app.world.safariSave
+import app.pokeplan.app.world.safariTend
+import app.pokeplan.world.Safari
+import app.pokeplan.world.SafariAdmission
+import app.pokeplan.world.SafariCare
+import app.pokeplan.world.SafariPlace
+import app.pokeplan.world.SafariPlot
+import app.pokeplan.world.SafariResident
+import app.pokeplan.world.SafariWorker
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import kotlinx.datetime.TimeZone
+
+class SafariConversionTest {
+    private val now = 1_700_000_000_000L
+    private val storage = MemoryStorage()
+    private fun store() = GameStore(storage, { now }, TimeZone.UTC, Random(5))
+
+    @Test
+    fun unfinishedDayAndFamiliesAreSavedAndRewardedOnce() {
+        val s = store().also { it.start("Red", 25) }
+        val grass = SafariPlace.TALL_GRASS
+        s.safariCamp { park ->
+            park.copy(
+                plots = mapOf(0 to SafariPlot(grass, SafariResident.NIDORAN_M), 1 to SafariPlot(grass, SafariResident.NIDORAN_F)),
+                levels = mapOf(grass to 1),
+                team = setOf(SafariResident.NIDORAN_M, SafariResident.NIDORAN_F),
+            )
+        }
+        val day = Safari.open(s.data.world.safari, now).copy(troubles = emptyList())
+        s.safariSave(day)
+        val inventory = s.data.player.inventory
+        val money = s.data.world.safari.money
+
+        assertTrue(s.safariConvert())
+        val books = assertNotNull(s.data.world.safariDay?.books)
+        val prize = assertNotNull(books.prize)
+        assertEquals(money + books.net, s.data.world.safari.money)
+        assertEquals(inventory[prize] + 1, s.data.player.inventory[prize])
+        assertEquals(inventory["berry-sweet"] + 3, s.data.player.inventory["berry-sweet"])
+        assertEquals(setOf(0, 1), s.data.world.safariFamilies?.keys)
+
+        val saved = s.data
+        val reloaded = store()
+        assertEquals(saved.world.safariFamilies, reloaded.data.world.safariFamilies)
+        assertTrue(reloaded.safariConvert())
+        assertEquals(saved.world, reloaded.data.world)
+        assertEquals(saved.player.inventory, reloaded.data.player.inventory)
+    }
+
+    @Test
+    fun alreadySettledDayIsNotPaidAgain() {
+        val s = store().also { it.start("Red", 25); it.safariCamp { park -> park } }
+        val day = Safari.tick(Safari.open(s.data.world.safari, now), Safari.OPEN_MILLIS)
+        s.safariSave(day)
+        val park = s.data.world.safari
+        val inventory = s.data.player.inventory
+
+        assertTrue(s.safariConvert())
+        assertEquals(park, s.data.world.safari)
+        assertEquals(inventory, s.data.player.inventory)
+        assertEquals(setOf(0, 3), s.data.world.safariFamilies?.keys)
+    }
+
+    @Test
+    fun continuousProgressIsSavedAndDoesNotAdvanceWhileAway() {
+        val s = store().also { it.start("Red", 25) }
+        assertTrue(s.safariConvert())
+        s.safariGates(true, SafariAdmission.SAFARI)
+        val before = s.data.world.safari.money
+        s.safariAdvance(15_000, active = true)
+        val park = s.data.world.safari
+        val costs = (Safari.pay(park) + Safari.upkeep(park) + 3) / 4
+        assertEquals(before + Safari.ticket(park) * 3 / 2 - costs, park.money)
+        assertEquals(1L, s.data.world.safariLive?.guests)
+        val saved = s.data.world
+        val reloaded = store()
+        assertEquals(saved, reloaded.data.world)
+        reloaded.safariAdvance(1_000_000, active = false)
+        assertEquals(saved, reloaded.data.world)
+    }
+
+    @Test
+    fun movingAndTemporarilyClearingAHomeKeepsItsFamily() {
+        val s = store().also { it.start("Red", 25) }
+        assertTrue(s.safariConvert())
+        s.safariAdvance(300_000, active = true)
+        val family = assertNotNull(s.data.world.safariFamilies?.get(0))
+        assertEquals(2, family.animals.size)
+
+        s.safariCamp { Safari.swap(it, 0, 1) }
+        assertEquals(family, s.data.world.safariFamilies?.get(1))
+        s.safariCamp { Safari.clear(it, 1) }
+        assertEquals(family, s.data.world.safariSpareFamilies[SafariResident.NIDORAN_M])
+        val reloaded = store()
+        reloaded.safariCamp { Safari.settleIn(it, SafariResident.NIDORAN_M, 1) }
+        assertEquals(family, reloaded.data.world.safariFamilies?.get(1))
+        assertTrue(reloaded.data.world.safariSpareFamilies.isEmpty())
+    }
+
+    @Test
+    fun tendingEarnsStaffExperienceAndSurvivesReload() {
+        val s = store().also { it.start("Red", 25) }
+        assertTrue(s.safariConvert())
+        s.safariAdvance(20 * 60_000L, active = true)
+        s.safariTend(0, SafariCare.CLEAN)
+        s.safariTend(0, SafariCare.CLEAN)
+        assertEquals(1, s.data.world.safari.jobs[SafariWorker.MACHOP])
+        assertEquals(3, s.data.world.safariFamilies?.get(0)?.clean)
+        assertEquals(s.data.world, store().data.world)
+    }
+
+    @Test
+    fun continuousParkPrizeIsPaidOnlyOnceAfterReload() {
+        val s = store().also { it.start("Red", 25) }
+        val residents = listOf(SafariResident.NIDORAN_M, SafariResident.NIDORAN_F, SafariResident.DODUO, SafariResident.MAGIKARP)
+        s.safariCamp { park ->
+            park.copy(team = residents.toSet(), plots = residents.mapIndexed { i, resident -> i to SafariPlot(resident.home, resident) }.toMap())
+        }
+        assertTrue(s.safariConvert())
+        s.safariGates(true, SafariAdmission.SIGHTSEEING)
+        val before = s.data.player.inventory
+        s.safariAdvance(15_000, active = true)
+        val prize = assertNotNull(s.data.world.safariLive?.lastPrize)
+        assertEquals(before[prize] + 1, s.data.player.inventory[prize])
+        assertEquals(before["berry-sweet"] + 3, s.data.player.inventory["berry-sweet"])
+        val after = s.data.player.inventory
+        val reloaded = store()
+        reloaded.safariAdvance(15_000, active = true)
+        assertEquals(after, reloaded.data.player.inventory)
+    }
+}

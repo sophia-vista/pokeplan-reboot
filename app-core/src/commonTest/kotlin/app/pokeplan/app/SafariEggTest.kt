@@ -2,6 +2,8 @@ package app.pokeplan.app
 
 import app.pokeplan.app.storage.MemoryStorage
 import app.pokeplan.app.world.safariCamp
+import app.pokeplan.app.world.safariAdvance
+import app.pokeplan.app.world.safariConvert
 import app.pokeplan.app.world.safariEgg
 import app.pokeplan.app.world.safariNextDay
 import app.pokeplan.app.world.safariSave
@@ -14,6 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.datetime.TimeZone
 
 class SafariEggTest {
@@ -29,6 +32,21 @@ class SafariEggTest {
     }
 
     private fun GameStore.owned() = data.player.pokemon.size
+
+    @Test
+    fun continuousParkKeepsTheWeeklyTakeHomeEggLimit() {
+        val s = store().also { it.start("Red", 25) }
+        assertTrue(s.safariConvert())
+        s.safariAdvance(15 * 60_000L, active = true)
+        assertEquals(SafariResident.NIDORAN_M.species, s.safariEgg()?.speciesId)
+        s.safariAdvance(1, active = true)
+        assertNull(s.safariEgg())
+        now += week
+        val reloaded = store()
+        reloaded.safariAdvance(1, active = true)
+        assertNotNull(reloaded.safariEgg())
+        assertNull(reloaded.safariEgg())
+    }
 
     @Test
     fun aThreeStarDayAddsBerriesOnceAlongsideThePrize() {
