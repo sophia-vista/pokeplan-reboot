@@ -55,7 +55,7 @@ internal fun SafariView(model: AppModel, onBack: () -> Unit) {
     when (converted) {
         null -> Unit
         false -> SectionScaffold("Safari Zone", null, onBack = onBack, color = Module.WORLD.look.header, region = true) {
-            Text("The saved park could not be converted. Your park has not been changed.")
+            Text("Your saved park could not be converted.")
         }
         true -> ContinuousSafari(model, onBack)
     }
@@ -113,7 +113,7 @@ private fun ContinuousSafari(model: AppModel, onBack: () -> Unit) {
     }
 
     SectionScaffold(
-        "Safari Zone", if (live.open) "Gates open · ${live.guests} guests" else "Gates closed",
+        "Safari Zone", if (live.open) "Gates open, ${live.guests} guests" else "Gates closed",
         onBack = onBack, color = Module.WORLD.look.header, trailing = { ParkPurse(park) }, scroll = false, region = true,
     ) {
         Column(Modifier.fillMaxSize()) {
