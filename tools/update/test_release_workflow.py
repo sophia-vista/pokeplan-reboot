@@ -40,10 +40,12 @@ class ReleaseWorkflowTest(unittest.TestCase):
     def test_release_is_fresh_and_branch_dispatch_also_runs_full(self):
         commands = [line.strip() for line in self.jobs["tests"]["steps"].splitlines() if "./gradlew" in line]
         self.assertEqual([
-            "./gradlew jvmTest :androidApp:testDebugUnitTest -PtestTier=release -PfreshTests --continue --no-daemon",
+            "./gradlew $TESTS -PtestTier=release -PfreshTests --continue --no-daemon",
             "run: ./gradlew jvmTest :androidApp:testDebugUnitTest -PtestTier=full -PfreshTests --continue --no-daemon",
         ], commands)
         steps = self.jobs["tests"]["steps"]
+        self.assertIn("python3 tools/testing/affected.py --base HEAD^1", steps)
+        self.assertIn("fetch-depth: 2", steps)
         self.assertIn("github.ref != 'refs/heads/main'", steps)
         self.assertNotIn("if:", steps.split(commands[0])[0])
 
