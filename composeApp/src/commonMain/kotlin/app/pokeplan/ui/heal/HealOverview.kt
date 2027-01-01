@@ -140,8 +140,8 @@ private fun BodyLines(model: AppModel, lines: List<BodyLine>, title: String? = n
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
             ) {
                 app.pokeplan.ui.ItemIcon(iconOf(c), description = null)
-                Text(c.title, Modifier.weight(1.4f), style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
-                Column(Modifier.weight(1.4f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                Text(c.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
+                Column(Modifier.weight(1.8f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                     Text(shown, style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
                     if (caption.isNotEmpty()) Text(caption, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
                 }
