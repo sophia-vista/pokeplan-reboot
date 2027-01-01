@@ -10,7 +10,10 @@
 
 ## Working in this repository
 
-- Claude Code imports this file. Codex reads it directly. Skills live in `.claude/skills/<name>/SKILL.md` and are linked from `.agents/skills/`. Read the relevant file directly if discovery is unavailable.
+- Claude Code imports this file. Codex and OpenCode read it directly. Skills live in `.claude/skills/<name>/SKILL.md` and are linked from `.agents/skills/`. Read the relevant file directly if discovery is unavailable.
+- In OpenCode, Claude-specific models, hooks and named agents do not apply; use OpenCode's own subagents.
+- Before searching or reading code, use CodeGraph (`codegraph_codegraph_explore`, or `codegraph explore` in a shell). A new worktree has no index: pass the main checkout as `projectPath`, and read the worktree's file before editing it.
+- OpenDesign is for prototypes of new or redesigned screens only: load `open-design`. Compose and `docs/pokelife/FEATURES/DESIGN_SYSTEM.md` win over a prototype.
 - For gameplay use `game-rules`, for art use `game-assets`, for screens use `compose-ui` and `spacing-system`. Before picking backlog work check `parallel-sessions`. The release and UI audit procedures live in `.claude/commands/`.
 - Claude-specific models, hooks and named agents apply only in Claude Code. In Codex, work directly unless delegation is authorized. Keep game decisions and final review in the main session.
 - In a fresh Codex Linux environment needing Android builds, run `bash tools/setup-cloud.sh` from the checkout (see README for side effects). Claude remote sessions use the startup hook instead. Skip setup for documentation work.

@@ -67,6 +67,21 @@ data class Substitution(
 )
 
 @Serializable
+enum class MeatState(val label: String) {
+    COOKED("Fully cooked"), CHICKEN("Chicken"), GROUND_BEEF("Ground beef"), OTHER_RAW("Other raw meat"),
+}
+
+object CookingTypes {
+    val FIXED = listOf("Aromatics", "Protein", "Liquid", "Slow add-in", "Quick greens", "Vegetable", "Topping", "Sauce", "Base")
+
+    fun of(role: String): String = when (role) {
+        "Patty", "Chicken preparation" -> "Protein"
+        "Bun or base" -> "Base"
+        else -> role
+    }
+}
+
+@Serializable
 data class Component(
     val id: String,
     val title: String,
@@ -81,6 +96,10 @@ data class Component(
     val tipIds: List<String> = emptyList(),
     val guideIds: List<String> = emptyList(),
     val substitutionIds: List<String> = emptyList(),
+    val servings: Int? = null,
+    val batch: List<String> = emptyList(),
+    val meat: MeatState = MeatState.COOKED,
+    val personal: Boolean = false,
 )
 
 @Serializable
@@ -94,6 +113,7 @@ data class FrameworkSlot(
     val optionIds: List<String> = emptyList(),
     val tipIds: List<String> = emptyList(),
     val guideIds: List<String> = emptyList(),
+    val step: String = "",
 )
 
 @Serializable
@@ -110,6 +130,8 @@ data class Framework(
     val assemblySteps: List<CookingStep> = emptyList(),
     val tipIds: List<String> = emptyList(),
     val guideIds: List<String> = emptyList(),
+    val checkBeforeSlotId: String = "",
+    val personal: Boolean = false,
 )
 
 @Serializable
@@ -145,6 +167,33 @@ data class PersonalComponent(
     val steps: List<String> = emptyList(),
     val createdMillis: Long = 0,
     val updatedMillis: Long = 0,
+    val type: String = "",
+    val servings: Int? = null,
+    val batch: List<String>? = null,
+    val meat: MeatState = MeatState.COOKED,
+) {
+    val batchLines: List<String> get() = batch ?: if (type == "Sauce") ingredients else emptyList()
+}
+
+@Serializable
+data class PersonalSlot(
+    val id: String,
+    val name: String,
+    val types: List<String> = emptyList(),
+    val multiple: Boolean = false,
+    val required: Boolean = true,
+    val step: String = "",
+)
+
+@Serializable
+data class PersonalFramework(
+    val id: String,
+    val name: String,
+    val slots: List<PersonalSlot> = emptyList(),
+    val checkBeforeSlotId: String = "",
+    val finalSteps: List<String> = emptyList(),
+    val createdMillis: Long = 0,
+    val updatedMillis: Long = 0,
 )
 
 @Serializable
@@ -165,8 +214,8 @@ data class PersonalSubstitution(
 data class CookingNote(val targetId: String, val text: String, val updatedMillis: Long = 0)
 
 enum class LibraryHitKind(val label: String) {
-    FRAMEWORK("Framework"), COMPONENT("Component"), GUIDE("Learn"), SUBSTITUTION("Substitution"),
-    PERSONAL_COMPONENT("My component"), PERSONAL_SUBSTITUTION("My substitution"),
+    FRAMEWORK("Framework"), COMPONENT("Part"), GUIDE("Learn"), SUBSTITUTION("Substitution"),
+    PERSONAL_COMPONENT("My part"), PERSONAL_SUBSTITUTION("My substitution"),
 }
 
 data class LibraryHit(val kind: LibraryHitKind, val id: String, val title: String, val detail: String)
@@ -177,6 +226,8 @@ data class FrameworkBuild(
     val recipe: Recipe? = null,
     val missingSlotIds: List<String> = emptyList(),
     val problems: List<String> = emptyList(),
+    val checks: List<String> = emptyList(),
+    val stepsStateAmounts: Boolean = false,
 )
 
 object CookingContent {
@@ -302,6 +353,9 @@ object CookingContent {
         }.forEach { s ->
             hits += LibraryHit(LibraryHitKind.PERSONAL_SUBSTITUTION, s.id, "${s.ingredient} to ${s.alternative}", s.changes.ifBlank { "My substitution" })
         }
+        data.cookingFrameworks.filter { f ->
+            matches(query, f.name, f.slots.joinToString(" ") { it.name })
+        }.forEach { f -> hits += LibraryHit(LibraryHitKind.FRAMEWORK, f.id, f.name, "My framework") }
         return hits
     }
 
@@ -319,18 +373,78 @@ object CookingContent {
     fun personalSubstitutionsFor(personal: List<PersonalSubstitution>, componentId: String): List<PersonalSubstitution> =
         personal.filter { componentId in it.targetIds }
 
+    fun withPersonal(
+        library: CookingLibrary,
+        components: List<PersonalComponent>,
+        frameworks: List<PersonalFramework> = emptyList(),
+    ): CookingLibrary {
+        val known = library.components.map { it.id }.toSet()
+        val mine = components.filter { it.id !in known }.map { c ->
+            Component(
+                id = c.id, title = c.name, role = c.type, summary = c.summary, ingredients = c.ingredients,
+                steps = c.steps.map { CookingStep(it) }, servings = c.servings, batch = c.batchLines, meat = c.meat, personal = true,
+            )
+        }
+        val all = library.components + mine
+        val typeById = all.associate { it.id to CookingTypes.of(it.role) }
+        val builtIn = library.frameworks.map { f ->
+            if (f.personal) f else f.copy(slots = f.slots.map { slot ->
+                val types = slot.optionIds.mapNotNull { typeById[it] }.toSet()
+                val extra = components.filter { slot.id in it.slotIds || it.type.isNotBlank() && it.type in types }.map { it.id }
+                slot.copy(optionIds = (slot.optionIds + extra).distinct())
+            })
+        }
+        val knownFrameworks = builtIn.map { it.id }.toSet()
+        val own = frameworks.filter { it.id !in knownFrameworks }.map { f ->
+            Framework(
+                id = f.id, title = f.name, summary = "", personal = true,
+                slots = f.slots.map { slot ->
+                    FrameworkSlot(
+                        slot.id, slot.name, required = slot.required, multiple = slot.multiple, allowCustom = false,
+                        optionIds = all.filter { typeById[it.id] in slot.types }.map { it.id }, step = slot.step,
+                    )
+                },
+                assemblySteps = f.finalSteps.map { CookingStep(it) }, checkBeforeSlotId = f.checkBeforeSlotId,
+            )
+        }
+        return library.copy(frameworks = builtIn + own, components = all)
+    }
+
+    private val PER = Regex("""\s+per (?:(\d+) )?(?:servings?|bun)\b""", RegexOption.IGNORE_CASE)
+    private val STATED_AMOUNT = Regex("""\d\s*(?:g|kg|ml|l|cups?|tbsp|tsp)\b""", RegexOption.IGNORE_CASE)
+
+    private class Line(val text: String, val fixed: Boolean)
+
+    private fun scaledLines(c: Component, servings: Int?): List<Line> {
+        if (servings == null) return c.ingredients.map { Line(it, false) }
+        if (c.personal) return c.ingredients.map { line ->
+            val fixed = line in c.batch
+            Line(if (fixed) line else RecipeRules.scaleLine(line, c.servings, servings), fixed || c.servings == null)
+        }
+        if (c.yield.isNotBlank()) return c.ingredients.map { Line(it, true) }
+        val from = c.ingredients.firstNotNullOfOrNull { PER.find(it)?.groupValues?.get(1)?.toIntOrNull() } ?: 1
+        return c.ingredients.map { Line(RecipeRules.scaleLine(PER.replace(it, ""), from, servings), false) }
+    }
+
+    private fun meatCheck(c: Component): CookingStep = when (c.meat) {
+        MeatState.CHICKEN -> CookingStep("Cook until the thickest part of the chicken reaches 74°C (165°F).", tipIds = listOf("tip.chicken-doneness"))
+        MeatState.GROUND_BEEF -> CookingStep("Cook the ground beef until the centre reaches 71°C (160°F).", tipIds = listOf("tip.beef-doneness"))
+        else -> CookingStep("Cook ${c.title} right through before going on. The app has no sourced temperature for it.")
+    }
+
     fun build(
         library: CookingLibrary,
         frameworkId: String,
         selections: Map<String, FrameworkSelection>,
         personalComponents: List<PersonalComponent> = emptyList(),
+        personalFrameworks: List<PersonalFramework> = emptyList(),
+        servings: Int? = null,
     ): FrameworkBuild {
-        val framework = library.frameworks.firstOrNull { it.id == frameworkId } ?: return FrameworkBuild()
-        val components = library.components.associateBy { it.id }
-        val personal = personalComponents.associateBy { it.id }
-        val tips = library.tips.associateBy { it.id }
-        fun resolved(slot: FrameworkSlot, id: String): Boolean =
-            components[id] != null && id in slot.optionIds || personal[id]?.let { id in slot.optionIds || slot.id in it.slotIds } == true
+        val all = withPersonal(library, personalComponents, personalFrameworks)
+        val framework = all.frameworks.firstOrNull { it.id == frameworkId } ?: return FrameworkBuild()
+        val components = all.components.associateBy { it.id }
+        val tips = all.tips.associateBy { it.id }
+        fun resolved(slot: FrameworkSlot, id: String): Boolean = components[id] != null && id in slot.optionIds
         fun customLines(slot: FrameworkSlot, choice: FrameworkSelection): List<String> =
             if (slot.allowCustom) choice.custom.map { it.trim() }.filter { it.isNotEmpty() } else emptyList()
         val missing = framework.slots.filter { slot ->
@@ -342,87 +456,96 @@ object CookingContent {
         }.map { it.id }
         if (missing.isNotEmpty()) return FrameworkBuild(missingSlotIds = missing)
 
-        val ingredients = mutableListOf<String>()
-        val steps = mutableListOf<String>()
-        val learning = mutableListOf<RecipeLearning>()
+        val ingredients = mutableListOf<Line>()
+        val cookingSteps = mutableListOf<CookingStep>()
         val used = mutableListOf<String>()
-        val occurrences = mutableMapOf<String, Int>()
         val safetyByText = linkedMapOf<String, RecipeSafety>()
         val yieldNotes = mutableListOf<String>()
-        fun safetyFor(step: CookingStep): List<RecipeSafety> =
-            step.tipIds.mapNotNull { tips[it] }.filter { it.safety }.map { RecipeSafety(it.text, it.source, it.reviewed) }.distinctBy { it.text }
-        fun addStep(step: CookingStep) {
-            val text = step.text.trim()
-            if (text.isEmpty()) return
-            val occurrence = occurrences[text] ?: 0
-            occurrences[text] = occurrence + 1
-            steps += text
-            val safety = safetyFor(step)
-            safety.forEach { safetyByText.putIfAbsent(it.text, it) }
-            learning += RecipeLearning(text, occurrence, step.tipIds, step.guideIds, safety)
-        }
-        framework.steps.forEach(::addStep)
+        val raw = mutableListOf<Component>()
+        var checkAt: Int? = null
+        var afterRaw = 0
+        var rescaled = false
+        fun safetyOf(ids: List<String>): List<RecipeSafety> =
+            ids.mapNotNull { tips[it] }.filter { it.safety }.map { RecipeSafety(it.text, it.source, it.reviewed) }.distinctBy { it.text }
+        cookingSteps += framework.steps
         val orderedSlots = framework.orderSlotIds.mapNotNull { id -> framework.slots.firstOrNull { it.id == id } } +
             framework.slots.filter { it.id !in framework.orderSlotIds }
         for (slot in orderedSlots) {
+            if (slot.id == framework.checkBeforeSlotId) checkAt = cookingSteps.size
             val choice = selections[slot.id] ?: continue
             val custom = customLines(slot, choice)
             val picked = when {
                 !slot.multiple && custom.isNotEmpty() -> emptyList()
                 slot.multiple -> choice.optionIds.distinct()
                 else -> choice.optionIds.take(1)
-            }
-            for (id in picked) {
-                if (!resolved(slot, id)) continue
-                val builtIn = components[id]?.takeIf { id in slot.optionIds }
-                if (builtIn != null) {
-                    if (builtIn.id !in used) {
-                        used += builtIn.id
-                        if (builtIn.yield.isNotBlank() || builtIn.use.isNotBlank()) {
-                            yieldNotes += listOf(builtIn.title, builtIn.yield, builtIn.use).filter { it.isNotBlank() }.joinToString(": ")
-                        }
-                    }
-                    ingredients += builtIn.ingredients
-                    builtIn.tipIds.mapNotNull { tips[it] }.filter { it.safety }.forEach { safetyByText.putIfAbsent(it.text, RecipeSafety(it.text, it.source, it.reviewed)) }
-                    builtIn.steps.forEach(::addStep)
-                } else {
-                    val mine = personal[id]?.takeIf { id in slot.optionIds || slot.id in it.slotIds }
-                    if (mine != null) {
-                        if (mine.id !in used) used += mine.id
-                        ingredients += mine.ingredients
-                        mine.steps.forEach { addStep(CookingStep(it)) }
+            }.mapNotNull { id -> components[id]?.takeIf { resolved(slot, id) } }
+            for (part in picked) {
+                if (part.id !in used) {
+                    used += part.id
+                    if (part.yield.isNotBlank() || part.use.isNotBlank()) {
+                        yieldNotes += listOf(part.title, part.yield, part.use).filter { it.isNotBlank() }.joinToString(": ")
                     }
                 }
+                val lines = scaledLines(part, servings)
+                if (lines.map { it.text } != part.ingredients) rescaled = true
+                ingredients += lines
+                safetyOf(part.tipIds).forEach { safetyByText.putIfAbsent(it.text, it) }
+                cookingSteps += part.steps
             }
-            custom.forEach { ingredients += it }
+            if (slot.step.isNotBlank() && picked.isNotEmpty() && picked.all { it.steps.isEmpty() }) cookingSteps += CookingStep(slot.step)
+            val rawHere = picked.filter { it.meat != MeatState.COOKED }
+            if (rawHere.isNotEmpty()) {
+                raw += rawHere
+                afterRaw = cookingSteps.size
+            }
+            ingredients += custom.map { Line(it, servings != null) }
         }
-        framework.assemblySteps.forEach(::addStep)
-        framework.tipIds.mapNotNull { tips[it] }.filter { it.safety }.forEach { safetyByText.putIfAbsent(it.text, RecipeSafety(it.text, it.source, it.reviewed)) }
-        val rawIngredients = ingredients.map { it.trim() }.filter { it.isNotEmpty() }
-        val rawSteps = steps.map { it.trim() }.filter { it.isNotEmpty() }
+        val checks = raw.distinctBy { if (it.meat == MeatState.OTHER_RAW) it.id else it.meat.name }.map(::meatCheck)
+        cookingSteps.addAll(maxOf(checkAt ?: cookingSteps.size, afterRaw), checks)
+        cookingSteps += framework.assemblySteps
+        safetyOf(framework.tipIds).forEach { safetyByText.putIfAbsent(it.text, it) }
+
+        val steps = mutableListOf<String>()
+        val learning = mutableListOf<RecipeLearning>()
+        val occurrences = mutableMapOf<String, Int>()
+        for (step in cookingSteps) {
+            val text = step.text.trim()
+            if (text.isEmpty()) continue
+            val occurrence = occurrences[text] ?: 0
+            occurrences[text] = occurrence + 1
+            steps += text
+            val safety = safetyOf(step.tipIds)
+            safety.forEach { safetyByText.putIfAbsent(it.text, it) }
+            learning += RecipeLearning(text, occurrence, step.tipIds, step.guideIds, safety)
+        }
+        val kept = ingredients.map { Line(it.text.trim(), it.fixed) }.filter { it.text.isNotEmpty() }
+        val rawIngredients = kept.map { it.text }
         val problems = mutableListOf<String>()
-        if (rawIngredients.size > RecipeRules.INGREDIENTS_MAX) problems += "This recipe has more than ${RecipeRules.INGREDIENTS_MAX} ingredient lines. Remove a component or shorten your own entries."
-        if (rawSteps.size > RecipeRules.STEPS_MAX) problems += "This recipe has more than ${RecipeRules.STEPS_MAX} steps. Remove a component and try again."
+        if (rawIngredients.size > RecipeRules.INGREDIENTS_MAX) problems += "This recipe has more than ${RecipeRules.INGREDIENTS_MAX} ingredient lines. Remove a part or shorten your own entries."
+        if (steps.size > RecipeRules.STEPS_MAX) problems += "This recipe has more than ${RecipeRules.STEPS_MAX} steps. Remove a part and try again."
         if (rawIngredients.any { it.length > RecipeRules.INGREDIENT_MAX }) problems += "An ingredient line is longer than ${RecipeRules.INGREDIENT_MAX} characters. Shorten it before saving."
-        if (rawSteps.any { it.length > RecipeRules.STEP_MAX }) problems += "A step is longer than ${RecipeRules.STEP_MAX} characters. Shorten it before saving."
+        if (steps.any { it.length > RecipeRules.STEP_MAX }) problems += "A step is longer than ${RecipeRules.STEP_MAX} characters. Shorten it before saving."
         val note = yieldNotes.joinToString("\n")
-        if (note.length > BaseRules.NOTE_MAX) problems += "The component notes are too long. Remove a component and try again."
+        if (note.length > BaseRules.NOTE_MAX) problems += "The component notes are too long. Remove a part and try again."
         if (problems.isNotEmpty()) return FrameworkBuild(problems = problems)
         val cleanLearning = learning.filter { it.tipIds.isNotEmpty() || it.guideIds.isNotEmpty() || it.safety.isNotEmpty() }
         val stepSafety = cleanLearning.flatMap { it.safety }.map { it.text }.toSet()
-        val recipeSafety = safetyByText.values.filter { it.text !in stepSafety }
         return FrameworkBuild(
+            checks = checks.map { it.text },
+            stepsStateAmounts = rescaled && steps.any { STATED_AMOUNT.containsMatchIn(it) },
             recipe = Recipe(
                 id = "",
                 name = framework.title,
                 category = framework.category,
+                servings = servings,
                 ingredients = rawIngredients,
-                steps = rawSteps,
+                fixedIngredients = kept.filter { it.fixed }.map { it.text }.distinct(),
+                steps = steps,
                 note = note,
                 frameworkId = framework.id,
                 componentIds = used,
                 learning = cleanLearning,
-                safety = recipeSafety,
+                safety = safetyByText.values.filter { it.text !in stepSafety },
             ),
         )
     }

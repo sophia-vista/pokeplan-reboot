@@ -3577,6 +3577,26 @@ class ScreenshotTest {
             }
             app.pokeplan.ui.base.CookView(model, recipe, 2, library, state, {}) {}
         }
+        val chicken = model.base.addCookingComponent(app.pokeplan.base.PersonalComponent("", "Soup chicken", type = "Protein", servings = 4, ingredients = listOf("500 g chicken pieces", "1 tbsp fish sauce"), steps = listOf("Brown for 2 minutes, then stir in the fish sauce."), meat = app.pokeplan.base.MeatState.CHICKEN)).record!!
+        val broth = model.base.addCookingComponent(app.pokeplan.base.PersonalComponent("", "Beef cube broth", type = "Liquid", servings = 4, ingredients = listOf("4 cups water", "2 beef cubes"))).record!!
+        val greens = model.base.addCookingComponent(app.pokeplan.base.PersonalComponent("", "Shredded cabbage", type = "Quick greens", servings = 4, ingredients = listOf("3/4 cup shredded cabbage"))).record!!
+        val slots = listOf(
+            app.pokeplan.base.PersonalSlot("new:p", "Protein", listOf("Protein"), step = "Add the protein."),
+            app.pokeplan.base.PersonalSlot("new:l", "Liquid", listOf("Liquid"), step = "Add the liquid."),
+            app.pokeplan.base.PersonalSlot("new:g", "Quick greens", listOf("Quick greens"), required = false, step = "Add the greens."),
+        )
+        val framework = model.base.saveCookingFramework(app.pokeplan.base.PersonalFramework("", "Aromatics first soup", slots, checkBeforeSlotId = "new:g", finalSteps = listOf("Serve."))).record!!
+        explore("creator-kitchen", 2900) {}
+        page("creator-part", 2000) { app.pokeplan.ui.base.PersonalComponentForm(model, chicken, {}, {}) }
+        page("creator-framework", 1400) { app.pokeplan.ui.base.FrameworkForm(model, framework, {}, {}, {}) }
+        explore("creator-builder", 1900) {
+            openRef = app.pokeplan.ui.base.LibraryRef(app.pokeplan.base.LibraryHitKind.FRAMEWORK, framework.id)
+            builderSelections = mapOf(
+                framework.slots[0].id to app.pokeplan.base.FrameworkSelection(listOf(chicken.id)),
+                framework.slots[1].id to app.pokeplan.base.FrameworkSelection(listOf(broth.id)),
+                framework.slots[2].id to app.pokeplan.base.FrameworkSelection(listOf(greens.id)),
+            )
+        }
     }
 
     @Test
