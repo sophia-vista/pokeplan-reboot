@@ -28,18 +28,54 @@ object RecipeRules {
     fun stepLines(text: String): List<String> = lines(text, STEPS_MAX, STEP_MAX)
 
     /** The recipe as it is saved: text trimmed and cut to its limits, empty links and numbers out of range cleared. */
-    fun tidy(r: Recipe): Recipe = r.copy(
-        name = r.name.trim(),
-        category = Names.tidy(r.category, BaseRules.TITLE_MAX),
-        source = r.source.trim().take(LINK_MAX),
-        servings = r.servings?.takeIf { it in 1..SERVINGS_MAX },
-        prepMinutes = r.prepMinutes?.takeIf { it in 1..MINUTES_MAX },
-        cookMinutes = r.cookMinutes?.takeIf { it in 1..MINUTES_MAX },
-        ingredients = r.ingredients.map { it.trim().take(INGREDIENT_MAX) }.filter { it.isNotEmpty() }.take(INGREDIENTS_MAX),
-        steps = r.steps.map { it.trim().take(STEP_MAX) }.filter { it.isNotEmpty() }.take(STEPS_MAX),
-        note = Names.tidy(r.note, BaseRules.NOTE_MAX),
-        imageUrl = r.imageUrl.trim().takeIf { checkLink(it) is Check.Ok }.orEmpty(),
-    )
+    fun tidy(r: Recipe): Recipe {
+        val keptSteps = r.steps.map { it.trim().take(STEP_MAX) }.filter { it.isNotEmpty() }.take(STEPS_MAX)
+        return r.copy(
+            name = r.name.trim(),
+            category = Names.tidy(r.category, BaseRules.TITLE_MAX),
+            source = r.source.trim().take(LINK_MAX),
+            servings = r.servings?.takeIf { it in 1..SERVINGS_MAX },
+            prepMinutes = r.prepMinutes?.takeIf { it in 1..MINUTES_MAX },
+            cookMinutes = r.cookMinutes?.takeIf { it in 1..MINUTES_MAX },
+            ingredients = r.ingredients.map { it.trim().take(INGREDIENT_MAX) }.filter { it.isNotEmpty() }.take(INGREDIENTS_MAX),
+            steps = keptSteps,
+            note = Names.tidy(r.note, BaseRules.NOTE_MAX),
+            imageUrl = r.imageUrl.trim().takeIf { checkLink(it) is Check.Ok }.orEmpty(),
+            frameworkId = r.frameworkId.trim().take(120),
+            componentIds = r.componentIds.map { it.trim().take(120) }.filter { it.isNotEmpty() }.distinct().take(100),
+            learning = tidyLearning(keptSteps, r.learning),
+            safety = r.safety.map { it.copy(text = it.text.trim().take(BaseRules.NOTE_MAX), source = it.source.trim().take(LINK_MAX), reviewed = it.reviewed.trim().take(20)) }
+                .filter { it.text.isNotEmpty() }.distinctBy { it.text }.take(INGREDIENTS_MAX),
+        )
+    }
+
+    private fun tidyLearning(steps: List<String>, learning: List<RecipeLearning>): List<RecipeLearning> {
+        val byKey = learning.groupBy { it.step.trim() to it.occurrence.coerceAtLeast(0) }
+        val seen = mutableMapOf<String, Int>()
+        val result = mutableListOf<RecipeLearning>()
+        for (step in steps) {
+            val occurrence = seen[step] ?: 0
+            seen[step] = occurrence + 1
+            byKey[step to occurrence].orEmpty().forEach { cue ->
+                val tidy = cue.copy(
+                    step = step,
+                    occurrence = occurrence,
+                    tipIds = cue.tipIds.map(String::trim).filter(String::isNotEmpty).distinct().take(100),
+                    guideIds = cue.guideIds.map(String::trim).filter(String::isNotEmpty).distinct().take(100),
+                    safety = cue.safety.map { it.copy(text = it.text.trim().take(STEP_MAX), source = it.source.trim().take(LINK_MAX), reviewed = it.reviewed.trim().take(20)) }
+                        .filter { it.text.isNotEmpty() }.distinctBy { it.text }.take(50),
+                )
+                if (tidy.tipIds.isNotEmpty() || tidy.guideIds.isNotEmpty() || tidy.safety.isNotEmpty()) result += tidy
+            }
+        }
+        return result.take(STEPS_MAX)
+    }
+
+    fun learningFor(r: Recipe, stepIndex: Int): RecipeLearning? {
+        val step = r.steps.getOrNull(stepIndex) ?: return null
+        val occurrence = r.steps.take(stepIndex).count { it == step }
+        return r.learning.firstOrNull { it.step == step && it.occurrence == occurrence }
+    }
 
     fun check(r: Recipe): Check {
         (BaseRules.checkTitle(r.name, "recipe") as? Check.Refused)?.let { return it }

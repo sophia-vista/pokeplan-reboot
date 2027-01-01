@@ -193,6 +193,11 @@ data class Recipe(
     val createdMillis: Long = 0,
     val updatedMillis: Long = 0,
     val photo: String = "",
+    val favorite: Boolean = false,
+    val frameworkId: String = "",
+    val componentIds: List<String> = emptyList(),
+    val learning: List<RecipeLearning> = emptyList(),
+    val safety: List<RecipeSafety> = emptyList(),
 )
 
 @Serializable
@@ -226,6 +231,10 @@ data class BaseData(
     val plots: List<Plot> = emptyList(),
     val projects: List<Project> = emptyList(),
     val recipes: List<Recipe> = emptyList(),
+    val cookingComponents: List<PersonalComponent> = emptyList(),
+    val cookingSubstitutions: List<PersonalSubstitution> = emptyList(),
+    val cookingNotes: List<CookingNote> = emptyList(),
+    val cookingFavorites: List<String> = emptyList(),
     /** Shopping lines ticked into the basket and not yet put away, as [BaseRules.basketKey] keys. */
     val basket: List<String> = emptyList(),
 )

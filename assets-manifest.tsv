@@ -3,6 +3,7 @@
 # asset	id	family	role	pokemon	source	creators	path	sha256	size
 source	app-icon	Android launcher icon; origin not recorded	unknown	unknown
 source	battle-maison	https://github.com/pret/pokeemerald @ d2e25d2	private use only	private-use
+source	cooking-library	PokéLife original cooking library, authored in this repository	private use only	private-use
 source	dialogue-font	Rip of the game's dialogue font	private use only	private-use
 source	emerald	https://github.com/pret/pokeemerald @ 9103e52	private use only	private-use
 source	fusion-pixel	@fontsource package of Fusion Pixel Font 12px Proportional SC	SIL OFL 1.1	open-licence
@@ -212,6 +213,7 @@ asset	files/contest-fx/row-mine.png	contest-fx	picture	-	emerald	Nintendo, Game 
 asset	files/contest-fx/row.png	contest-fx	picture	-	emerald	Nintendo, Game Freak, Creatures	assets/contest-fx/row.png	fdf74228f5f6730a4a3d3bbb12d870698a38d86b598d03a74696dffab2f94532	318
 asset	files/contest-fx/steel.png	contest-fx	attack-effect	-	sky-rom	Chunsoft, Nintendo	assets/contest-fx/steel.png	a29ee2e89bbc2d005dc811a70a50d373878a0e00b1ccae9001eca1662ef0cbe9	4579
 asset	files/contest-fx/water.png	contest-fx	attack-effect	-	sky-rom	Chunsoft, Nintendo	assets/contest-fx/water.png	a4a6f97e19ff934bd4735117379454aa456020428ac98a9d74afd187909d17cc	4136
+asset	files/cooking/library.json	cooking	cooking-content	-	cooking-library	PokéLife authors	assets/cooking/library.json	e823c6e45593250e3e0661f8a0704a87c6abb9590606add087900305189f0aec	46660
 asset	files/cosmetic/1012-artisan-shiny.png	cosmetic	shiny	1012-artisan	pokeapi-sprites	not recorded per file	assets/cosmetic/1012-artisan-shiny.png	20ab4ff08667f76a1157d0e183f453b5c5bdddf23da7da1399f932ffa7f471e2	1791
 asset	files/cosmetic/1012-artisan.png	cosmetic	front	1012-artisan	pokeapi-sprites	not recorded per file	assets/cosmetic/1012-artisan.png	602104bd97b867755c374608572c6e3824d16422b1eb7a17cead408e6b92351b	1977
 asset	files/cosmetic/1013-masterpiece-shiny.png	cosmetic	shiny	1013-masterpiece	pokeapi-sprites	not recorded per file	assets/cosmetic/1013-masterpiece-shiny.png	233be45b7a73f584e4e59a44771674a7227d050d16f1700fa1ad64d6c3725da3	2095

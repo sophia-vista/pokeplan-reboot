@@ -1,0 +1,2 @@
+feature
+- **Recipes now has a Cooking Library:** Explore starter frameworks such as burgers and chicken rice bowls, pick components and sauces, review the generated recipe and save your own editable copy. Learn has practical guides, substitutions, troubleshooting and sourced chicken safety notes, all offline. You can add your own components, substitutions, notes and favourites, and search recipes and the library from one field.

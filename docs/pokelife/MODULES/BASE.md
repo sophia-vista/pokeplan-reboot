@@ -126,6 +126,17 @@ Stock and Shopping are pages of their own. Things holds items and their warranti
 - Only https pages open; an http link is loaded as https and other kinds of link do nothing. No search service is built in.
 - The page gets no way into the app, the files or the location. Cookies and stored site data are cleared when the browser closes. Addresses are not kept or logged.
 
+**Cooking Library**
+- Recipes has three entry points inside the same page: **My Recipes**, **Explore** and **Learn**. The local search covers personal recipes and the library, including titles, aliases, ingredients and curated keywords. It needs no network or AI.
+- Explore has flexible frameworks and reusable components, such as sauces and marinades. Learn has techniques, ingredient guides, fundamentals, troubleshooting and food safety.
+- A framework has ordered slots. A slot may be required or optional, single or multiple choice, and may accept a custom entry. Each folded slot shows its choices. Hiding a custom field keeps its contents. Remove clears those entries, and Reset restores the current framework's defaults and closes its editors. One Review recipe action stays at the foot of the page and opens the ordinary editable recipe form.
+- Built ingredients and steps are copied into the saved recipe in authored preparation order, ending with assembly steps. Missing quantities and instructions stay missing. Duplicate ingredients are not combined across components. Component yield and use notes are copied into the recipe note. The saved recipe keeps source framework and component ids, step learning links and safety notes, but later bundled library changes never rewrite it. Too much combined content is refused before review instead of being cut.
+- Substitutions belong to the ingredient use or component they were authored for. They show a starting amount where authored, what changes in flavour or texture, and cautions. They are never applied automatically.
+- Tips and guides are shown only when explicitly linked to a recipe, step, component, framework or ingredient. Safety limits appear at the applicable step and in the Learn entry, with sources and review dates. Ordinary explanations are expandable. Returning from a guide keeps the recipe step and framework choices.
+- Built-in content is versioned JSON in `assets/cooking/library.json`, packaged into the app for offline use. Stable ids identify entries.
+- Personal components, substitutions, notes and favourites stay in BASE. Creating and editing them never edits repository files. A full custom framework editor is deferred; saving a personal recipe from a built-in framework is supported.
+- These personal fields travel with the BASE Recipes export and erase, and older backups without them still open with empty values. Deleting a personal component removes its links without changing saved recipes.
+
 ### The house
 
 A team base from Red Rescue Team that finished chores and upkeep build. It took the place of the Secret Base room and its decorations.

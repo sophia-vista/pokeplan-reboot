@@ -229,7 +229,9 @@ private fun BasePage(model: AppModel, section: BaseSection?, openPokemon: (Strin
     val foot: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = if (chore != null) ({ ChoreFoot(model, chore) })
     else if (item != null) ({ ItemFoot({ adding = "care" }, { adding = "upkeep" }) })
     else if (supply != null) null
+    else if (recipes.guideOverlayId != null || recipes.draft != null) null
     else if (recipe != null) { if (recipes.cooking || recipes.picking || recipes.panel != Panel.LIST) null else ({ RecipeFoot(recipes, recipe) }) }
+    else if (recipes.panel == Panel.LIST && recipes.openRef?.kind == app.pokeplan.base.LibraryHitKind.FRAMEWORK) ({ ReviewFoot(recipes) })
     else when (section) {
         BaseSection.CHORES -> ({
             PixelButton("Add upkeep", { adding = "upkeep" }, Modifier.weight(1f), Pixel.InkSoft)
@@ -238,7 +240,7 @@ private fun BasePage(model: AppModel, section: BaseSection?, openPokemon: (Strin
         BaseSection.STOCK -> ({ PixelButton("Add item", { adding = "supply" }, Modifier.weight(1f), accent, main = true) })
         BaseSection.BELONGINGS -> ({ PixelButton("Add item", { adding = "item" }, Modifier.weight(1f), accent, main = true) })
         BaseSection.SHOPPING -> ({ ShoppingFoot(model, shopping) })
-        BaseSection.RECIPES -> if (recipes.panel != Panel.LIST) null else ({
+        BaseSection.RECIPES -> if (recipes.panel != Panel.LIST || recipes.section != RecipesSection.MY || recipes.openRef != null || recipes.guideOverlayId != null || recipes.addingComponent || recipes.editingComponentId != null || recipes.addingSubstitution || recipes.editingSubstitutionId != null) null else ({
             PixelButton("From a link", recipes::openImport, Modifier.weight(1f), Pixel.InkSoft)
             PixelButton("Browse", recipes::openBrowser, Modifier.weight(1f), Pixel.InkSoft)
             PixelButton("Add recipe", { recipes.panel = Panel.NEW }, Modifier.weight(1f), accent, main = true)
@@ -259,6 +261,12 @@ private fun BasePage(model: AppModel, section: BaseSection?, openPokemon: (Strin
         onBack = {
             when {
                 adding != null -> adding = null
+                recipes.guideOverlayId != null -> recipes.guideOverlayId = null
+                recipes.addingComponent -> recipes.addingComponent = false
+                recipes.editingComponentId != null -> recipes.editingComponentId = null
+                recipes.addingSubstitution -> recipes.addingSubstitution = false
+                recipes.editingSubstitutionId != null -> recipes.editingSubstitutionId = null
+                recipes.openRef != null -> recipes.openRef = null
                 recipes.cooking -> recipes.cooking = false
                 chore != null || supply != null || item != null || recipe != null -> { open = null; recipes.picking = false }
                 else -> model.baseSection = null
@@ -295,7 +303,7 @@ private fun BasePage(model: AppModel, section: BaseSection?, openPokemon: (Strin
             }
         }
     }
-    LaunchedEffect(adding, open) { scroll.scrollTo(0) }
+    LaunchedEffect(adding, open, recipes.openRef, recipes.draft, recipes.guideOverlayId) { scroll.scrollTo(0) }
 }
 
 @Composable
