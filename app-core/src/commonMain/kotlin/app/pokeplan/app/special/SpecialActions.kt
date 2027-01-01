@@ -18,9 +18,9 @@ private const val DAY_MILLIS = 24L * 60 * 60 * 1000
 
 data class SpecialResult(val speciesId: Int, val shiny: Boolean, val joined: OwnedPokemon?)
 
-internal fun GameStore.meetSpecial(d: AppData, speciesId: Int, form: String? = null, source: String = SPECIAL_SOURCE): Pair<AppData, SpecialResult> {
+internal fun GameStore.meetSpecial(d: AppData, speciesId: Int, form: String? = null, source: String = SPECIAL_SOURCE, chance: (Int) -> Double = SpecialMeetings::shinyChance): Pair<AppData, SpecialResult> {
     val identifier = form ?: Dex.defaultForm(speciesId).identifier
-    val shiny = rng.nextDouble() < SpecialMeetings.shinyChance(d.player.metSinceShiny[speciesId] ?: 0)
+    val shiny = rng.nextDouble() < chance(d.player.metSinceShiny[speciesId] ?: 0)
     if (SpecialMeetings.joins(d.player.pokemon, speciesId, identifier, shiny)) {
         val (next, p) = grantIn(d, speciesId, source, Origin.How.SPECIAL, identifier, shiny)
         return next to SpecialResult(speciesId, shiny, p)
