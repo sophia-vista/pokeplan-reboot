@@ -15,8 +15,28 @@ ROWS = [
     ('1234567890:+-', 4),
     (',.¡!¿?‘’“”♂♀_', 5),
     ('àáâãäåæçèéêëì', 6),
+    ('íîïðñòóôõöøœš', 7),
+    ('þùúûüýÿž', 8),
+    ('ÀÁÂÃÄÅÆÇÈÉÊËÌ', 9),
+    ('ÍÎÏÐÑÒÓÔÕÖØŒŠ', 10),
+    ('ÞÙÚÛÜÝŸŽß…', 11),
 ]
-BASE = {0: 'a', 1: 'n', 2: 'A', 3: 'N', 4: '1', 5: '?', 6: 'à'}
+BASE = {0: 'a', 1: 'n', 2: 'A', 3: 'N', 4: '1', 5: '?', 6: 'à', 7: 'ñ', 8: 'ù', 9: 'À', 10: 'Ñ', 11: 'Ù'}
+SHEET_HEIGHT = 200
+MARKS_BASELINE = 212
+MARKS = [
+    ('(', 0, '.#|#.|#.|#.|#.|#.|#.|.#'),
+    (')', 0, '#.|.#|.#|.#|.#|.#|.#|#.'),
+    ('/', 0, '..#|..#|.#.|.#.|.#.|.#.|#..|#..'),
+    ('%', 0, '##..#|##..#|...#.|..#..|..#..|.#...|#..##|#..##'),
+    ('&', 0, '.##..|#..#.|#..#.|.##..|#.#.#|#..#.|#..#.|.##.#'),
+    ('₱', 0, '.###..|.#..#.|######|.#..#.|######|.###..|.#....|.#....'),
+    ('=', 2, '####|....|####'),
+    ('*', 4, '#.#|.#.|#.#'),
+    ('#', 1, '.#.#.|#####|.#.#.|.#.#.|#####|.#.#.'),
+    ('–', 3, '####'),
+    ('—', 3, '######'),
+]
 
 
 def bands(im):
@@ -32,6 +52,28 @@ def bands(im):
     return out
 
 
+def draw_marks(sheet):
+    im = Image.new('RGBA', (sheet.width, MARKS_BASELINE + 4), (0, 0, 0, 0))
+    im.paste(sheet.crop((0, 0, sheet.width, SHEET_HEIGHT)), (0, 0))
+    lines = []
+    x = 5
+    for ch, up, art in MARKS:
+        rows = art.split('|')
+        w, h = len(rows[0]) + 1, len(rows) + 1
+        dy = -h - up
+        y = MARKS_BASELINE + dy
+        ink = {(x + c, y + r) for r, row in enumerate(rows) for c, v in enumerate(row) if v == '#'}
+        for px, py in ink:
+            for shadow in ((px + 1, py), (px, py + 1), (px + 1, py + 1)):
+                if shadow not in ink:
+                    im.putpixel(shadow, (0, 0, 0, 255))
+        for point in ink:
+            im.putpixel(point, (248, 248, 248, 255))
+        lines.append(f'{ch}\t{x}\t{y}\t{w}\t{h}\t{dy}')
+        x += 15
+    return im, lines
+
+
 def main():
     im = Image.open(SHEET).convert('RGBA')
     w = im.width
@@ -39,7 +81,7 @@ def main():
     cell = w / COLUMNS
     lines = []
     for chars, r in ROWS:
-        y0, y1 = band[r] if r < 6 else band[6]
+        y0, y1 = band[r]
         boxes = {}
         for i, ch in enumerate(chars):
             xs = range(int(i * cell), int((i + 1) * cell))
@@ -50,7 +92,10 @@ def main():
         base = boxes[BASE[r]][3] + 1
         for ch, (x0, ty, x1, by) in boxes.items():
             lines.append(f'{ch}\t{x0}\t{ty}\t{x1 - x0 + 1}\t{by - ty + 1}\t{ty - base}')
-    with open(OUT, 'w', encoding='utf-8') as fh:
+    im, marks = draw_marks(im)
+    lines += marks
+    im.save(SHEET)
+    with open(OUT, 'w', encoding='utf-8', newline='\n') as fh:
         fh.write('\n'.join(lines) + '\n')
     print(len(lines), 'glyphs')
 

@@ -84,7 +84,7 @@ Checked at 0.525.0. "Not in the app" means the files are in the repository but n
 | `pmd-items/` | 214 Mystery Dungeon item pictures, `pmd2-001` to `-214`, cut from a sheet by Null, ripped by redblueyellow ("no credit needed, but it's appreciated"). WORLD's rank badges (197 to 201 and 211), coin (072) and Wonder Boxes (065 to 067), and icon choices in the launcher | Owner's sheet; `manifest.tsv` gives each one's place |
 | `pixelarticons/` | White 24 px glyphs for simple controls, tinted in the app | Pixelarticons, `fetch_pixelarticons.py` |
 | `fonts/pokemon_dp*.ttf` | Display font, regular and bold: a recreation of the games' font. `tools/fonts/patch_zero.py` added the barred zero and the peso sign, `centre_metrics.py` centred the letters, `fix_degree.py` repaired the bold degree sign | pokemon-assets |
-| `fonts/pmd-dialogue.*` | Dialogue bitmap font: Latin letters with accents, digits and a few marks | Ripped by John2k4; measured by `tools/fonts/cut_pmd_font.py` |
+| `fonts/pmd-dialogue.*` | Dialogue bitmap font: Latin letters with accents, digits and marks. The rows below the credit line, `( ) / % & ₱ = * # – —`, are not from the game: they were drawn by hand to match (owner) | Ripped by John2k4; drawn marks and measurements by `tools/fonts/cut_pmd_font.py` |
 | `fonts/fusion_pixel_12px.ttf` | Chinese characters and kana, used by the launcher's pixel text when a string has them. SIL Open Font License 1.1 (`LICENSE-fusion-pixel.txt`) | Fusion Pixel Font 12px Proportional SC by TakWolf, the `@fontsource` npm package converted from WOFF with fonttools |
 
 ### Places and scenes

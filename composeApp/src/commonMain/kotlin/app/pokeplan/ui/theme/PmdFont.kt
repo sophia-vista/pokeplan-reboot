@@ -88,11 +88,8 @@ class PmdFont(val sheet: ImageBitmap, val glyphs: Map<Char, PmdGlyph>) {
     private fun resolve(c: Char): Char? {
         val n = normalize(c)
         if (n == ' ' || n == DEGREE || n in glyphs) return n
-        if (n in "()[]{}<>") return null
-        if (n in "/\\|*#@~=^$") return '-'
-        if (n == '&') return '+'
-        val i = ACCENTED.indexOf(n.lowercaseChar())
-        if (i >= 0) return PLAIN[i].let { if (n.isUpperCase()) it.uppercaseChar() else it }.takeIf { it in glyphs }
+        if (n in "[]{}<>") return null
+        if (n in "\\|@~^$") return '-'
         return '?'
     }
 
@@ -132,8 +129,6 @@ class PmdFont(val sheet: ImageBitmap, val glyphs: Map<Char, PmdGlyph>) {
         const val DEGREE_W = 5
         const val LINE = 10
         const val BASELINE = 10
-        private const val ACCENTED = "àáâãäåçèéêëìíîïñòóôõöøùúûüýÿ"
-        private const val PLAIN = "aaaaaaceeeeiiiinoooooouuuuyy"
         private var cached: PmdFont? = null
 
         fun cachedOrNull(): PmdFont? = cached
