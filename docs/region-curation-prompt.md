@@ -9,7 +9,7 @@ list is chosen, in a separate chat or with Claude Code, and brought back. The li
 
 1. Open a new chat with any AI assistant.
 2. Paste the prompt below with the brief of the region you are curating (from "Region briefs") in its REGION BRIEF slot,
-   then attach or paste the whole of [`region-candidates.md`](region-candidates.md) (every Pokémon line that can hatch,
+   then attach or paste the whole of [`region-candidates.md`](region-candidates.md) (eligible Pokémon lines,
    with its tier and the module region it is already in).
 3. Go through the rounds. When you say "final", the assistant gives one list, one species per line.
 4. Paste that list back to Claude Code. It writes `tools/species/regions/<region>.txt`, regenerates the data
@@ -34,14 +34,14 @@ The order of a list follows a mainline regional dex: starters, lines by rarity, 
 ~~~~text
 You are helping me curate one module region's dex for my app PokéLife, a productivity and self-improvement app: finishing a focus session hatches a Pokémon egg, and finishing tasks, habits and goals earns candies and items that level up and evolve my Pokémon. Each life module of the app (Plan for tasks and focus, Care for self-care, Heal for health and fitness, Mint for money, Base for the household, Link for relationships) has its own region: a dex of Pokémon to collect there, and a species belongs to exactly one region. Help me decide exactly which Pokémon go in the region below. Work with me in rounds and do not rush to a final list.
 
-I will attach a table of every Pokémon line that can hatch from an egg, with its rarity tier and the module region it is already in. Use the names exactly as written there.
+I will attach a table of eligible Pokémon lines, with their rarity tier and the module region they are already in. Use the names exactly as written there.
 
 REGION BRIEF
 <paste the region's brief here: name, theme and types, patrons, Super Rare line, species it takes from other regions>
 
 HOW THE GAME USES THE DEX (these are constraints)
-1. Eggs hatch only from the region I am collecting in. The egg pool is every species in the dex that is an "entry point": a basic form, or any species whose pre-evolution is not in my list. Evolved forms are earned later with candies, items, friendship or special quests.
-2. Size: about 160 species (150 to 200; the app's tests refuse a list outside that). I should be able to complete the basic dex in about 2 months at roughly 5 eggs a day, which works out to about 55 to 65 hatchable lines. A line like Charmander > Charmeleon > Charizard is 1 hatchable line and 3 species. Prefer whole lines (all stages) so every species can be reached.
+1. Finds use the region I am collecting in. Any evolution stage in its dex can be found, not just the first. Stage weights are 1 for the first stage, 0.5 for the second and 0.35 for the third; species with an ordinary or shiny copy still missing get an additional weight. See "The goal of collecting" in docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md for the current rules.
+2. Size: about 160 species (150 to 200; the app's tests refuse a list outside that). A line like Charmander > Charmeleon > Charizard is 1 evolution line and 3 species. Prefer whole lines (all stages) so every species can be reached.
 3. Rarity tier belongs to the whole evolution line and is listed in the table; it cannot be changed. Egg odds depend on how long I focus:
    - 5 to 19 min: Common 60, Uncommon 30, Rare 9, Super Rare 1
    - 20 to 39 min: 45 / 35 / 15 / 5
@@ -49,8 +49,8 @@ HOW THE GAME USES THE DEX (these are constraints)
    - 60 to 119 min: 5 / 35 / 40 / 20
    - 120 to 239 min: 0 / 30 / 45 / 25
    - 240+ min: 0 / 10 / 50 / 40
-   Staying completely still ("Deep Focus") moves the result up one row. Most of my sessions will be short, so I need enough Common and Uncommon lines or I will keep hatching the same few. Aim for at least 10 Common, 10 Uncommon, 15 Rare and 3 Super Rare hatchable lines. Within a tier, the egg picks uniformly among that tier's hatchable species.
-4. Legendary, mythical, Ultra Beast and Paradox Pokémon can be in my dex, but they never hatch from eggs: they are rewards for quests and milestones (listed at the end of the table). Limit them to about 10, tell me which, and do not count them as hatchable lines.
+   Staying completely still ("Deep Focus") moves the result up one row. Most of my sessions will be short, so I need enough Common and Uncommon lines or I will keep finding the same few. Aim for at least 10 Common, 10 Uncommon, 15 Rare and 3 Super Rare lines. Within a tier, stage and missing-collection weights apply.
+4. Legendary, mythical, Ultra Beast and Paradox Pokémon can be in my dex, but they never hatch from eggs: they have special ways of joining (listed at the end of the table). Limit them to about 10, tell me which, and do not count them as ordinary lines.
 5. Each module's party lead gives perks based on its type, so I want at least one or two lines I would love as a long-term lead in each bucket:
    - Egg luck: Normal, Flying, Fairy
    - Candy yield: Fighting, Rock, Ground, Steel
@@ -58,8 +58,8 @@ HOW THE GAME USES THE DEX (these are constraints)
    - Item finder: Grass, Bug, Dark
    - Shiny hunter: Electric, Ice
    - Streak keeper: Water, Fire, Poison
-6. Branching lines (Eevee and the like) count as 1 hatchable line but many species, and each branch needs its own evolution requirement. Keep these few.
-7. Do NOT include regional forms (Alolan, Galarian, Hisuian, Paldean), Mega, Gigantamax or cosmetic forms. They come from other regions and from the game's form system.
+6. Branching lines (Eevee and the like) count as 1 line but many species, and each branch needs its own evolution requirement. Keep these few.
+7. List species, not regional, Mega, Gigantamax or cosmetic forms. The game's form system handles those separately.
 8. No duplicates. Pick species by their English names exactly as in the table.
 9. No overlap: a species is in at most one module region. Lines the table marks with another region are taken, except the species the brief says move here. The patrons and the Super Rare line in the brief are fixed.
 
