@@ -16,7 +16,11 @@ In tools/fonts/cut_pmd_font.py the BASE table names, per sheet row, the glyph wh
 
 ### pmd-dialogue accent rows
 
-In tools/fonts/cut_pmd_font.py rows 6 and up of the dialogue font sheet (the accented letters) come after a gap and are all measured inside the sheet's band 6, not in a band of their own.
+In tools/fonts/cut_pmd_font.py the rows from the accented letters down are each their own band of the sheet. The band with the y letters holds coloured key labels after its first eight cells, so only those eight are cut.
+
+### pmd-dialogue drawn marks
+
+The sheet has no brackets, slash, percent, ampersand, peso sign, equals, asterisk, hash or dashes, so the owner asked for them to be drawn by hand (1 January 2027), an exception to the real-art rule for font marks. cut_pmd_font.py draws them below the credit line and rebuilds that part on every run, so the sheet above it is never changed.
 
 ## `tools/fonts/patch_zero.py`
 
