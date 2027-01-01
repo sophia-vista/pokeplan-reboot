@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.kept
@@ -175,7 +176,7 @@ private fun SymptomFields(model: AppModel, record: SymptomRecord?, register: (()
             recent.forEach { r -> PixelButton(r, { name = r }, Modifier.weight(1f), Pixel.InkSoft, compact = true) }
         }
     }
-    Column {
+    GroupBox {
         FormSetting("Strength", severity?.label.orEmpty(), editing, { editing = it }) {
             Text("How strong, if you want", style = MaterialTheme.typography.titleMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -209,7 +210,7 @@ private fun VisitFields(model: AppModel, record: Appointment?, register: (() -> 
     register { model.heal.saveAppointment(Appointment(record?.id.orEmpty(), name, day, time, place, note)).refused }
     var editing by remember { mutableStateOf<String?>(null) }
     PixelField(name, { name = it.take(HealRules.SYMPTOM_NAME_MAX) }, Modifier.fillMaxWidth(), label = "What", singleLine = true, large = true)
-    Column {
+    GroupBox {
         FormSetting("Date", day.short(), editing, { editing = it }) {
             PixelDateField(day, today, ModuleAccent.HEAL.accent, { it?.let { d -> day = d } })
         }
@@ -233,7 +234,7 @@ private fun NoteFields(model: AppModel, record: HealthNote?, register: (() -> St
     register { model.heal.saveHealthNote(HealthNote(record?.id.orEmpty(), day, text)).refused }
     var editing by remember { mutableStateOf<String?>(null) }
     PixelField(text, { text = it.take(HealRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note")
-    Column {
+    GroupBox {
         FormSetting("Date", day.short(), editing, { editing = it }) {
             PixelDateField(day, today, ModuleAccent.HEAL.accent, { it?.let { d -> day = d } }, presets = PAST, max = today)
         }

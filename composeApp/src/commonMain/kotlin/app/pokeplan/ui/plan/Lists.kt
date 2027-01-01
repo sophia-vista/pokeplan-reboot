@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.FormSetting
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
@@ -131,7 +132,7 @@ internal fun ListEditor(model: AppModel, list: TaskList?, done: (String?) -> Uni
                 label = "Name", large = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
             )
-            Column {
+            GroupBox {
                 FormSetting("Kind", kind.label, editing, { editing = it }) {
                     PixelChoice(ListKind.entries.toList(), kind, { it?.label ?: "" }, { k -> if (k != null) { kind = k; editing = null } }, label = "Kind")
                 }

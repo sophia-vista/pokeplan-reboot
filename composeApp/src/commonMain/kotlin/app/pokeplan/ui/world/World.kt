@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.overlayRoom
@@ -599,7 +600,7 @@ private fun WorldTownView(model: AppModel) {
         fun next(f: Facility) = world.facilityLevel(f).let { level -> "Level $level of ${Facility.MAX_LEVEL}" + if (level < Facility.MAX_LEVEL) ", next ${f.cost(level)} Poké" else "" }
         @Composable
         fun place(title: String, detail: String, icon: String, onClick: () -> Unit) = FactRow(title, detail, lead = { ItemIcon(icon, size = Sizes.Icon, description = null) }, chevron = true, onClick = onClick)
-        Column {
+        GroupBox {
             FactRow("Kecleon", "${app.pokeplan.world.KecleonShop.shelf(model.store.shopDay).size} new things today", lead = { Portrait(Dex.defaultForm(Keepers.KECLEON).id, false, "", size = pagePortraitSize()) }, chevron = true, onClick = shop)
             place("Café", if (world.brewUntil > clock) "A brew is running, ${duration(world.brewUntil - clock)} left" else "A brew for the road", "soothe-bell") { page = TownPage.CAFE }
             place("Swap Shop", "Three berries for one", "amulet-coin") { page = TownPage.SWAP }
@@ -739,7 +740,7 @@ private fun TeamsLinks(model: AppModel) {
     val choosable = pursuitLock(job, world) == null && world.slots(job).any { it.expedition == null } &&
         (job != app.pokeplan.world.Pursuit.GATHER || app.pokeplan.world.Gathering.sites(world).isNotEmpty())
     var regions by remember { mutableStateOf(false) }
-    Column {
+    GroupBox {
         if (choosable) FactRow("Region", value = selected.label, chevron = true) { regions = true }
         FactRow("All teams", chevron = true) { model.worldSection = WorldSection.ALL_TEAMS }
     }
@@ -823,14 +824,13 @@ private fun SendList(model: AppModel) {
             .groupBy({ it.first }, { it.second })
         val (openPlaces, locked) = Dungeons.of(layer).partition { app.pokeplan.world.WorldGuide.lockReasons(world, it).isEmpty() }
         val missing = remember(model.data.player, world.finds) { model.data.worldMissing() }
-        Column {
+        GroupBox {
             openPlaces.forEach { d ->
                 val trial = trials[d.id]?.let { names -> ", Evolution Trial: ${names.distinct().take(3).joinToString(", ")}" }.orEmpty()
                 FactRow(d.name, "${d.floors} floors, ${d.needs.label} rank$trial", value = missing.at(d).size.let { if (it == 0) "" else "$it missing" }, chevron = true, onClick = { open(d.id) })
             }
         }
-        if (locked.isNotEmpty()) Column {
-            Heading("Opens later")
+        if (locked.isNotEmpty()) GroupBox("Opens later") {
             Text("You have ${world.xp} Exploration XP.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             locked.forEach { d ->
                 val ranked = world.rank < d.needs
@@ -846,7 +846,7 @@ private fun SendList(model: AppModel) {
     val places = app.pokeplan.world.Pursuits.places(world, job).filter {
         if (job == app.pokeplan.world.Pursuit.GATHER) it.def.layer == layer else it.def.id != app.pokeplan.world.Tower.ID && app.pokeplan.world.Ladders.byId(it.def.id)?.layer == layer
     }
-    Column {
+    GroupBox {
         places.forEach { pl ->
             val beaten = if (job == app.pokeplan.world.Pursuit.BATTLE) ", ${pl.done} of ${pl.total} beaten" else if (pl.done > 0) ", deepest ${pl.done}" else ""
             FactRow(pl.def.name, pl.lock ?: (pl.note + beaten), chevron = pl.lock == null, onClick = if (pl.lock == null) ({ open(pl.def.id) }) else null)
@@ -1000,8 +1000,7 @@ private fun WorldGains(model: AppModel, log: List<app.pokeplan.app.RewardEntry>,
     groups.forEach { (tag, entries) ->
         val rewards = entries.flatMap { e -> e.rewards.map { it to e.source } }.filter { it.first !is app.pokeplan.core.reward.Reward.Hatched }
         if (rewards.isEmpty()) return@forEach
-        Column {
-            Heading(tag.ifEmpty { "Rewards" })
+        GroupBox(tag.ifEmpty { "Rewards" }) {
             val coins = rewards.sumOf { (r, _) -> when (r) { is app.pokeplan.core.reward.Reward.Coins -> r.amount; is app.pokeplan.core.reward.Reward.Poke -> r.amount; else -> 0 } }
             if (coins > 0) GainRow("Poké", app.pokeplan.world.PmdArt.POKE_COIN, coins)
             rewards.mapNotNull { it.first as? app.pokeplan.core.reward.Reward.ItemDrop }.groupBy { it.itemId }
@@ -1168,8 +1167,7 @@ private val GUARDIAN_FACES = mapOf("sky-tower" to 384, "temporal-tower" to 483)
 private fun RecordsPage(model: AppModel) {
     val world = model.data.world
     fun times(n: Int) = if (n == 1) "1 time" else "$n times"
-    Column {
-        WorldHead("Guardians")
+    GroupBox("Guardians") {
         Dungeons.all.filter { it.guardian }.forEach { d ->
             val cleared = world.clears[d.id] ?: 0
             FactRow(
@@ -1248,8 +1246,7 @@ private fun WorldJournalView(model: AppModel) {
         PixelBar((world.discovered.size.toFloat() / next.species).coerceIn(0f, 1f), Modifier.fillMaxWidth(), Module.WORLD.look.accent, label = "${world.discovered.size} of ${next.species} species")
     }
     Diary(model)
-    Column {
-        Heading("Look back")
+    GroupBox("Look back") {
         val moments = app.pokeplan.world.WorldMoments.reached(world).size
         FactRow("Story", "$moments ${if (moments == 1) "scene" else "scenes"} to watch again", chevron = true) { page = JournalPage.STORY }
         FactRow("Records", "Guardians, raids, ribbons and dungeons", chevron = true) { page = JournalPage.RECORDS }
@@ -1266,8 +1263,7 @@ private fun Diary(model: AppModel) {
     val offset = model.store.utcOffsetMillis
     val today = (model.store.nowMillis + offset).floorDiv(DAY_MILLIS)
     journal.takeLast(DIARY_SHOWN).reversed().groupBy { (it.at + offset).floorDiv(DAY_MILLIS) }.forEach { (day, lines) ->
-        Column {
-            Heading(when (today - day) { 0L -> "Today"; 1L -> "Yesterday"; else -> "${today - day} days ago" })
+        GroupBox(when (today - day) { 0L -> "Today"; 1L -> "Yesterday"; else -> "${today - day} days ago" }) {
             lines.forEach { line -> FactRow(line.text, line.place, lead = { ItemIcon(journalIcon(line.kind), size = Sizes.Icon, description = null) }) }
         }
     }

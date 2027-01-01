@@ -234,7 +234,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                     DecimalField(amountShown(partial, prefill, o.bill.currency, hide), { partial = it }, 16, Modifier.fillMaxWidth(), label = if (inc) "Amount received" else "Amount paid", large = true, prefix = o.bill.currency, placeholder = if (hide && prefill != null) HIDDEN_AMOUNT else "0.00")
                     var line by remember(key) { mutableStateOf<String?>(null) }
                     val settledOn = paidOn ?: today
-                    Column {
+                    GroupBox {
                         FormSetting(if (inc) "Received on" else "Settled on", if (settledOn == today) "Today" else settledOn.short(), line, { line = it }) {
                             PixelDateField(settledOn, today, ModuleAccent.MINT.accent, { paidOn = it }, presets = listOf("Today" to 0, "Yesterday" to -1), max = today)
                         }
@@ -374,7 +374,7 @@ internal fun MintBillForm(model: AppModel, startIncome: Boolean = false, startFr
     MintTitle(if (incomeNew) "Add income" else "Add bill")
     FormStack {
         EventTitleField(name, "Name") { name = it.take(MintRules.NAME_MAX) }
-        Column {
+        GroupBox {
             FormSetting("Kind", if (incomeNew) "Income expected" else "Bill to pay", editing, { editing = it }) {
                 PixelChoice(listOf(false, true), incomeNew, { if (it == true) "Income expected" else "Bill to pay" }, { if (it != null) { incomeNew = it; if (!it) incomeCategory = null; editing = null } }, key = accent)
             }

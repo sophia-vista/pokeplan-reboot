@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.theme.GroupBox
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -346,7 +347,7 @@ private fun MoreSheet(
     fun go(step: () -> Unit): () -> Unit = { onClose(); step() }
     val at = if (Maison.open(state, line)) line else MaisonLine.SINGLES
     NavSheet("Battle Maison", onClose) {
-        Column {
+        GroupBox {
             FactRow("Team", MaisonLine.entries.filter { Maison.open(state, it) }.joinToString(", ") { it.label }, chevron = true, onClick = go(onTeam))
             FactRow("Build", "Upgrades", value = "${amount(state.bp)} BP", chevron = true, onClick = go(onBuild))
             FactRow("Trophies", "Best ${at.label} run ${maxOf(state.best(at), state.superBest(at))}", chevron = true, onClick = go(onTrophies))

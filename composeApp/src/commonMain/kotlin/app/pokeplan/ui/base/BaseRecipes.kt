@@ -1,5 +1,6 @@
 package app.pokeplan.ui.base
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.screens.kept
 import app.pokeplan.ui.screens.formDraft
@@ -511,7 +512,7 @@ private fun RecipeEditor(
             PixelField(name, { name = it.take(RecipeRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Recipe", placeholder = "Add a recipe", singleLine = true, large = true, keyboardOptions = sentenceKeys)
         }
         FormDisclosure("Additional details", more, { more = !more }) {
-            Column {
+            GroupBox {
                 FormSetting("Category", category, editing, { editing = it }) {
                     PixelField(category, { category = it.take(app.pokeplan.base.BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Category, optional", singleLine = true, keyboardOptions = sentenceKeys)
                 }

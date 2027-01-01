@@ -855,7 +855,7 @@ internal fun EraForm(model: AppModel, existing: Era?, onDone: () -> Unit) {
     FormStack {
         if (existing == null) PixelTitle("Add a chapter")
         PixelField(title, { title = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Title", singleLine = true, large = true, keyboardOptions = wordKeys)
-        Column {
+        GroupBox {
             FormSetting("Note", note, editing, { editing = it }) {
                 PixelField(note, { note = it.take(LinkRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", minLines = 2, keyboardOptions = sentenceKeys, long = true)
             }

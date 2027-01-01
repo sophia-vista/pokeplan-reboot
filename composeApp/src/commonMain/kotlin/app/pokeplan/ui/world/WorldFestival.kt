@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.theme.GroupBox
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -55,7 +56,7 @@ internal fun FestivalRows(model: AppModel, open: (ContestPage) -> Unit) {
     val world = model.data.world
     val ready = Contests.festivalOpen(world)
     val won = ContestKind.entries.sumOf { Contests.rank(world, it) }
-    Column {
+    GroupBox {
         FactRow(
             "Grand Festival", if (ready) "Season ${Contests.season(world)}" else "Master in ${Contests.mastered(world)} of ${Contests.FESTIVAL_OPENS} contests",
             chevron = ready, onClick = if (ready) ({ open(ContestPage.FESTIVAL) }) else null,
@@ -86,8 +87,7 @@ internal fun RibbonCase(model: AppModel) {
     }
     val holders = model.data.player.pokemon.map { p -> p to ContestKind.entries.filter { Contests.rank(world, it, p.id) > 0 } }
         .filter { it.second.isNotEmpty() }.sortedByDescending { (p, kinds) -> kinds.sumOf { Contests.rank(world, it, p.id) } }
-    if (holders.isNotEmpty()) Column {
-        WorldHead("Your Pokémon")
+    if (holders.isNotEmpty()) GroupBox("Your Pokémon") {
         holders.forEach { (p, kinds) ->
             FactRow(
                 p.nickname, kinds.joinToString(", ") { "${it.label} ${Contests.RANKS[Contests.rank(world, it, p.id) - 1]}" },

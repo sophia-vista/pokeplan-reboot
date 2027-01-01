@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.theme.GroupBox
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -204,7 +205,7 @@ private fun Tactics(open: List<StadiumTactic>, picked: StadiumTactic, pick: (Sta
 private fun Training(career: StadiumCareer, train: (StadiumSkill) -> Unit) {
     val spots = Stadium.spots(career)
     val fail = Stadium.failPercent(career)
-    Column {
+    GroupBox {
         StadiumSkill.entries.forEach { skill ->
             val detail = "Train +${Stadium.gain(career, skill)}" + if (fail > 0) ", fails $fail%" else ""
             FactRow("${skill.label} ${career.stat(skill)}", detail, trail = {

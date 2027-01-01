@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.FormSetting
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.kept
@@ -146,7 +147,7 @@ internal fun BudgetsView(model: AppModel) {
                         )
                         FormDivider()
                         var line by remember(b.id) { mutableStateOf<String?>(null) }
-                        Column {
+                        GroupBox {
                             FormSetting("Period", newPeriod.label, line, { line = it }) {
                                 PixelChoice(BudgetPeriod.entries.toList(), newPeriod, { it?.label ?: "" }, { if (it != null) { newPeriod = it; line = null } }, label = "Period", key = accent)
                             }
@@ -347,7 +348,7 @@ internal fun MintTargetForm(model: AppModel, onClose: () -> Unit) {
     MintTitle("Add savings target")
     FormStack {
         EventTitleField(name, "Name") { name = it.take(MintRules.NAME_MAX) }
-        Column {
+        GroupBox {
             FormSetting("Target amount", if (amount.isBlank()) "" else "$currency $amount", editing, { editing = it }) {
                 DecimalField(amount, { amount = it }, 16, Modifier.fillMaxWidth(), label = "Target amount", large = true, prefix = currency, placeholder = "0.00")
             }

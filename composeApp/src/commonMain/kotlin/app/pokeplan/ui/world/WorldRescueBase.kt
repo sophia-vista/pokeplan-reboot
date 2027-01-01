@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.gear.formatHms
 import app.pokeplan.ui.screens.NavSheet
 import app.pokeplan.ui.launcher.TownTiles
@@ -318,7 +319,7 @@ internal fun RescueBaseView(model: AppModel, onBack: () -> Unit) {
             }
         }
         if (more && atWork) NavSheet(place.label, { more = false }) {
-            Column {
+            GroupBox {
                 FactRow("Levels at a time", value = amount.label, chevron = true) { amount = RescueBuy.entries[(amount.ordinal + 1) % RescueBuy.entries.size] }
                 RescueBase.hireCost(state)?.let { cost ->
                     val ready = state.apples >= cost

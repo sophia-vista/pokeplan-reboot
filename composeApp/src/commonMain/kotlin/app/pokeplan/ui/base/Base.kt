@@ -593,7 +593,7 @@ internal fun ChoreForm(model: AppModel, initial: Chore?, onDone: () -> Unit, onC
             if (adding && data.chores.isEmpty() && title.isEmpty()) ExampleChips(listOf("Wipe the kitchen counter", "Take out the trash", "Water the plants")) { title = it }
         }
         FormDisclosure("Additional details", more, { more = !more }) {
-            Column {
+            GroupBox {
                 FormSetting("Repeat", repeatText(repeat).ifEmpty { "Does not repeat" }, editing, { editing = it }) {
                     RepeatEditor(repeat) { repeat = it }
                     if (repeat.kind != RepeatKind.ONCE && repeat.weekdays.isEmpty()) ToggleRow("Count from when done", fromDone) { fromDone = it }
@@ -794,13 +794,13 @@ internal fun SupplyForm(model: AppModel, initial: Supply?, onDone: () -> Unit, o
             PixelField(name, { name = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Supply", placeholder = if (adding) "Add a supply" else null, singleLine = true, large = true, keyboardOptions = wordKeys)
             if (adding && data.supplies.isEmpty() && name.isEmpty()) ExampleChips(listOf("Dish soap", "Light bulbs", "Trash bags")) { name = it }
         }
-        if (adding) Column {
+        if (adding) GroupBox {
             FormSetting("Quantity", quantity, editing, { editing = it }, placeholder = "Unknown") {
                 DecimalField(quantity, { quantity = it }, 12, Modifier.fillMaxWidth(), label = "Quantity, blank if unknown")
             }
         }
         FormDisclosure("Additional details", more, { more = !more }) {
-            Column {
+            GroupBox {
                 FormSetting("Unit", unit.ifEmpty { "None" }, editing, { editing = it }) {
                     PixelDropdown(listOf<String?>(null) + (data.settings.units + unit).filter { it.isNotBlank() }.distinct(), unit.ifEmpty { null }, { it ?: "None" }, { unit = it ?: ""; editing = null }, Modifier.fillMaxWidth(), key = accent, label = "Unit")
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
@@ -967,7 +967,7 @@ internal fun ScheduleForm(model: AppModel, initial: MaintenanceSchedule?, onDone
             if (adding && data.schedules.isEmpty() && title.isEmpty()) ExampleChips(listOf("Change the aircon filter", "Test smoke alarm", "Descale the kettle")) { title = it }
         }
         FormDisclosure("Additional details", more, { more = !more }) {
-            Column {
+            GroupBox {
                 FormSetting(if (adding) "First due" else "Next due", due?.let { app.pokeplan.ui.AppFormats.date(it) }.orEmpty(), editing, { editing = it }) {
                     DateField(if (adding) "First due, optional" else "Next due", due, { due = it }, today, accent, optional = adding)
                 }
@@ -1008,7 +1008,7 @@ internal fun MaintenanceRecordForm(model: AppModel, r: MaintenanceRecord, onDone
         FormGroup {
             PixelField(title, { title = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "What was done", singleLine = true, large = true, keyboardOptions = wordKeys)
         }
-        Column {
+        GroupBox {
             FormSetting("Day", day?.let { app.pokeplan.ui.AppFormats.date(it) }.orEmpty(), editing, { editing = it }) {
                 DateField("Day", day, { day = it }, today, accent, past = true)
             }
@@ -1017,7 +1017,7 @@ internal fun MaintenanceRecordForm(model: AppModel, r: MaintenanceRecord, onDone
             }
         }
         FormDisclosure("Additional details", more, { more = !more }) {
-            Column {
+            GroupBox {
                 FormSetting("Notes", notes, editing, { editing = it }) {
                     PixelField(notes, { notes = it.take(BaseRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Notes, optional", keyboardOptions = sentenceKeys)
                 }
@@ -1058,7 +1058,7 @@ internal fun LogWorkForm(model: AppModel, presetAssetId: String? = null, onDone:
         FormGroup {
             PixelField(title, { title = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "What was done", singleLine = true, large = true, keyboardOptions = wordKeys)
         }
-        Column {
+        GroupBox {
             FormSetting("Day", day?.let { app.pokeplan.ui.AppFormats.date(it) }.orEmpty(), editing, { editing = it }) {
                 DateField("Day", day, { day = it }, today, accent, past = true)
             }
@@ -1067,7 +1067,7 @@ internal fun LogWorkForm(model: AppModel, presetAssetId: String? = null, onDone:
             }
         }
         FormDisclosure("Additional details", more, { more = !more }) {
-            Column {
+            GroupBox {
                 FormSetting("Notes", notes, editing, { editing = it }) {
                     PixelField(notes, { notes = it.take(BaseRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Notes, optional", keyboardOptions = sentenceKeys)
                 }
@@ -1165,13 +1165,13 @@ private fun WarrantyForm(model: AppModel, assetId: String, initial: Warranty?, o
         FormGroup {
             PixelField(provider, { provider = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Provider", singleLine = true, large = true, keyboardOptions = wordKeys)
         }
-        Column {
+        GroupBox {
             FormSetting("Ends", end?.let { app.pokeplan.ui.AppFormats.date(it) }.orEmpty(), editing, { editing = it }) {
                 DateField("Ends, optional", end, { end = it }, today, accent, optional = true)
             }
         }
         FormDisclosure("Additional details", more, { more = !more }) {
-            Column {
+            GroupBox {
                 FormSetting("Coverage", coverage, editing, { editing = it }) {
                     PixelField(coverage, { coverage = it.take(BaseRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Coverage, optional", keyboardOptions = sentenceKeys)
                 }
@@ -1227,7 +1227,7 @@ internal fun AssetForm(model: AppModel, initial: Asset?, onDone: () -> Unit, onC
             if (adding && data.assets.isEmpty() && name.isEmpty()) ExampleChips(listOf("Rice cooker", "Washing machine", "Bike")) { name = it }
         }
         FormDisclosure("Additional details", more, { more = !more }) {
-            Column {
+            GroupBox {
                 FormSetting("Category", category, editing, { editing = it }) {
                     PixelField(category, { category = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Category, optional", singleLine = true, keyboardOptions = sentenceKeys)
                 }
