@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,7 +48,6 @@ import app.pokeplan.ui.screens.ChartPlot
 import app.pokeplan.ui.screens.Headline
 import app.pokeplan.ui.screens.LabelValueRow
 import app.pokeplan.ui.screens.Rule
-import app.pokeplan.ui.screens.TabButton
 import app.pokeplan.ui.screens.UpTo
 import app.pokeplan.ui.screens.chartDot
 import app.pokeplan.ui.screens.chartDotted
@@ -150,9 +148,7 @@ private fun categoryName(model: AppModel, id: String?): String = model.mintData.
 
 @Composable
 private fun SpanKeys(model: AppModel, span: TrendSpan) {
-    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        TrendSpan.entries.forEach { s -> TabButton(s.label, s == span, { model.mintChartSpan = s }, Modifier.weight(1f), horizontal = Spacing.XS) }
-    }
+    app.pokeplan.ui.screens.PageTabs(TrendSpan.entries, span, { it.label }) { model.mintChartSpan = it }
 }
 
 @Composable

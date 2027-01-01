@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.ui.theme.betweenRows
 import app.pokeplan.ui.LocalUiSound
 import app.pokeplan.ui.Sfx
 import androidx.compose.ui.text.style.TextAlign
@@ -52,7 +53,7 @@ internal fun GroupAction(text: String, onClick: () -> Unit) = Box(
 
 @Composable
 internal fun Rule(color: Color = Pixel.Border, modifier: Modifier = Modifier) {
-    HorizontalDivider(modifier, color = color)
+    HorizontalDivider(modifier.betweenRows(), color = color)
 }
 
 @Composable

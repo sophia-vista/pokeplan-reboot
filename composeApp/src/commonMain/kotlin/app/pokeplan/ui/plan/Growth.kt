@@ -35,7 +35,6 @@ import app.pokeplan.ui.theme.PixelBar
 import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.pokemon.pct
-import app.pokeplan.ui.screens.TabButton
 import app.pokeplan.ui.screens.dayMonth
 import app.pokeplan.ui.screens.label
 import app.pokeplan.app.plan.trend
@@ -49,9 +48,7 @@ internal fun GrowthView(model: AppModel) {
     val wheel = model.store.wheel(days)
     val trend = model.store.trend(6)
 
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-        growthRanges.forEach { d -> TabButton("$d days", d == days, { days = d }, Modifier.weight(1f), role = androidx.compose.ui.semantics.Role.RadioButton) }
-    }
+    app.pokeplan.ui.screens.PageTabs(growthRanges, days, { "$it days" }) { days = it }
     Accordion("Where your effort went", startOpen = true) {
     GroupBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -113,9 +110,8 @@ internal fun GrowthView(model: AppModel) {
 private fun WeekBars(
     title: String, weeks: List<PlanInsights.WeekPoint>, value: (PlanInsights.WeekPoint) -> Int, label: (Int) -> String, color: Color,
 ) {
-    GroupBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
+    GroupBox(title) {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             val max = (weeks.maxOfOrNull(value) ?: 0).coerceAtLeast(1)
             Row(Modifier.fillMaxWidth().height(130.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
                 weeks.forEachIndexed { i, w ->

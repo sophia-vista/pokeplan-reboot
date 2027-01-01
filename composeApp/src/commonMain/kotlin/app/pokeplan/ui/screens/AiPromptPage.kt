@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.ui.theme.GroupBox
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -66,18 +67,20 @@ internal fun AiPromptPage(model: AppModel, onBack: () -> Unit) {
     ) {
         Column(Modifier.fillMaxWidth().padding(vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Text("Paste once into your AI app.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            shown.forEach { (module, detail) ->
-                val locked = locks.locked(module.name)
-                CheckRow(module.label, module.name in chosen, detail = if (locked) "Locked. Tap to unlock." else detail, color = ModuleAccent.LINK.accent, icon = module.icon) { on ->
-                    if (locked) locks.unlock(module.name)
-                    unticked = if (on) unticked - module.name else unticked + module.name
+            GroupBox {
+                shown.forEach { (module, detail) ->
+                    val locked = locks.locked(module.name)
+                    CheckRow(module.label, module.name in chosen, detail = if (locked) "Locked. Tap to unlock." else detail, color = ModuleAccent.LINK.accent, icon = module.icon) { on ->
+                        if (locked) locks.unlock(module.name)
+                        unticked = if (on) unticked - module.name else unticked + module.name
+                    }
+                    Rule()
                 }
-                Rule()
-            }
-            CheckRow("Include my own names", names, detail = "Accounts, categories, lists, people.", color = ModuleAccent.LINK.accent) { names = it }
-            if (names) {
-                CheckRow("Censor them", censor, Modifier.padding(start = Spacing.XL), detail = "GCash shows as ${AiNames.mask("GCash")}.", color = ModuleAccent.LINK.accent) { censor = it }
-                if (leftOut > 0) Text("$leftOut too alike to censor. Left out.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                CheckRow("Include my own names", names, detail = "Accounts, categories, lists, people.", color = ModuleAccent.LINK.accent) { names = it }
+                if (names) {
+                    CheckRow("Censor them", censor, Modifier.padding(start = Spacing.XL), detail = "GCash shows as ${AiNames.mask("GCash")}.", color = ModuleAccent.LINK.accent) { censor = it }
+                    if (leftOut > 0) Text("$leftOut too alike to censor. Left out.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                }
             }
         }
     }

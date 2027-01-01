@@ -161,11 +161,8 @@ internal fun DreamDays(model: AppModel, query: String, clearSearch: () -> Unit) 
             }
         }
     }
-    Column {
-        var month: String? = null
-        days.take(shown).forEach { d ->
-            val title = monthTitle(d, today)
-            if (title != month) { month = title; SectionLabel(title, Modifier.padding(bottom = Spacing.S)) }
+    days.take(shown).groupBy { monthTitle(it, today) }.forEach { (title, inMonth) ->
+        GroupBox(title) { inMonth.forEach { d ->
             val entry = found.filter { it.day == d }.maxByOrNull { it.atMillis }
             val line = entry?.text?.lineSequence()?.firstOrNull() ?: "Checked in, nothing written"
             val under = summary(cards.firstOrNull { it.day == d })
@@ -185,7 +182,7 @@ internal fun DreamDays(model: AppModel, query: String, clearSearch: () -> Unit) 
                 }
             }
             Rule()
-        }
+        } }
     }
     if (days.size > shown) PixelButton("Show older", { shown += 30 }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
 }
@@ -304,8 +301,7 @@ internal fun CheckInPage(model: AppModel, page: CarePage.CheckIn) {
                 }
             }
         }
-        Column {
-            Rule()
+        GroupBox {
             val rated = urges.count { it.key in tracked }
             CheckRow("Urges", if (rated == 0) "None" else "$rated", open == "urges") { toggle("urges") }
             if (open == "urges") Urges(model, urges) { save(u = it) }

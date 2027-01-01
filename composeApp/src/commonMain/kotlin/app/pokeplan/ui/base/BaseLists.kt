@@ -61,7 +61,6 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelTitle
-import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TickButton
 import kotlinx.datetime.LocalDate
@@ -133,14 +132,11 @@ internal fun ChoresPage(model: AppModel, focus: String?, onOpen: (String) -> Uni
     @Composable
     fun areas(keep: (BaseRules.PageRow) -> Boolean) = groups.forEach { (area, all) ->
         val rows = all.filter(keep)
-        if (rows.isNotEmpty()) app.pokeplan.ui.theme.GroupBox {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-                SectionLabel(area, Modifier.weight(1f))
-                val areaId = data.areas.firstOrNull { it.name == area }?.id
-                BaseRules.lastDoneIn(data, areaId)?.let { Text("Last done ${it.short()}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
-            }
+        if (rows.isNotEmpty()) app.pokeplan.ui.theme.GroupBox(
+            area, footer = BaseRules.lastDoneIn(data, data.areas.firstOrNull { it.name == area }?.id)?.let { "Last done ${it.short()}" },
+        ) {
             rows.forEachIndexed { i, row ->
-                if (i > 0) Rule()
+                if (i > 0) app.pokeplan.ui.theme.GroupLine(app.pokeplan.ui.theme.AfterTick)
                 androidx.compose.runtime.key(row.id) {
                     app.pokeplan.ui.screens.SwipeRow(
                         { row.chore?.let { deleteWithUndo(model, it.chore) } ?: deleteWithUndo(model, row.upkeep!!.schedule) },

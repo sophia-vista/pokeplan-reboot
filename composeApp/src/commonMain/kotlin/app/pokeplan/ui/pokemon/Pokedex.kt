@@ -1,5 +1,7 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.ui.theme.OnBand
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.core.pokemon.OwnedPokemon
 import app.pokeplan.ui.screens.Module
@@ -84,7 +86,6 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.quietClickable
 import app.pokeplan.ui.theme.ScreenHeader
-import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.pageFrame
 import app.pokeplan.ui.screens.EmptyState
@@ -271,22 +272,24 @@ internal fun DexEntryScreen(model: AppModel, rows: List<Pair<Int, SpeciesInfo>>,
             verticalArrangement = Arrangement.spacedBy(Spacing.L),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (state.caught) SceneStage(BuddyScene.of(form.types), 232.dp) {
-                AnimatedSprite(
-                    form.id, shiny, form.name,
-                    Modifier.align(Alignment.TopCenter).padding(top = Spacing.M).quietClickable(onClickLabel = "Hear its cry") { model.cry(id) },
-                    size = 160.dp, animate = !model.stillMotion(), featured = true, scene = true,
-                    cosmetic = dexHeaderLook(model.data.player.pokemon, model.data.player.buddyId, id, form.id, shiny),
-                )
-                Row(Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.M), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    form.types.forEach { TypePlate(it, width = 84.dp) }
+            Box {
+                if (state.caught) SceneStage(BuddyScene.of(form.types), 232.dp) {
+                    AnimatedSprite(
+                        form.id, shiny, form.name,
+                        Modifier.align(Alignment.TopCenter).padding(top = Spacing.M).quietClickable(onClickLabel = "Hear its cry") { model.cry(id) },
+                        size = 160.dp, animate = !model.stillMotion(), featured = true, scene = true,
+                        cosmetic = dexHeaderLook(model.data.player.pokemon, model.data.player.buddyId, id, form.id, shiny),
+                    )
+                    Row(Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.M), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        form.types.forEach { TypePlate(it, width = 84.dp) }
+                    }
+                } else Stage("bw08", 232.dp) {
+                    Sprite(form.id, false, s.name, Modifier.align(Alignment.Center), size = 160.dp, silhouette = Pixel.Shade, featured = true)
                 }
-            } else Stage("bw08", 232.dp) {
-                Sprite(form.id, false, s.name, Modifier.align(Alignment.Center), size = 160.dp, silhouette = Pixel.Shade, featured = true)
-            }
-            if (at >= 0 && found.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                PixelIconButton("arrow-left", "Previous", { open(found[at - 1]) }, Pixel.InkSoft, enabled = at > 0)
-                PixelIconButton("arrow-right", "Next", { open(found[at + 1]) }, Pixel.InkSoft, enabled = at < found.size - 1)
+                if (at >= 0 && found.size > 1) OnBand(Color.Black) {
+                    PixelIconButton("arrow-left", "Previous", { open(found[at - 1]) }, enabled = at > 0, modifier = Modifier.align(Alignment.CenterStart).padding(start = Spacing.XS))
+                    PixelIconButton("arrow-right", "Next", { open(found[at + 1]) }, enabled = at < found.size - 1, modifier = Modifier.align(Alignment.CenterEnd).padding(end = Spacing.XS))
+                }
             }
 
             if (state.caught) {
@@ -319,12 +322,11 @@ private fun FormsBox(model: AppModel, speciesId: Int, shownId: Int, shiny: Boole
     val counted = forms.filter { FormDex.counts(it) }
     val owned = remember(model.data.player.pokemon) { FormDex.ownedSets(model.data.player.pokemon) }
     if (forms.size == 1) {
-        ToggleRow("Shiny", shiny, detail = if (FormDex.shiny(model.data, forms.single(), owned)) null else "Not caught yet", onChange = setShiny)
+        GroupBox { ToggleRow("Shiny", shiny, detail = if (FormDex.shiny(model.data, forms.single(), owned)) null else "Not caught yet", onChange = setShiny) }
         return
     }
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Forms")
+    GroupBox("Forms") {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (counted.size > 1) Text("${counted.count { FormDex.caught(model.data, it, owned) }} of ${counted.size} caught", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 TabButton("Regular", !shiny, { setShiny(false) }, Modifier)
@@ -370,9 +372,8 @@ private fun VariantsBox(model: AppModel, speciesId: Int, shiny: Boolean) {
     val heldShiny = remember(owned) { CosmeticForms.held(owned.filter { it.isShiny }) }
     val all = listOf<String?>(null) + variants
     val formId = Dex.defaultForm(speciesId).id
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Variants")
+    GroupBox("Variants") {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Text("${all.count { (speciesId to it) in held }} of ${all.size} collected", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 all.forEach { v ->
@@ -406,8 +407,8 @@ private fun VariantsBox(model: AppModel, speciesId: Int, shiny: Boolean) {
 @Composable
 private fun CaughtAbout(s: SpeciesInfo, form: FormInfo, cosmetic: String?) {
     val id = s.id
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    GroupBox {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Text(s.genus, style = MaterialTheme.typography.titleMedium)
             Text("Height ${tenths(s.heightDm, "m")}, weight ${tenths(s.weightHg, "kg")}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             Text(Dex.entry(id), style = MaterialTheme.typography.bodyLarge)
@@ -427,9 +428,8 @@ private fun CaughtAbout(s: SpeciesInfo, form: FormInfo, cosmetic: String?) {
 
 @Composable
 private fun CaughtStats(form: FormInfo) {
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Abilities")
+    GroupBox("Abilities") {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Text(
                 (form.abilities + listOfNotNull(form.hiddenAbility?.let { "$it (hidden)" })).joinToString(", "),
                 style = MaterialTheme.typography.bodyLarge,
@@ -451,9 +451,8 @@ private fun CaughtStats(form: FormInfo) {
 @Composable
 private fun CaughtLine(model: AppModel, id: Int, open: (Int) -> Unit) {
     val line = Dex.lineEvolutions(id)
-    if (line.isNotEmpty()) TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Evolution")
+    if (line.isNotEmpty()) GroupBox("Evolution") {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             line.forEach { e ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     LineMember(model, e.from, current = e.from == id, open)
@@ -472,9 +471,8 @@ private fun CaughtLine(model: AppModel, id: Int, open: (Int) -> Unit) {
 private fun LocationBox(speciesId: Int) {
     val spots = remember(speciesId) { DexLocations.of(speciesId) }
     if (spots.isEmpty()) return
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Where to find")
+    GroupBox("Where to find") {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             spots.forEach { spot ->
                 Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                     Text(spot.place, style = MaterialTheme.typography.titleMedium)

@@ -1,5 +1,7 @@
 package app.pokeplan.ui.pokemon
 
+import androidx.compose.foundation.layout.padding
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.theme.Sizes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,7 +46,6 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.screens.TabButton
 import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.screens.short
@@ -155,9 +156,8 @@ internal fun GuardianSlot(model: AppModel, region: Region, accent: Color) {
     val candidates = store.guardianCandidates.filter { it.id != current?.id }
     if (current == null && candidates.isEmpty()) return
     var picking by remember(partyId) { mutableStateOf(false) }
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            SectionLabel("${moduleName(region)}'s Guardian")
+    GroupBox("${moduleName(region)}'s Guardian") {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (current != null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
                     Sprite(current.shownForm.id, current.isShiny, current.nickname, size = Sizes.SpriteS, cosmetic = CosmeticForms.artKey(current))

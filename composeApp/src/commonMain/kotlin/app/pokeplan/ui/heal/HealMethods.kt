@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import androidx.compose.foundation.layout.Arrangement
@@ -23,7 +24,6 @@ import app.pokeplan.ui.grouped
 import app.pokeplan.ui.ItemIcon
 import app.pokeplan.ui.pokemon.rewardsOn
 import app.pokeplan.ui.theme.Pixel
-import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.app.encounters
 import app.pokeplan.app.methodProgress
@@ -48,8 +48,7 @@ internal fun HealPokemon(model: AppModel, vararg methods: PokemonMethod) {
     val counting = rewardsOn(model, LifeModule.HEAL)
     val shown = methods.filter { m -> counting || waiting.any { it.method == m } }
     if (shown.isEmpty()) return
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        SectionLabel("Pok\u00e9mon")
+    GroupBox("Pokémon") {
         shown.forEach { HealMethodRow(model, it) }
     }
 }
