@@ -9,7 +9,7 @@ The owner wants one design system and one set of engines in the whole app (27 De
 
 1. **Look before you build.** Find the job in `docs/pokelife/FEATURES/DESIGN_SYSTEM.md`, "Shared parts", and the engine in `docs/code-map.md`. If one does it, use it.
 2. **Extend, do not copy.** If it almost fits, add an option to it. Never make a private version in a module.
-3. **A new shared part is written in that table first,** with its job and when not to use it, then built, then used.
+3. **A new shared part is written in that table first,** with its job and when not to use it, then built, drawn in the parts gallery (`ComponentGallery.kt` in `composeApp/src/jvmTest`), then used. To see every part before designing a screen: `./gradlew :composeApp:jvmTest --tests "*ScreenshotTest.componentGallery"`, then open `composeApp/build/screenshots/components-dark.png`.
 4. **The second use makes it shared.** When a second screen needs the same thing, move it out of the first in the same pull request.
 5. **Rules live in the engines, not in screens:** rewards, reminders, saving, dates, random draws and game turns.
 6. **Leave a screen better.** When you change an old screen, move the parts you touch onto the shared ones.
