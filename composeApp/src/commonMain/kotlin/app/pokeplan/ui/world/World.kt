@@ -854,7 +854,7 @@ private fun SendList(model: AppModel) {
         app.pokeplan.ui.screens.EmptyState(
             when {
                 job != app.pokeplan.world.Pursuit.GATHER -> "No ladder is open yet."
-                sites.isEmpty() -> "Clear a dungeon first. It then becomes a gathering site."
+                sites.isEmpty() -> "Clear a dungeon to gather there."
                 else -> "No dungeon in ${layer.label} is cleared yet. Cleared in: ${sites.map { it.layer.label }.distinct().joinToString(", ")}."
             },
             icon = "explorer-kit",
