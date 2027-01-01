@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.pokeplan.ui.BackHandler
+import app.pokeplan.ui.CONTENT_MAX_WIDTH
 import app.pokeplan.ui.Ease
 import app.pokeplan.ui.Glyph
 import app.pokeplan.ui.ItemIcon
@@ -98,11 +99,11 @@ internal const val RECENTS_TITLE = "Recently used"
 private const val SUITE_PART = "#suite:"
 private const val MIN_COLUMNS = 4
 private const val MAX_COLUMNS = 7
-private val cellWidth = 80.dp
-private val drawerWidth = 640.dp
-private val waveDepth = 56.dp
-private val waveReach = 64.dp
-private val letterPitch = 40.dp
+private val cellWidth = Spacing.Target + Sizes.Icon
+private val drawerWidth get() = CONTENT_MAX_WIDTH
+private val waveDepth = Spacing.Target + Spacing.S
+private val waveReach = Spacing.Target + Spacing.L
+private val letterPitch = Sizes.IconL
 private const val MIN_LETTERS = 5
 private val plate = Pixel.Night.copy(alpha = 0.55f)
 
@@ -170,7 +171,7 @@ internal fun AppListPage(
             }
             val letters = remember(shown) { LauncherList.letters(shown) }
             val indexed = !searching && letters.size > 1 && shown.size > 12
-            val gutter = if (indexed) Spacing.Target else 0.dp
+            val gutter = if (indexed) Spacing.Target - Spacing.S else 0.dp
             val columns = ((minOf(maxWidth, drawerWidth) - Spacing.Page * 2 - gutter) / cellWidth).toInt().coerceIn(MIN_COLUMNS, MAX_COLUMNS)
             val slots = remember(apps, prefs, shown, query, hidden, columns) {
                 buildList {
@@ -271,7 +272,7 @@ internal fun AppListPage(
                     }
                     if (indexed && (heldTop ?: indexTop) != null) LetterScroller(
                         remember(anchors) { anchors.keys.toList() }, pixel,
-                        Modifier.align(Alignment.TopEnd).padding(end = Spacing.Page), top = { heldTop ?: indexTop ?: 0 },
+                        Modifier.align(Alignment.TopEnd).padding(end = Spacing.S), top = { heldTop ?: indexTop ?: 0 },
                         onHold = { heldTop = if (it) indexTop else null },
                     ) { letter ->
                         anchors[letter]?.let { index ->
