@@ -90,6 +90,7 @@ The launcher is not a WORLD settlement, a second task list or finance screen, a 
 - Press and hold a widget to edit it: drag to move, corner to resize, X to remove (it asks first). Hold a widget at the edge to take it to the next page. Widgets in the way slide down and never jump pages.
 - Every drag has buttons too: move, wider, narrower, taller, shorter. Under Reduce motion, moves snap.
 - A widget is drawn for the space it really has: nothing clipped, no unexpected empty space.
+- **The Calendar widget** sits in a dialogue box in Plan's orange. Arrows change the month, today is a white block and the picked day has an orange outline.
 - **Dots in the Calendar widget** mark days with a timed event, a task, or an all-day entry that happens once. An all-day entry that repeats every day or week gives none; every weekday and every two weeks count as that too.
 - **Widgets from other apps** keep their own look, their own size limits and their own setup screen. If its app goes away, the widget says so and can be removed; the rest of the layout stays.
 - In edit mode, an Android widget that allows it has a **Set up** key that opens its own setup again. Leaving setup keeps the widget.
