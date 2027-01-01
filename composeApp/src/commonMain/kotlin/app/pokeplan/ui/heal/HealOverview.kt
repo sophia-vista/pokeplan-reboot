@@ -177,9 +177,8 @@ internal fun CycleChart(model: AppModel) {
         imported = periods.count { it.source == SourceKind.IMPORTED },
         huawei = periods.count { it.source == SourceKind.IMPORTED && it.provenance?.provider == HealImport.PROVIDER_HUAWEI_SCREEN },
     )
-    OpenSection {
+    OpenSection("Cycle length") {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Cycle length")
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 Text("${cycles[selected].days} days", style = MaterialTheme.typography.headlineMedium, color = Pixel.Ink)
                 Text("Cycle starting ${cycles[selected].start.short()}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

@@ -102,14 +102,13 @@ import app.pokeplan.app.levelProgress
 import app.pokeplan.app.pet
 import app.pokeplan.app.useItem
 
-private val red = Color(0xFFE84436)
-private val paper = Color(0xFFF7F5F0)
-private val panel = Color(0xFFFFFFFF)
-private val ink = Color(0xFF252637)
-private val soft = Color(0xFF666B7E)
-private val shade = Color(0xFFE9E9EF)
-private val green = Color(0xFF1E7F52)
-private val blue = Color(0xFF2B6CCE)
+private val red = ColorProvider(R.color.widget_red)
+private val paper = ColorProvider(R.color.widget_paper)
+private val ink = ColorProvider(R.color.widget_ink)
+private val soft = ColorProvider(R.color.widget_soft)
+private val shade = ColorProvider(R.color.widget_shade)
+private val green = ColorProvider(R.color.widget_green)
+private val blue = ColorProvider(R.color.widget_blue)
 
 private fun rankColor(rank: Rank) = when (rank) {
     Rank.E -> Color(0xFF666B7E)
@@ -128,7 +127,7 @@ private fun openApp(context: Context, tab: String? = null, pokemon: String? = nu
 )
 
 @Composable
-private fun WidgetHeader(header: Bitmap?, fallback: Color, onClick: Action, content: @Composable RowScope.() -> Unit) {
+private fun WidgetHeader(header: Bitmap?, fallback: ColorProvider, onClick: Action, content: @Composable RowScope.() -> Unit) {
     Box(GlanceModifier.fillMaxWidth().height(44.dp).clickable(onClick)) {
         if (header != null) Image(ImageProvider(header), contentDescription = null, modifier = GlanceModifier.fillMaxSize(), contentScale = ContentScale.Crop)
         else Box(GlanceModifier.fillMaxSize().background(fallback)) {}
@@ -138,9 +137,9 @@ private fun WidgetHeader(header: Bitmap?, fallback: Color, onClick: Action, cont
 
 @Composable
 private fun TickButton(description: String, done: Boolean = false, onClick: Action? = null) {
-    val button = GlanceModifier.size(36.dp).background(if (done) shade else green).cornerRadius(8.dp).semantics { contentDescription = description }
+    val button = GlanceModifier.size(36.dp).tile(if (done) R.drawable.widget_tile_shade else R.drawable.widget_tile_green).semantics { contentDescription = description }
     Box(if (onClick != null) button.clickable(onClick) else button, contentAlignment = Alignment.Center) {
-        Text("✓", style = TextStyle(color = ColorProvider(if (done) green else Color.White), fontSize = 15.sp, fontWeight = FontWeight.Bold))
+        Text("✓", style = TextStyle(color = if (done) green else ColorProvider(R.color.widget_on_fill), fontSize = 15.sp, fontWeight = FontWeight.Bold))
     }
 }
 
@@ -187,7 +186,7 @@ private fun buddyScene(context: Context, store: GameStore, heightDp: Int, roundB
 
 private fun widgetGroup() = GlanceModifier.fillMaxSize().background(ImageProvider(R.drawable.widget_group)).padding(horizontal = 14.dp, vertical = 10.dp)
 
-private fun GlanceModifier.tile(color: Color = panel) = background(color).cornerRadius(8.dp)
+private fun GlanceModifier.tile(plate: Int = R.drawable.widget_tile) = background(ImageProvider(plate))
 
 class CompleteTaskAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
@@ -225,20 +224,20 @@ private fun TodayContent(context: Context, state: TodayState, header: Bitmap?) {
         WidgetHeader(header, red, openApp(context, Place.PLANNER.name)) {
             Text(
                 "Today", GlanceModifier.tile().padding(horizontal = 12.dp, vertical = 4.dp),
-                style = TextStyle(color = ColorProvider(red), fontSize = 15.sp, fontWeight = FontWeight.Bold),
+                style = TextStyle(color = red, fontSize = 15.sp, fontWeight = FontWeight.Bold),
             )
             Spacer(GlanceModifier.defaultWeight())
             if (list.plan) {
                 Text(
                     "+ Add", GlanceModifier.tile().padding(horizontal = 10.dp, vertical = 4.dp).semantics { contentDescription = "Add a task" }
                         .clickable(rippleOverride = R.drawable.no_ripple, onClick = openApp(context, Place.PLANNER.name, addTask = true)),
-                    style = TextStyle(color = ColorProvider(green), fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                    style = TextStyle(color = green, fontSize = 13.sp, fontWeight = FontWeight.Bold),
                 )
                 Spacer(GlanceModifier.width(6.dp))
             }
             if (list.total > 0) Text(
                 "${list.done} of ${list.total} done", GlanceModifier.tile().padding(horizontal = 10.dp, vertical = 4.dp),
-                style = TextStyle(color = ColorProvider(ink), fontSize = 13.sp, fontWeight = FontWeight.Medium),
+                style = TextStyle(color = ink, fontSize = 13.sp, fontWeight = FontWeight.Medium),
             )
         }
         Column(widgetGroup()) {
@@ -246,7 +245,7 @@ private fun TodayContent(context: Context, state: TodayState, header: Bitmap?) {
                 LinearProgressIndicator(
                     progress = list.done.toFloat() / list.total,
                     modifier = GlanceModifier.fillMaxWidth().height(6.dp),
-                    color = ColorProvider(green), backgroundColor = ColorProvider(shade),
+                    color = green, backgroundColor = shade,
                 )
                 Spacer(GlanceModifier.height(6.dp))
             }
@@ -259,7 +258,7 @@ private fun TodayContent(context: Context, state: TodayState, header: Bitmap?) {
                         else -> "Nothing planned for today"
                     },
                     GlanceModifier.clickable(openApp(context, if (list.plan) Place.PLANNER.name else null)),
-                    style = TextStyle(color = ColorProvider(soft), fontSize = 13.sp),
+                    style = TextStyle(color = soft, fontSize = 13.sp),
                 )
             } else {
                 LazyColumn {
@@ -293,7 +292,7 @@ private fun TodayLine(context: Context, row: TodayRow) {
         Spacer(GlanceModifier.width(10.dp))
         Text(
             row.title, GlanceModifier.defaultWeight().clickable(openApp(context, place.name)),
-            style = TextStyle(color = ColorProvider(ink), fontSize = 13.sp), maxLines = 2,
+            style = TextStyle(color = ink, fontSize = 13.sp), maxLines = 2,
         )
         Spacer(GlanceModifier.width(8.dp))
         TickButton("Finish ${row.title}", onClick = tick)
@@ -425,7 +424,7 @@ private fun BuddyContent(context: Context, s: BuddyState) {
         else Box(GlanceModifier.fillMaxSize().background(Color(0xFF8FCB7F))) {}
         if (s.name == null) {
             Box(GlanceModifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("Open PokéLife to start", GlanceModifier.tile().padding(horizontal = 12.dp, vertical = 8.dp), style = TextStyle(color = ColorProvider(ink), fontSize = 13.sp))
+                Text("Open PokéLife to start", GlanceModifier.tile().padding(horizontal = 12.dp, vertical = 8.dp), style = TextStyle(color = ink, fontSize = 13.sp))
             }
             return@Box
         }
@@ -437,7 +436,7 @@ private fun BuddyContent(context: Context, s: BuddyState) {
         }
         Box(GlanceModifier.fillMaxSize().padding(8.dp), contentAlignment = Alignment.BottomStart) {
             Column(
-                GlanceModifier.background(Color(0x66000000)).cornerRadius(8.dp).padding(horizontal = 8.dp, vertical = 5.dp)
+                GlanceModifier.tile(R.drawable.widget_tile_dim).padding(horizontal = 8.dp, vertical = 5.dp)
                     .clickable(rippleOverride = R.drawable.no_ripple, onClick = openApp(context, "COLLECTION", s.buddyId))
                     .semantics { contentDescription = "${s.name}, level ${s.level}, ${(s.progress * 100).toInt()} percent to the next level" },
             ) {
@@ -451,7 +450,7 @@ private fun BuddyContent(context: Context, s: BuddyState) {
         }
         if (s.berryIcon != null) Box(GlanceModifier.fillMaxSize().padding(8.dp), contentAlignment = Alignment.BottomEnd) {
             Box(
-                GlanceModifier.size(40.dp).background(Color(0xCCFFFFFF)).cornerRadius(8.dp)
+                GlanceModifier.size(40.dp).tile(R.drawable.widget_tile_light)
                     .semantics { contentDescription = "Give ${s.name} a ${s.berryName ?: "berry"}" }.clickable(rippleOverride = R.drawable.no_ripple, onClick = actionRunCallback<FeedAction>()),
                 contentAlignment = Alignment.Center,
             ) { Image(ImageProvider(s.berryIcon), contentDescription = null, modifier = GlanceModifier.size(28.dp)) }
@@ -523,14 +522,14 @@ private fun FocusContent(context: Context, s: FocusState) {
             }
             Column(GlanceModifier.defaultWeight(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    s.title, GlanceModifier.background(red).cornerRadius(8.dp).padding(horizontal = 12.dp, vertical = 5.dp),
-                    style = TextStyle(color = ColorProvider(Color.White), fontSize = 15.sp, fontWeight = FontWeight.Bold),
+                    s.title, GlanceModifier.tile(R.drawable.widget_tile_red).padding(horizontal = 12.dp, vertical = 5.dp),
+                    style = TextStyle(color = ColorProvider(R.color.widget_on_fill), fontSize = 15.sp, fontWeight = FontWeight.Bold),
                 )
                 Spacer(GlanceModifier.height(4.dp))
                 if (s.countdown != null) AndroidRemoteViews(remoteViews = s.countdown, modifier = GlanceModifier.wrapContentSize())
                 Text(
                     s.detail, GlanceModifier.tile().padding(horizontal = 8.dp, vertical = 3.dp),
-                    style = TextStyle(color = ColorProvider(ink), fontSize = 13.sp), maxLines = 2,
+                    style = TextStyle(color = ink, fontSize = 13.sp), maxLines = 2,
                 )
             }
         }
@@ -587,12 +586,12 @@ private fun CareContent(context: Context, state: CareState, header: Bitmap?) {
         WidgetHeader(header, green, open) {
             Text(
                 "Care", GlanceModifier.tile().padding(horizontal = 12.dp, vertical = 4.dp),
-                style = TextStyle(color = ColorProvider(green), fontSize = 15.sp, fontWeight = FontWeight.Bold),
+                style = TextStyle(color = green, fontSize = 15.sp, fontWeight = FontWeight.Bold),
             )
             Spacer(GlanceModifier.defaultWeight())
             if (state.routines.isNotEmpty()) Text(
                 "${state.done} of ${state.routines.size} done", GlanceModifier.tile().padding(horizontal = 10.dp, vertical = 4.dp),
-                style = TextStyle(color = ColorProvider(ink), fontSize = 13.sp, fontWeight = FontWeight.Medium),
+                style = TextStyle(color = ink, fontSize = 13.sp, fontWeight = FontWeight.Medium),
             )
         }
         Column(widgetGroup()) {
@@ -600,21 +599,21 @@ private fun CareContent(context: Context, state: CareState, header: Bitmap?) {
                 Text(
                     "Open PokéLife to start",
                     GlanceModifier.clickable(openApp(context, null)),
-                    style = TextStyle(color = ColorProvider(soft), fontSize = 13.sp),
+                    style = TextStyle(color = soft, fontSize = 13.sp),
                 )
                 return@Column
             }
             if (state.locked) {
-                Text("Locked. Open Care to see your routines.", GlanceModifier.clickable(open), style = TextStyle(color = ColorProvider(soft), fontSize = 13.sp))
+                Text("Locked. Open Care to see your routines.", GlanceModifier.clickable(open), style = TextStyle(color = soft, fontSize = 13.sp))
                 return@Column
             }
             Text(
                 if (state.diarySaved) "Diary card saved today" else "Diary card: how did today feel?",
                 GlanceModifier.fillMaxWidth().padding(bottom = 6.dp).clickable(open),
-                style = TextStyle(color = ColorProvider(soft), fontSize = 13.sp),
+                style = TextStyle(color = soft, fontSize = 13.sp),
             )
             if (state.routines.isEmpty()) {
-                Text("No routines today. Tap to add one.", GlanceModifier.clickable(open), style = TextStyle(color = ColorProvider(soft), fontSize = 13.sp))
+                Text("No routines today. Tap to add one.", GlanceModifier.clickable(open), style = TextStyle(color = soft, fontSize = 13.sp))
             } else LazyColumn {
                 items(state.routines, itemId = { it.id.hashCode().toLong() }) { r ->
                     val done = r.doneOn(state.today)
@@ -627,7 +626,7 @@ private fun CareContent(context: Context, state: CareState, header: Bitmap?) {
                         Text(
                             r.title + (r.time?.let { "  ${clock(it)}" } ?: ""),
                             GlanceModifier.defaultWeight().clickable(open),
-                            style = TextStyle(color = ColorProvider(if (done) soft else ink), fontSize = 13.sp), maxLines = 2,
+                            style = TextStyle(color = if (done) soft else ink, fontSize = 13.sp), maxLines = 2,
                         )
                         Spacer(GlanceModifier.width(8.dp))
                         if (done) TickButton("${r.title}, done today", done = true)
@@ -679,7 +678,7 @@ private fun ChoresContent(context: Context, state: ChoresState, header: Bitmap?)
         WidgetHeader(header, green, open) {
             Text(
                 "Chores today", GlanceModifier.tile().padding(horizontal = 12.dp, vertical = 4.dp),
-                style = TextStyle(color = ColorProvider(green), fontSize = 15.sp, fontWeight = FontWeight.Bold),
+                style = TextStyle(color = green, fontSize = 15.sp, fontWeight = FontWeight.Bold),
             )
         }
         Column(widgetGroup()) {
@@ -689,11 +688,11 @@ private fun ChoresContent(context: Context, state: ChoresState, header: Bitmap?)
                 state.due.isEmpty() -> "Nothing due today."
                 else -> null
             }
-            if (notice != null) Text(notice, GlanceModifier.clickable(open), style = TextStyle(color = ColorProvider(soft), fontSize = 13.sp))
+            if (notice != null) Text(notice, GlanceModifier.clickable(open), style = TextStyle(color = soft, fontSize = 13.sp))
             else LazyColumn {
                 items(state.due, itemId = { it.key.hashCode().toLong() }) { work ->
                     Row(GlanceModifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(work.title, GlanceModifier.defaultWeight().clickable(open), style = TextStyle(color = ColorProvider(ink), fontSize = 13.sp), maxLines = 2)
+                        Text(work.title, GlanceModifier.defaultWeight().clickable(open), style = TextStyle(color = ink, fontSize = 13.sp), maxLines = 2)
                         Spacer(GlanceModifier.width(8.dp))
                         TickButton("Done: ${work.title}", onClick = actionRunCallback<FinishChoreAction>(actionParametersOf(DueWorkKey to work.key)))
                     }
@@ -745,15 +744,15 @@ private fun MoodContent(context: Context, state: MoodState) {
                 state.saved -> "Saved today"
                 else -> "How is today?"
             },
-            style = TextStyle(color = ColorProvider(ink), fontSize = 14.sp, fontWeight = FontWeight.Medium),
+            style = TextStyle(color = ink, fontSize = 13.sp, fontWeight = FontWeight.Medium),
         )
         if (state.started && state.readable && !state.saved) Row(GlanceModifier.fillMaxWidth().padding(top = 8.dp)) {
             listOf("Rough", "Low", "Okay", "Good", "Great").forEachIndexed { i, word ->
                 Box(GlanceModifier.defaultWeight().padding(horizontal = 2.dp)) {
                     Box(
-                        GlanceModifier.fillMaxWidth().height(40.dp).tile(shade).clickable(actionRunCallback<SetMoodAction>(actionParametersOf(MoodLevelKey to i + 1))),
+                        GlanceModifier.fillMaxWidth().height(40.dp).tile(R.drawable.widget_tile_shade).clickable(actionRunCallback<SetMoodAction>(actionParametersOf(MoodLevelKey to i + 1))),
                         contentAlignment = Alignment.Center,
-                    ) { Text(word, style = TextStyle(color = ColorProvider(green), fontSize = 12.sp), maxLines = 1) }
+                    ) { Text(word, style = TextStyle(color = green, fontSize = 13.sp), maxLines = 1) }
                 }
             }
         }
@@ -761,7 +760,7 @@ private fun MoodContent(context: Context, state: MoodState) {
 }
 
 
-private val teal = Color(0xFF0E8F85)
+private val violet = ColorProvider(R.color.widget_violet)
 
 private data class WorldState(val started: Boolean, val rank: String, val lines: List<String>, val finds: Int, val jobsReady: Int)
 
@@ -785,14 +784,14 @@ private fun CountdownContent(context: Context, row: app.pokeplan.plan.CountdownR
         widgetGroup().cornerRadius(20.dp).clickable(openApp(context, Place.PLANNER.name)),
         verticalAlignment = Alignment.CenterVertically, horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        if (row == null) Text("No countdown yet", style = TextStyle(color = ColorProvider(soft), fontSize = 14.sp))
+        if (row == null) Text("No countdown yet", style = TextStyle(color = soft, fontSize = 13.sp))
         else {
-            Text("${row.days}", style = TextStyle(color = ColorProvider(ink), fontSize = 34.sp, fontWeight = FontWeight.Bold))
+            Text("${row.days}", style = TextStyle(color = ink, fontSize = 34.sp, fontWeight = FontWeight.Bold))
             Text(
                 (if (row.days == 1) "day " else "days ") + if (row.countdown.since) "since" else "to",
-                style = TextStyle(color = ColorProvider(soft), fontSize = 13.sp),
+                style = TextStyle(color = soft, fontSize = 13.sp),
             )
-            Text(row.countdown.title, style = TextStyle(color = ColorProvider(ink), fontSize = 15.sp, fontWeight = FontWeight.Medium), maxLines = 2)
+            Text(row.countdown.title, style = TextStyle(color = ink, fontSize = 15.sp, fontWeight = FontWeight.Medium), maxLines = 2)
         }
     }
 }
@@ -828,34 +827,34 @@ class WorldWidgetReceiver : GlanceAppWidgetReceiver() {
 private fun WorldContent(context: Context, state: WorldState, header: Bitmap?) {
     val open = openApp(context, Place.WORLD.name)
     Column(GlanceModifier.fillMaxSize().background(paper).cornerRadius(20.dp)) {
-        WidgetHeader(header, teal, open) {
+        WidgetHeader(header, violet, open) {
             Text(
                 "World", GlanceModifier.tile().padding(horizontal = 12.dp, vertical = 4.dp),
-                style = TextStyle(color = ColorProvider(teal), fontSize = 15.sp, fontWeight = FontWeight.Bold),
+                style = TextStyle(color = violet, fontSize = 15.sp, fontWeight = FontWeight.Bold),
             )
             Spacer(GlanceModifier.defaultWeight())
             if (state.started) Text(
                 "${state.rank} rank", GlanceModifier.tile().padding(horizontal = 10.dp, vertical = 4.dp),
-                style = TextStyle(color = ColorProvider(ink), fontSize = 13.sp, fontWeight = FontWeight.Medium),
+                style = TextStyle(color = ink, fontSize = 13.sp, fontWeight = FontWeight.Medium),
             )
         }
         Column(widgetGroup().clickable(open)) {
             if (!state.started) {
-                Text("Open PokéLife to start", style = TextStyle(color = ColorProvider(soft), fontSize = 13.sp))
+                Text("Open PokéLife to start", style = TextStyle(color = soft, fontSize = 13.sp))
                 return@Column
             }
-            state.lines.forEach { line -> Text(line, GlanceModifier.fillMaxWidth().padding(vertical = 3.dp), style = TextStyle(color = ColorProvider(ink), fontSize = 13.sp), maxLines = 2) }
+            state.lines.forEach { line -> Text(line, GlanceModifier.fillMaxWidth().padding(vertical = 3.dp), style = TextStyle(color = ink, fontSize = 13.sp), maxLines = 2) }
             val extra = listOfNotNull(
                 if (state.finds > 0) "${state.finds} to recruit" else null,
                 if (state.jobsReady > 0) "${state.jobsReady} job${if (state.jobsReady == 1) "" else "s"} to claim" else null,
             )
-            if (extra.isNotEmpty()) Text(extra.joinToString(", "), GlanceModifier.padding(top = 4.dp), style = TextStyle(color = ColorProvider(teal), fontSize = 13.sp, fontWeight = FontWeight.Bold))
+            if (extra.isNotEmpty()) Text(extra.joinToString(", "), GlanceModifier.padding(top = 4.dp), style = TextStyle(color = violet, fontSize = 13.sp, fontWeight = FontWeight.Bold))
         }
     }
 }
 
 
-private val gold = Color(0xFF8A6700)
+private val gold = ColorProvider(R.color.widget_gold)
 
 internal object MintReveal {
     const val SHOWN_MILLIS = 5_000L
@@ -940,12 +939,12 @@ private fun MintFrame(context: Context, state: MintState, header: Bitmap?, title
         WidgetHeader(header, gold, open) {
             Text(
                 title, GlanceModifier.tile().padding(horizontal = 12.dp, vertical = 4.dp),
-                style = TextStyle(color = ColorProvider(gold), fontSize = 15.sp, fontWeight = FontWeight.Bold),
+                style = TextStyle(color = gold, fontSize = 15.sp, fontWeight = FontWeight.Bold),
             )
             Spacer(GlanceModifier.defaultWeight())
             if (mintNotice(state) == null) Text(
                 state.windowLabel, GlanceModifier.tile().padding(horizontal = 10.dp, vertical = 4.dp),
-                style = TextStyle(color = ColorProvider(ink), fontSize = 12.sp, fontWeight = FontWeight.Medium),
+                style = TextStyle(color = ink, fontSize = 13.sp, fontWeight = FontWeight.Medium),
             )
         }
         Column(widgetGroup().clickable(mintTap(state, open)), content = content)
@@ -958,19 +957,19 @@ private fun MintOverviewContent(context: Context, state: MintState, header: Bitm
         val notice = mintNotice(state)
         val s = state.summary
         if (notice != null || s == null) {
-            Text(notice ?: "", style = TextStyle(color = ColorProvider(soft), fontSize = 13.sp))
+            Text(notice ?: "", style = TextStyle(color = soft, fontSize = 13.sp))
             return@MintFrame
         }
-        Text("Available", style = TextStyle(color = ColorProvider(soft), fontSize = 12.sp))
-        Text(money(state, s.availableMinor), style = TextStyle(color = ColorProvider(ink), fontSize = 24.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+        Text("Available", style = TextStyle(color = soft, fontSize = 13.sp))
+        Text(money(state, s.availableMinor), style = TextStyle(color = ink, fontSize = 24.sp, fontWeight = FontWeight.Bold), maxLines = 1)
         Spacer(GlanceModifier.height(4.dp))
         Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("Net position", GlanceModifier.defaultWeight(), style = TextStyle(color = ColorProvider(soft), fontSize = 13.sp))
-            Text(money(state, s.netMinor), style = TextStyle(color = ColorProvider(ink), fontSize = 13.sp, fontWeight = FontWeight.Medium), maxLines = 1)
+            Text("Net position", GlanceModifier.defaultWeight(), style = TextStyle(color = soft, fontSize = 13.sp))
+            Text(money(state, s.netMinor), style = TextStyle(color = ink, fontSize = 13.sp, fontWeight = FontWeight.Medium), maxLines = 1)
         }
         Row(GlanceModifier.fillMaxWidth().padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (s.dueCount == 0) "Nothing due" else "Due (${s.dueCount})", GlanceModifier.defaultWeight(), style = TextStyle(color = ColorProvider(soft), fontSize = 13.sp))
-            if (s.dueCount > 0) Text(money(state, s.dueMinor), style = TextStyle(color = ColorProvider(gold), fontSize = 13.sp, fontWeight = FontWeight.Bold), maxLines = 1)
+            Text(if (s.dueCount == 0) "Nothing due" else "Due (${s.dueCount})", GlanceModifier.defaultWeight(), style = TextStyle(color = soft, fontSize = 13.sp))
+            if (s.dueCount > 0) Text(money(state, s.dueMinor), style = TextStyle(color = gold, fontSize = 13.sp, fontWeight = FontWeight.Bold), maxLines = 1)
         }
     }
 }
@@ -981,24 +980,24 @@ private fun MintDueContent(context: Context, state: MintState, header: Bitmap?) 
         val notice = mintNotice(state)
         val s = state.summary
         if (notice != null || s == null) {
-            Text(notice ?: "", style = TextStyle(color = ColorProvider(soft), fontSize = 13.sp))
+            Text(notice ?: "", style = TextStyle(color = soft, fontSize = 13.sp))
             return@MintFrame
         }
         if (s.next.isEmpty()) {
-            Text("Nothing due. ${state.windowLabel}.", style = TextStyle(color = ColorProvider(soft), fontSize = 13.sp))
+            Text("Nothing due. ${state.windowLabel}.", style = TextStyle(color = soft, fontSize = 13.sp))
             return@MintFrame
         }
         val tap = mintTap(state, openApp(context, Place.MINT.name))
         LazyColumn {
             items(s.next, itemId = { (it.name + it.day).hashCode().toLong() }) { item ->
                 Row(GlanceModifier.fillMaxWidth().padding(vertical = 3.dp).clickable(tap), verticalAlignment = Alignment.CenterVertically) {
-                    Text(item.widgetName, GlanceModifier.defaultWeight(), style = TextStyle(color = ColorProvider(ink), fontSize = 13.sp), maxLines = 1)
+                    Text(item.widgetName, GlanceModifier.defaultWeight(), style = TextStyle(color = ink, fontSize = 13.sp), maxLines = 1)
                     Spacer(GlanceModifier.width(6.dp))
                     Text(
-                        dueDay(state, item), style = TextStyle(color = ColorProvider(if (item.overdue) Color(0xFFB42332) else soft), fontSize = 12.sp),
+                        dueDay(state, item), style = TextStyle(color = if (item.overdue) ColorProvider(R.color.widget_danger) else soft, fontSize = 13.sp),
                         maxLines = 1,
                     )
-                    item.amountMinor?.let { Text("  " + money(state, it), style = TextStyle(color = ColorProvider(ink), fontSize = 13.sp, fontWeight = FontWeight.Medium), maxLines = 1) }
+                    item.amountMinor?.let { Text("  " + money(state, it), style = TextStyle(color = ink, fontSize = 13.sp, fontWeight = FontWeight.Medium), maxLines = 1) }
                 }
             }
         }
@@ -1037,12 +1036,12 @@ private fun DatesContent(context: Context, state: DatesState, header: Bitmap?) {
         WidgetHeader(header, blue, open) {
             Text(
                 "Dates", GlanceModifier.tile().padding(horizontal = 12.dp, vertical = 4.dp),
-                style = TextStyle(color = ColorProvider(blue), fontSize = 15.sp, fontWeight = FontWeight.Bold),
+                style = TextStyle(color = blue, fontSize = 15.sp, fontWeight = FontWeight.Bold),
             )
         }
         Column(widgetGroup().clickable(open)) {
-            val style = TextStyle(color = ColorProvider(ink), fontSize = 13.sp)
-            val quiet = TextStyle(color = ColorProvider(soft), fontSize = 13.sp)
+            val style = TextStyle(color = ink, fontSize = 13.sp)
+            val quiet = TextStyle(color = soft, fontSize = 13.sp)
             when {
                 !state.started -> Text("Open PokéLife to start", style = quiet)
                 state.locked -> Text("Locked. Tap to open Link", style = quiet)

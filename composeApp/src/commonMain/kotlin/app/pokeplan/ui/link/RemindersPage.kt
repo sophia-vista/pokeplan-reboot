@@ -106,11 +106,10 @@ internal fun RemindersPage(model: AppModel, openPokemon: (String) -> Unit) {
             }
         }
         months.forEach { (month, dates) ->
-            LinkColumn {
-                Heading(
-                    if (month == null) "Passed and archived"
-                    else Calendars.monthName(month.second) + if ((month.first - today.year) * 12 + month.second - today.monthNumber < 12) "" else " ${month.first}",
-                )
+            LinkColumn(
+                if (month == null) "Passed and archived"
+                else Calendars.monthName(month.second) + if ((month.first - today.year) * 12 + month.second - today.monthNumber < 12) "" else " ${month.first}",
+            ) {
                 dates.forEach { (d, u) ->
                     val day = u?.day ?: LinkRules.observed(d.month, d.day, d.year ?: today.year)
                     val years = u?.years?.let { n -> if (d.kind == DateKind.BIRTHDAY) "Turns $n" else "${d.kind.label}, $n years" }

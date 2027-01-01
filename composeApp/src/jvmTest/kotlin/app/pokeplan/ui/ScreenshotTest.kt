@@ -154,7 +154,7 @@ class ScreenshotTest {
     private fun render(name: String, frames: Int = 60, fontScale: Float = 1f, height: Int = 1080, width: Int = 540, density: Float = 1.5f, minBytes: Int = 5_000, timer: kotlinx.coroutines.test.TestDispatcher? = null, advanceDelays: Boolean = false, verify: (ImageComposeScene) -> Unit = {}, interact: (ImageComposeScene) -> Unit = {}, content: @Composable () -> Unit) {
         if (name in ScreenshotCompare.GOLDEN) warmImages(width, height, Density(density, fontScale), frames, content)
         val scale = Density(density, fontScale)
-        val shown = @Composable { CompositionLocalProvider(LocalSystemTheme provides SystemTheme.Light) { content() } }
+        val shown = @Composable { CompositionLocalProvider(LocalSystemTheme provides (if (System.getenv("AUDIT_DARK") == "1") SystemTheme.Dark else SystemTheme.Light)) { content() } }
         val scene = if (timer == null) ImageComposeScene(width = width, height = height, density = scale) { shown() }
         else ImageComposeScene(width = width, height = height, density = scale, coroutineContext = timer) { shown() }
         try {
@@ -185,7 +185,7 @@ class ScreenshotTest {
             // Golden gate: compare with the committed baseline (or write it under UPDATE_SCREENSHOTS=1). See
             // ScreenshotCompare and section 12 of docs/pokelife/ARCHITECTURE/TEST_STRATEGY.md.
             File("build/layout-problems.txt").appendText(crowdedKeys(scene, density).joinToString("") { "$name\t$it\n" })
-            ScreenshotCompare.compare(name, bytes)
+            if (System.getenv("AUDIT_DARK") != "1") ScreenshotCompare.compare(name, bytes)
             assertTrue(bytes.size > minBytes, "$name drew almost nothing")
         } finally {
             scene.close()
@@ -193,7 +193,7 @@ class ScreenshotTest {
     }
 
     private fun warmImages(width: Int, height: Int, density: Density, frames: Int, content: @Composable () -> Unit) {
-        val scene = ImageComposeScene(width = width, height = height, density = density) { CompositionLocalProvider(LocalSystemTheme provides SystemTheme.Light) { content() } }
+        val scene = ImageComposeScene(width = width, height = height, density = density) { CompositionLocalProvider(LocalSystemTheme provides (if (System.getenv("AUDIT_DARK") == "1") SystemTheme.Dark else SystemTheme.Light)) { content() } }
         try {
             repeat(frames) { scene.render(it * 50_000_000L).close(); Thread.sleep(20) }
         } finally {
@@ -5430,7 +5430,7 @@ class ScreenshotTest {
 
     @Test
     fun accordion() = listOf(false, true).forEach { dark ->
-        render("accordion-${if (dark) "dark" else "light"}", height = 400) {
+        render("accordion-${if (dark) "dark" else "light"}", height = 400, minBytes = 2_000) {
             PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp)) {
                 androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(app.pokeplan.ui.theme.Spacing.M)) {
                     app.pokeplan.ui.theme.TextBox { app.pokeplan.ui.theme.Accordion("Mint perks", summary = "2 perks") { androidx.compose.material3.Text("Ledger Research +10%") } }

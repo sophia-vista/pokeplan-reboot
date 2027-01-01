@@ -220,7 +220,9 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers. Keys si
 | `Target` | 48 | Smallest touch target, both ways |
 
 - Every scrolling page uses the one page frame: 16 on every side, 16 between boxes. A page never sets its own margins.
-- A `GroupBox` keeps 16 inside sideways and 8 up and down, so its first and last lines never touch the edge, with each row adding its own padding.
+- A `GroupBox` keeps 16 inside sideways and 8 up and down, so its first and last lines never touch the edge, with each row adding its own padding. Its title stands above the box, never inside it.
+- A `Rule` or `GroupLine` only shows between two rows: the group hides one that lands on its first or last edge, so a row may always draw its own.
+- A `GroupBox` inside another box draws no frame of its own, only its title and rows.
 - Space between groups is larger than space inside them.
 - **Keys that do the same kind of job have one height** on every page, and keys in one group line up in equal widths.
 - **Text never touches a frame.** Every box keeps its `BoxX` and `BoxY`.

@@ -386,10 +386,9 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                 splitParts = if (next.size > 1) next.map { id -> splitParts.firstOrNull { it.categoryId == id } ?: SplitDraft(id) } else listOf(SplitDraft(), SplitDraft())
             }
             fun toggle(id: String) = choose(if (id in picks) picks - id else if (canPickSeveral) (picks + id).takeLast(MAX_PARTS) else listOf(id))
-            if (usesCategory) FormGroup {
+            if (usesCategory) FormGroup(title = "Category") {
                 // Eight keys and the rest behind More, so a usual record is an amount and two taps.
                 val keys = (ordered.take(8) + ordered.filter { it.id in picks }).distinct()
-                Text("Category", style = MaterialTheme.typography.titleSmall)
                 KeyGrid(keys.map { it.id to it.name } + listOfNotNull((null to "More").takeIf { ordered.size > keys.size }), 3) { (id, name), m ->
                     if (id == null) IconKey(name, "oval-stone", allCategories, { allCategories = !allCategories }, m)
                     else IconKey(name, categoryIcon(id), id in picks, { toggle(id) }, m)
@@ -403,8 +402,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
             }
             val pickAccount = { id: String -> accountId = id; accountTouched = true; if (toId == id) toId = null }
             val accountLabel = if (type == TxType.TRANSFER) "From" else "Account"
-            if (open.size in 2..3) FormGroup {
-                Text(accountLabel, style = MaterialTheme.typography.titleSmall)
+            if (open.size in 2..3) FormGroup(title = accountLabel) {
                 KeyGrid(open, 3) { a, m -> IconKey(a.name, accountIcon(a.type), a.id == from?.id, { pickAccount(a.id) }, m) }
             }
             else PixelDropdown(

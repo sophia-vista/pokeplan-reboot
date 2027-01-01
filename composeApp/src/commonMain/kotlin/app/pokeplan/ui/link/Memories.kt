@@ -347,21 +347,22 @@ private fun TimelineList(model: AppModel, data: LinkData, shown: List<Memory>, y
             ChoiceChip(year?.toString() ?: NO_YEAR, viewing == year, { viewing = year; scope.launch { jumps[year]?.bringIntoView() } }, key = accent)
         }
     }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
         groups.forEachIndexed { i, (month, group) ->
             val (year, m) = month
             val first = i == 0 || groups[i - 1].first.first != year
-            Heading(
+            GroupBox(
                 if (year == null) NO_YEAR else if (m == null) "$year" else "${Calendars.monthName(m)} $year",
                 if (first) Modifier.bringIntoViewRequester(jumps.getValue(year)) else Modifier,
-            )
-            group.forEach { memory ->
-                androidx.compose.runtime.key(memory.id) {
-                    SwipeRow({ deleteMemory(model, memory) }, "Delete memory", model.stillMotion()) {
-                        TimelineRow(data, memory, model.link.memoryLabel(memory)) { onOpen(memory.id) }
+            ) {
+                group.forEach { memory ->
+                    androidx.compose.runtime.key(memory.id) {
+                        SwipeRow({ deleteMemory(model, memory) }, "Delete memory", model.stillMotion()) {
+                            TimelineRow(data, memory, model.link.memoryLabel(memory)) { onOpen(memory.id) }
+                        }
                     }
+                    Rule()
                 }
-                Rule()
             }
         }
     }

@@ -298,17 +298,19 @@ internal fun RecipesTab(model: AppModel, state: RecipesState, openId: String?, o
     }
     if (shown.isEmpty()) Text(if (state.favoritesOnly) "No favorite recipes yet." else "No recipe matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     message?.let { Report(model, it, NoticeTone.INFO) }
-    shown.forEachIndexed { i, r ->
-        if (i > 0) Rule()
-        androidx.compose.runtime.key(r.id) {
-            app.pokeplan.ui.screens.SwipeRow({ delete(r.id) }, "Delete recipe", model.stillMotion()) {
-                RecordRow(
-                    title = r.name,
-                    detail = listOf(r.category, RecipeRules.detail(r)).filter { it.isNotBlank() }.joinToString(", "),
-                    trail = { if (r.favorite) Glyph("heart", Pixel.Red, size = 20.dp, description = "Favorite") },
-                    onClick = { message = null; editId = null; onOpen(r.id) },
-                    onClickLabel = "Open the recipe",
-                )
+    if (shown.isNotEmpty()) app.pokeplan.ui.theme.GroupBox {
+        shown.forEachIndexed { i, r ->
+            if (i > 0) Rule()
+            androidx.compose.runtime.key(r.id) {
+                app.pokeplan.ui.screens.SwipeRow({ delete(r.id) }, "Delete recipe", model.stillMotion()) {
+                    RecordRow(
+                        title = r.name,
+                        detail = listOf(r.category, RecipeRules.detail(r)).filter { it.isNotBlank() }.joinToString(", "),
+                        trail = { if (r.favorite) Glyph("heart", Pixel.Red, size = 20.dp, description = "Favorite") },
+                        onClick = { message = null; editId = null; onOpen(r.id) },
+                        onClickLabel = "Open the recipe",
+                    )
+                }
             }
         }
     }

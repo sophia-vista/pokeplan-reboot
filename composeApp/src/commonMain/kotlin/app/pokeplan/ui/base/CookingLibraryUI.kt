@@ -64,13 +64,9 @@ internal data class LibraryRef(val kind: LibraryHitKind, val id: String)
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RecipesMainTabs(state: RecipesState, accentColor: androidx.compose.ui.graphics.Color) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        RecipesSection.entries.forEach { s ->
-            ChoiceChip(s.label, state.section == s, {
-                state.section = s
-                state.openRef = null
-            }, key = accentColor)
-        }
+    app.pokeplan.ui.screens.ModuleTabs(RecipesSection.entries.map { it.label }, state.section.ordinal, accentColor) {
+        state.section = RecipesSection.entries[it]
+        state.openRef = null
     }
 }
 

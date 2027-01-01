@@ -1,5 +1,6 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.stillMotion
 import androidx.compose.ui.semantics.semantics
@@ -38,10 +39,8 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelBar
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelShape
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.app.encounters
 import app.pokeplan.app.meet
 import app.pokeplan.app.methodProgress
@@ -117,9 +116,8 @@ private fun MethodPanel(model: AppModel, method: PokemonMethod, line: Boolean, f
         FoundRow(model, next.id, if (ready.size > 1) "${method.ready}. ${ready.size} waiting" else method.ready)
         if (!counting) return
     }
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle(method.label)
+    GroupBox(method.label) {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (next == null) waiting.firstOrNull()?.let { e ->
                 val minutes = ((e.readyAtMillis - store.nowMillis + 59_999) / 60_000).coerceAtLeast(1)
                 Text(if (method == PokemonMethod.POKEBLOCK) "Someone comes to the block in $minutes min" else "Someone comes to the tree in $minutes min", style = MaterialTheme.typography.bodyMedium)

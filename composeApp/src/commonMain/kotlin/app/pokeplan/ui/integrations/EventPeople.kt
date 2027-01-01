@@ -1,5 +1,6 @@
 package app.pokeplan.ui.integrations
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.dayMonth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -138,9 +139,8 @@ internal fun LinkInCalendarCard(model: AppModel) {
     OpenLinkForCalendar(model)
     if (!model.linkReady) return
     val settings = model.integrationData
-    app.pokeplan.ui.theme.TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            app.pokeplan.ui.theme.PixelTitle("LINK in the calendar")
+    GroupBox("LINK in the calendar") {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             app.pokeplan.ui.theme.ToggleRow("Dates", settings.linkDatesInCalendar) { model.integrations.setLinkDates(it) }
             app.pokeplan.ui.theme.ToggleRow("To dos", settings.linkFollowUpsInCalendar) { model.integrations.setLinkFollowUps(it) }
         }
@@ -153,9 +153,8 @@ internal fun AgendaInCalendarCard(model: AppModel) {
     androidx.compose.runtime.LaunchedEffect(Unit) { model.openIntegrations() }
     if (!model.integrationsReady) return
     val settings = model.integrationData
-    app.pokeplan.ui.theme.TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            app.pokeplan.ui.theme.PixelTitle("Bills and chores in the calendar")
+    GroupBox("Bills and chores in the calendar") {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (Module.MINT.name !in model.data.settings.lockedModules) app.pokeplan.ui.theme.ToggleRow("Bills due", settings.billsInCalendar) { model.integrations.setBillsInCalendar(it) }
             if (Module.BASE.name !in model.data.settings.lockedModules) app.pokeplan.ui.theme.ToggleRow("Chores due", settings.choresInCalendar) { model.integrations.setChoresInCalendar(it) }
             Text("Only the name and the day show; never an amount.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

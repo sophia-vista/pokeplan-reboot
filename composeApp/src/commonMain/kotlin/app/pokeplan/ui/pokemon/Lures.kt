@@ -1,5 +1,6 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.ui.theme.GroupBox
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,10 +35,8 @@ import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.PixelKey
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
-import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 
 private fun scopeLabel(model: AppModel, scope: String): String = model.store.lureScopes().firstOrNull { it.id == scope }?.label ?: "Not in use"
 
@@ -57,8 +56,7 @@ private fun LureRow(model: AppModel, lure: ActiveLure) {
 @Composable
 internal fun ActiveLures(model: AppModel, lures: List<ActiveLure>) {
     if (lures.isEmpty()) return
-    SectionLabel("Lures at work")
-    TextBox { Column { lures.forEach { LureRow(model, it) } } }
+    GroupBox("Lures at work") { lures.forEach { LureRow(model, it) } }
 }
 
 @Composable

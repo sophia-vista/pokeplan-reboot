@@ -1,5 +1,18 @@
 package app.pokeplan.ui.theme
 
+import kotlin.math.roundToInt
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,13 +60,41 @@ fun GroupBox(
             Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = color)
             if (trail != null) Text(trail, style = MaterialTheme.typography.titleSmall)
         }
-        Column(Modifier.fillMaxWidth().groupPlate().padding(horizontal = Spacing.L, vertical = Spacing.S), content = content)
+        val edges = remember { GroupEdges() }
+        val plate = if (LocalInBox.current) Modifier else Modifier.groupPlate().padding(horizontal = Spacing.L, vertical = Spacing.S)
+        CompositionLocalProvider(LocalInBox provides true, LocalGroupEdges provides edges) {
+            Column(Modifier.fillMaxWidth().then(plate).onPlaced { edges.place = it; edges.height = it.size.height }, content = content)
+        }
         if (footer != null) Text(footer, Modifier.padding(top = Spacing.S), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
 }
 
+val LocalInBox = compositionLocalOf { false }
+
+private class GroupEdges {
+    var place: LayoutCoordinates? = null
+    var height by mutableIntStateOf(0)
+}
+
+private val LocalGroupEdges = compositionLocalOf<GroupEdges?> { null }
+
 @Composable
-fun GroupLine(start: Dp = 0.dp) = Box(Modifier.fillMaxWidth().padding(start = start).height(Sizes.Hairline).background(Pixel.Border))
+internal fun Modifier.betweenRows(): Modifier {
+    val edges = LocalGroupEdges.current ?: return this
+    var top by remember { mutableIntStateOf(-1) }
+    return onGloballyPositioned { line ->
+        val place = edges.place
+        if (place != null && place.isAttached && place.findRootCoordinates() == line.findRootCoordinates()) top = place.localPositionOf(line, Offset.Zero).y.roundToInt()
+    }.drawWithContent {
+        val edge = (Spacing.XS + Sizes.Hairline).roundToPx()
+        if (top < 0 || (top > edge && top < edges.height - edge)) drawContent()
+    }
+}
+
+@Composable
+fun GroupLine(start: Dp = 0.dp) = Box(Modifier.fillMaxWidth().padding(start = start).betweenRows().height(Sizes.Hairline).background(Pixel.Border))
+
+val AfterTick = Spacing.Target + Spacing.M
 
 @Composable
 fun IconTile(icon: String, tint: Color) = Box(

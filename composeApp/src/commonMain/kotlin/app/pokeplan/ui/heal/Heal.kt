@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.Headline
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.AppFormats
@@ -101,7 +102,6 @@ import app.pokeplan.ui.theme.PixelField
 import androidx.compose.ui.unit.dp
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.ScreenHeader
-import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.pageFrame
 import app.pokeplan.ui.theme.ToggleRow
@@ -390,21 +390,17 @@ private fun ActivityView(model: AppModel) {
         val longer = remember(model.healData, today) { HealTrends.of(TrendView.ACTIVITY, model.healData, today, HealTrends.WINDOW) != null }
         if (longer) Accordion("Longer view") { MetricChart(model, TrendView.ACTIVITY) }
         if (all.isEmpty()) EmptyState("Nothing logged yet.", icon = HealSection.ACTIVITY.icon)
-        else Column {
-            var month: Pair<Int, Int>? = null
-            all.take(shown).forEach { a ->
-                val of = a.day.year to a.day.month.ordinal
-                if (of != month) {
-                    month = of
-                    SectionLabel(AppFormats.month(a.day) + if (a.day.year == today.year) "" else " ${a.day.year}")
-                } else Rule()
+        else all.take(shown).groupBy { it.day.year to it.day.month.ordinal }.values.forEach { month ->
+            val first = month.first().day
+            GroupBox(AppFormats.month(first) + if (first.year == today.year) "" else " ${first.year}") { month.forEachIndexed { i, a ->
+                if (i > 0) Rule()
                 androidx.compose.runtime.key(a.id) {
                     app.pokeplan.ui.screens.SwipeRow({ deleteActivityRecord(model, a); if (open == a.id) open = null }, "Delete activity", model.stillMotion()) {
                         ActivityRow(model, a) { open = if (open == a.id) null else a.id }
                     }
                 }
                 if (open == a.id) ActivityOptions(model, a) { open = null }
-            }
+            } }
         }
         if (all.size > shown) ShowOlder { shown += PAGE }
         HealPokemon(model, app.pokeplan.core.life.PokemonMethod.POKE_RADAR, app.pokeplan.core.life.PokemonMethod.SAFARI_ZONE)
@@ -438,8 +434,7 @@ private const val AGAIN_KEYS = 3
 
 @Composable
 private fun TemplateList(model: AppModel) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        SectionLabel("Templates")
+    GroupBox("Templates") {
         model.healData.workoutTemplates.forEach { t ->
             fun delete() {
                 val before = model.healData

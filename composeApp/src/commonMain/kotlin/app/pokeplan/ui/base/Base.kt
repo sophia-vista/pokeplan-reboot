@@ -736,18 +736,20 @@ private fun ItemsPage(model: AppModel, onOpen: (String) -> Unit) {
     val assets = data.assets.filter { !it.archived }
     val archivedAssets = data.assets.filter { it.archived }
     if (assets.isEmpty()) PixelTitle("No belongings yet")
-    assets.forEachIndexed { i, a ->
-        if (i > 0) Rule()
-        val warranties = data.warranties.filter { it.assetId == a.id }
-        val states = warranties.map { BaseRules.warrantyState(it, today) }
-        val word = if (WarrantyState.ENDING in states) "Warranty ends soon" else if (WarrantyState.ACTIVE in states || WarrantyState.UNDATED in states) "Covered" else if (states.isNotEmpty()) "Warranty expired" else null
-        androidx.compose.runtime.key(a.id) {
-            app.pokeplan.ui.screens.SwipeRow({ deleteWithUndo(model, a) }, "Delete belonging", model.stillMotion()) {
-                RecordRow(
-                    a.name, listOfNotNull(listOf(a.brand, a.model).filter { it.isNotBlank() }.joinToString(" ").takeIf { it.isNotBlank() }, areaName(data, a.areaId), word).joinToString(", "),
-                    warn = WarrantyState.ENDING in states,
-                    onClick = { onOpen(a.id) }, onClickLabel = "Open",
-                )
+    else GroupBox {
+        assets.forEachIndexed { i, a ->
+            if (i > 0) Rule()
+            val warranties = data.warranties.filter { it.assetId == a.id }
+            val states = warranties.map { BaseRules.warrantyState(it, today) }
+            val word = if (WarrantyState.ENDING in states) "Warranty ends soon" else if (WarrantyState.ACTIVE in states || WarrantyState.UNDATED in states) "Covered" else if (states.isNotEmpty()) "Warranty expired" else null
+            androidx.compose.runtime.key(a.id) {
+                app.pokeplan.ui.screens.SwipeRow({ deleteWithUndo(model, a) }, "Delete belonging", model.stillMotion()) {
+                    RecordRow(
+                        a.name, listOfNotNull(listOf(a.brand, a.model).filter { it.isNotBlank() }.joinToString(" ").takeIf { it.isNotBlank() }, areaName(data, a.areaId), word).joinToString(", "),
+                        warn = WarrantyState.ENDING in states,
+                        onClick = { onOpen(a.id) }, onClickLabel = "Open",
+                    )
+                }
             }
         }
     }

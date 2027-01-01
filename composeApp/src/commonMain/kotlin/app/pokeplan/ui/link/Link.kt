@@ -430,22 +430,16 @@ private fun PeopleScreen(model: AppModel, openPokemon: (String) -> Unit) {
             }
         }
         if (data.people.isEmpty() && !adding) Text("No people yet. Add your first person.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
                 if (data.people.isNotEmpty()) {
                     if (people.isEmpty()) Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     val upTo = shown
-                    if (people.isNotEmpty()) LinkColumn {
+                    if (people.isNotEmpty()) {
                         val firstMovable = people.indexOfFirst { !it.isMe }
                         val ids = people.map { it.id }
-                        var lastHeading: String? = null
-                        people.take(upTo).forEachIndexed { i, p ->
-                            if (sort == Sort.GROUP) {
-                                val heading = if (p.isMe) null else LinkRules.groupOf(data, p) ?: NO_GROUP
-                                if (heading != null && heading != lastHeading) {
-                                    Heading(heading)
-                                    lastHeading = heading
-                                }
-                            }
+                        val rows = people.take(upTo).withIndex()
+                        val sections = if (sort == Sort.GROUP) rows.groupBy { (_, p) -> if (p.isMe) null else LinkRules.groupOf(data, p) ?: NO_GROUP } else mapOf(null to rows.toList())
+                        sections.forEach { (heading, inside) -> LinkColumn(heading) { inside.forEach { (i, p) ->
                             val sub = listOfNotNull(p.category.takeIf { it.isNotBlank() }, p.organization.takeIf { it.isNotBlank() }).joinToString(", ")
                                 .ifEmpty { p.role }
                                 .ifEmpty { LinkRules.datesOf(data, p.id).firstOrNull { it.kind == DateKind.BIRTHDAY }?.let { "Birthday ${app.pokeplan.ui.AppFormats.dayMonth(it.month, it.day)}" }.orEmpty() }
@@ -464,7 +458,7 @@ private fun PeopleScreen(model: AppModel, openPokemon: (String) -> Unit) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { moveKeys() }
                             }
                             Rule()
-                        }
+                        } } }
                     }
                     if (people.size > upTo) PixelButton("Show ${minOf(DIRECTORY_PAGE, people.size - upTo)} more of ${people.size - upTo}", { shown = upTo + DIRECTORY_PAGE }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 }
