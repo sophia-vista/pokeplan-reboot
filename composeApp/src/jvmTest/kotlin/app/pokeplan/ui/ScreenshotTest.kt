@@ -1316,11 +1316,13 @@ class ScreenshotTest {
             store.safariConvert()
             store.safariAdvance(300_000L, active = true)
             val model = AppModel(store)
-            render("safari-offers-${if (dark) "dark" else "light"}", height = 2400, frames = 50, interact = { scene ->
-                val node = scene.nodes().first { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { text -> text.text.startsWith("Review park extras") } }
-                node.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
+            render("safari-offers-${if (dark) "dark" else "light"}", height = 3000, frames = 50, interact = { scene ->
+                val node = scene.nodes().first { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { text -> text.startsWith("Review park extras") } }
+                val at = node.boundsInRoot.center
+                scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at)
+                scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at)
             }, verify = { scene ->
-                assertTrue(scene.nodes().any { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { text -> text.text == "Offer 2" } })
+                assertTrue(scene.nodes().any { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { text -> text == "Offer 2" } })
             }) {
                 PixelTheme(dark) {
                     Box(Modifier.fillMaxSize().background(Pixel.Paper)) {

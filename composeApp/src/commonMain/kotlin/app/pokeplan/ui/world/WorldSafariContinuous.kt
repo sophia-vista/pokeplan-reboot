@@ -163,7 +163,7 @@ private fun ContinuousSafari(model: AppModel, onBack: () -> Unit) {
     }
 
     SectionScaffold(
-        "Safari Zone", if (live.open) "Gates open, ${live.guests} guests" else "Gates closed",
+        "Safari Zone", if (live.open) "Gates open, ${live.guests} ${if (live.guests == 1L) "guest" else "guests"}" else "Gates closed",
         onBack = onBack, color = Module.WORLD.look.header, trailing = { ParkPurse(park) }, scroll = false, region = true,
     ) {
         Column(Modifier.fillMaxSize()) {
