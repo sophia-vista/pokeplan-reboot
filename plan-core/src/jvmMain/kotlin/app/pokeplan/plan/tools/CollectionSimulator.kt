@@ -38,7 +38,7 @@ private const val EIGHTEEN_MONTHS = 547
 private const val REGIONAL_SHARE = 0.07
 private const val WORLD_MINUTES = 60
 
-private class SpecialWay(val name: String, val species: Int, val activeDaysPerMeeting: Double)
+private class SpecialWay(val name: String, val species: Int, val activeDaysPerMeeting: Double, val chance: (Int) -> Double = SpecialMeetings::shinyChance)
 
 private const val FINDS_A_DAY = 30.0
 private const val MODULE_FINDS_A_DAY = 5.0
@@ -53,7 +53,7 @@ private fun keyWay(module: LifeModule): SpecialWay {
 }
 
 private val SPECIAL_WAYS = listOf(
-    SpecialWay("WORLD quests and Guardians (assumed)", SpecialWays.world.size, 3.0),
+    SpecialWay("WORLD quests and Guardians (assumed)", SpecialWays.world.size, 3.0, SpecialMeetings::worldShinyChance),
     SpecialWay("Roamers, ${SpecialWays.ROAM_SIGHTINGS} sightings of ${SpecialWays.ROAM_FINDS} finds", SpecialWays.roamers.size, SpecialWays.ROAM_SIGHTINGS * SpecialWays.ROAM_FINDS / MODULE_FINDS_A_DAY),
     SpecialWay("Sealed ruins, ${SpecialWays.SEALS} seals of ${SpecialWays.SEAL_FINDS} finds", SpecialWays.ruins.sumOf { it.speciesIds.size }, SpecialWays.SEALS * SpecialWays.SEAL_FINDS / FINDS_A_DAY),
     SpecialWay("Complete the set (assumed)", SpecialWays.sets.size, 10.0),
@@ -67,7 +67,7 @@ private val SPECIAL_WAYS = listOf(
     SpecialWay("Master contest ribbons (assumed)", 1, 60.0),
     SpecialWay("Milestones, ${SpecialWays.MILESTONE_FINDS} finds", SpecialWays.milestones.size, SpecialWays.MILESTONE_FINDS / (MODULE_FINDS_A_DAY * SpecialWays.milestones.size)),
     SpecialWay("Evolves from one above (assumed)", SpecialWays.evolutions.size, 10.0),
-    SpecialWay("Galarian birds (assumed)", 3, 10.0),
+    SpecialWay("Galarian birds (assumed)", 3, 10.0, SpecialMeetings::worldShinyChance),
 )
 
 private class CollectionProfile(val name: String, val modules: List<LifeModule>, val finds: Int, val regionLures: Boolean = false)
@@ -237,7 +237,7 @@ private class CollectionRun(private val profile: CollectionProfile, seed: Int, p
         val (have, shinyHave) = special[w]
         val target = have.indexOfFirst { !it }.takeIf { it >= 0 } ?: shinyHave.indexOfFirst { !it }.takeIf { it >= 0 } ?: return
         specialMet[w][target]++
-        val isShiny = rng.nextDouble() < SpecialMeetings.shinyChance(specialSince[w][target])
+        val isShiny = rng.nextDouble() < SPECIAL_WAYS[w].chance(specialSince[w][target])
         if (isShiny) {
             shinies++
             specialSince[w][target] = 0

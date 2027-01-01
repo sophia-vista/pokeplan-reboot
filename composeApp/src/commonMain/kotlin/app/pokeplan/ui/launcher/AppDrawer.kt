@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.pokeplan.ui.BackHandler
+import app.pokeplan.ui.CONTENT_MAX_WIDTH
 import app.pokeplan.ui.Ease
 import app.pokeplan.ui.Glyph
 import app.pokeplan.ui.ItemIcon
@@ -98,11 +99,11 @@ internal const val RECENTS_TITLE = "Recently used"
 private const val SUITE_PART = "#suite:"
 private const val MIN_COLUMNS = 4
 private const val MAX_COLUMNS = 7
-private val cellWidth = 80.dp
-private val drawerWidth = 640.dp
-private val waveDepth = 56.dp
-private val waveReach = 64.dp
-private val letterPitch = 40.dp
+private val cellWidth = Spacing.Target + Sizes.Icon
+private val drawerWidth get() = CONTENT_MAX_WIDTH
+private val waveDepth = Spacing.Target + Spacing.S
+private val waveReach = Spacing.Target + Spacing.L
+private val letterPitch = Sizes.IconL
 private const val MIN_LETTERS = 5
 private val plate = Pixel.Night.copy(alpha = 0.55f)
 
@@ -165,10 +166,13 @@ internal fun AppListPage(
         TownBackdrop(prefs.scene, Modifier.fillMaxSize().blur(24.dp))
         Box(Modifier.fillMaxSize().background(Pixel.Night.copy(alpha = 0.6f)))
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
-            val columns = ((minOf(maxWidth, drawerWidth) - Spacing.Page * 2) / cellWidth).toInt().coerceIn(MIN_COLUMNS, MAX_COLUMNS)
             val shown = remember(apps, prefs, query, category, hidden) {
                 LauncherList.visible(apps, prefs, query, category.takeUnless { searching || hidden }, hidden)
             }
+            val letters = remember(shown) { LauncherList.letters(shown) }
+            val indexed = !searching && letters.size > 1 && shown.size > 12
+            val gutter = if (indexed) Spacing.Target - Spacing.S else 0.dp
+            val columns = ((minOf(maxWidth, drawerWidth) - Spacing.Page * 2 - gutter) / cellWidth).toInt().coerceIn(MIN_COLUMNS, MAX_COLUMNS)
             val slots = remember(apps, prefs, shown, query, hidden, columns) {
                 buildList {
                     if (searching) {
@@ -185,13 +189,9 @@ internal fun AppListPage(
                         }
                         val recent = if (!hidden && drawer.showRecents) LauncherList.recent(apps, prefs) else emptyList()
                         if (recent.isNotEmpty()) section(listOf(DrawerRow.Recents) + tiles(recent, columns, "#recent:"), panel = true)
-                        section(listOf(DrawerRow.Installed) + when {
-                            shown.isEmpty() -> listOf(DrawerRow.Empty)
-                            grid -> tiles(shown, columns, "")
-                            else -> {
-                                val letters = LauncherList.letters(shown).associate { (letter, from) -> from to letter }
-                                shown.flatMapIndexed { i, app -> listOfNotNull(letters[i]?.let { DrawerRow.Letter(it) }, DrawerRow.Line(app)) }
-                            }
+                        section(listOf(DrawerRow.Installed) + if (shown.isEmpty()) listOf(DrawerRow.Empty) else letters.flatMapIndexed { i, (letter, from) ->
+                            val group = shown.subList(from, letters.getOrNull(i + 1)?.second ?: shown.size)
+                            listOf(DrawerRow.Letter(letter)) + if (grid) tiles(group, columns, "") else group.map { DrawerRow.Line(it) }
                         })
                     }
                 }
@@ -202,7 +202,6 @@ internal fun AppListPage(
             val installedAt = remember(slots) { slots.indexOfFirst { it.row == DrawerRow.Installed } }
             val scroll = rememberLazyListState()
             val scope = rememberCoroutineScope()
-            val indexed = anchors.size > 1 && shown.size > 12
             val indexTop by remember(installedAt) {
                 derivedStateOf {
                     val heading = scroll.layoutInfo.visibleItemsInfo.firstOrNull { it.index == installedAt }
@@ -229,7 +228,8 @@ internal fun AppListPage(
                         contentPadding = PaddingValues(start = Spacing.Page, end = Spacing.Page, bottom = Spacing.Section),
                     ) {
                         items(slots, key = { it.row.key }) { slot ->
-                            GroupSlice(slot.first, slot.last, slot.panel) {
+                            val beside = !slot.panel && (slot.row is DrawerRow.Letter || slot.row is DrawerRow.Line || slot.row is DrawerRow.Tiles)
+                            GroupSlice(slot.first, slot.last, slot.panel, Modifier.padding(end = if (beside) gutter else 0.dp)) {
                                 when (val row = slot.row) {
                                     DrawerRow.Suite -> DrawerHeading(SUITE_TITLE, pixel, expanded = drawer.suiteExpanded) { onDrawerPrefs(drawer.copy(suiteExpanded = !drawer.suiteExpanded)) }
                                     DrawerRow.NoSuite -> PmdMenuLine("Choose apps", pixel, icon = "pa-plus", onClick = onSettings)
@@ -247,7 +247,7 @@ internal fun AppListPage(
                                     is DrawerRow.Destination -> DrawerLine(row.place.label, pixel, onClick = { host.openApp(row.place.place) }, badge = "PokéLife") {
                                         ItemIcon(row.place.icon, size = Sizes.Icon, description = null)
                                     }
-                                    is DrawerRow.Line -> DrawerLine(row.app.label, pixel, Modifier.padding(end = if (indexed) Spacing.Target else 0.dp), onClick = { host.open(row.app.key) }, onHold = { onHold(row.app) }) {
+                                    is DrawerRow.Line -> DrawerLine(row.app.label, pixel, onClick = { host.open(row.app.key) }, onHold = { onHold(row.app) }) {
                                         AppIcon(host, row.app.key, Sizes.IconL)
                                     }
                                     is DrawerRow.Tiles -> Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.XS)) {
@@ -272,7 +272,7 @@ internal fun AppListPage(
                     }
                     if (indexed && (heldTop ?: indexTop) != null) LetterScroller(
                         remember(anchors) { anchors.keys.toList() }, pixel,
-                        Modifier.align(Alignment.TopEnd).padding(end = Spacing.Page), top = { heldTop ?: indexTop ?: 0 },
+                        Modifier.align(Alignment.TopEnd).padding(end = Spacing.S), top = { heldTop ?: indexTop ?: 0 },
                         onHold = { heldTop = if (it) indexTop else null },
                     ) { letter ->
                         anchors[letter]?.let { index ->
@@ -333,8 +333,8 @@ private fun DrawerHeading(label: String, pixel: Int, expanded: Boolean? = null, 
 }
 
 @Composable
-private fun GroupSlice(first: Boolean, last: Boolean, panel: Boolean, content: @Composable BoxScope.() -> Unit) {
-    Box(Modifier.padding(top = if (first) Spacing.M else 0.dp).fillMaxWidth().clipToBounds()) {
+private fun GroupSlice(first: Boolean, last: Boolean, panel: Boolean, modifier: Modifier, content: @Composable BoxScope.() -> Unit) {
+    Box(modifier.padding(top = if (first) Spacing.M else 0.dp).fillMaxWidth().clipToBounds()) {
         if (panel) Box(
             Modifier.matchParentSize().layout { measurable, constraints ->
                 val spill = Spacing.Target.roundToPx()

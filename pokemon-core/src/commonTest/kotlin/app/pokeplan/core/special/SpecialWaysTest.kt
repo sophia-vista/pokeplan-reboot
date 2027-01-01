@@ -26,6 +26,13 @@ class SpecialWaysTest {
     }
 
     @Test
+    fun aWorldLegendStartsAtOnePercentAndTheFiftiethMeetingIsAlwaysShiny() {
+        assertEquals(0.01, SpecialMeetings.worldShinyChance(0))
+        assertEquals(0.49, SpecialMeetings.worldShinyChance(48))
+        assertEquals(1.0, SpecialMeetings.worldShinyChance(49))
+    }
+
+    @Test
     fun anOfferIsNeverEmpty() {
         for (way in SpecialWays.table.values) assertTrue(SpecialMeetings.offer(emptyList(), way, SpecialWays.CHOICES, Random(1)).isNotEmpty())
     }
