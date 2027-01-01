@@ -68,5 +68,4 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 | `module-scenes` | Built | `screens/ModuleStage.kt` | - |
 | `home`, `frames` | Built (Home); REP-177 (fewer frames in BASE, CARE, LINK and WORLD) | `screens/Home.kt`, every module page | - |
 | `ai-import` | Built | `screens/AiPromptPage.kt`, `ShareScreen.kt` | The prompt page is built; the third frame is Add to PokéLife instead |
-
-**No drawing yet:** the launcher's calendar page (REP-227, the owner did not pick the one shown).
+| `calendar-widget` | REP-227, screens waiting for the owner's yes | `launcher/LauncherWidgets.kt` | The panel is the launcher's shared plate, not a solid fill |
