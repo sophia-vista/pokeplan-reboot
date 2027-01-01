@@ -1,2 +1,2 @@
 feature
-- **Tidier boxes, badges and switches.** Group boxes keep their content off the frame, menu count badges use one shared pixel badge that stays readable with large text, the Poké chip keeps a clear gap, and every settings switch uses the shared switch row.
+- **Tidier boxes, badges and switches.** Group boxes give text more room, menu badges grow with larger text, and the Poké chip leaves a gap after its icon. In Me, you can tap the whole switch row.

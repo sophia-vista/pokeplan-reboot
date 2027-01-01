@@ -134,7 +134,7 @@ internal fun SettingBlock(content: @Composable () -> Unit) {
 
 @Composable
 internal fun SettingSwitch(label: String, on: Boolean, detail: String? = null, onChange: (Boolean) -> Unit) {
-    app.pokeplan.ui.theme.ToggleRow(label, on, Modifier.padding(vertical = Spacing.S), detail, onChange)
+    app.pokeplan.ui.theme.ToggleRow(label, on, detail = detail, onChange = onChange)
 }
 
 @Composable

@@ -18,7 +18,7 @@ class SharedPartsTest {
         "date" to Job(Regex("\\b(month|dayOfWeek)\\.name\\b"), "AppFormats"),
         "timer" to Job(Regex("% 60\\)\\.toString\\(\\)\\.padStart"), "formatHms"),
         "game" to Job(Regex("\\bmodel\\.playing = true"), "GameSession"),
-        "badge" to Job(Regex("background\\(Pixel\\.Red, DialogueShape\\)"), "CountBadge"),
+        "badge" to Job(Regex("""\bText\(\s*(?:"\$\{)?\w+\.badge\b"""), "CountBadge"),
     )
 
     private val shared = setOf(
@@ -36,8 +36,11 @@ class SharedPartsTest {
     fun noScreenGainsAHandMadeCopyOfASharedPart() {
         val files = SourceScan.kotlinUnder(root, atLeast = 250)
         assertEquals(emptySet(), shared - files.keys, "These shared files moved or are gone: correct the list")
-        val counts = files.filterKeys { it !in shared && !it.startsWith("theme/") }
-            .flatMap { (path, lines) -> jobs.map { (name, job) -> "$name $path" to count(lines, job) } }
+        val counts = files.filterKeys { !it.startsWith("theme/") }
+            .flatMap { (path, lines) ->
+                jobs.filterKeys { path !in shared || it == "badge" }
+                    .map { (name, job) -> "$name $path" to count(lines, job) }
+            }
             .filter { it.second > 0 }.toMap()
         if (System.getenv("UPDATE_SHARED_PARTS") == "1") {
             val old = if (budgetFile.exists()) budget() else counts
@@ -60,7 +63,8 @@ class SharedPartsTest {
         assertEquals(setOf("date"), hits("Text(day.month.name)"))
         assertEquals(setOf("timer"), hits("\"\${left / 60}:\${(left % 60).toString().padStart(2, '0')}\""))
         assertEquals(setOf("game"), hits("model.playing = true"))
-        assertEquals(setOf("badge"), hits("Box(Modifier.size(22.dp).background(Pixel.Red, DialogueShape))"))
+        assertEquals(setOf("badge"), hits("Text(\"\${entry.badge}\", style = label)"))
+        assertEquals(emptySet(), hits("Box(Modifier.background(Pixel.Red, DialogueShape))"))
         listOf("import androidx.compose.foundation.clickable", "PmdConfirmDialog(title)", "Modifier.quietClickable { }", "// Dialog(close)").forEach {
             assertEquals(emptySet(), hits(it), it)
         }

@@ -348,6 +348,41 @@ class ScreenshotTest {
     }
 
     @Test
+    fun menuBadgesAndSwitches() {
+        val counts = listOf(1, 12, 123)
+        for (dark in listOf(false, true)) for (width in listOf(360, 600)) {
+            render("menu-controls-$width-$dark", width = width, height = 360, density = 1f, fontScale = 1.3f,
+                frames = 12, minBytes = 1000, verify = { scene ->
+                    fun descendants(node: SemanticsNode): List<SemanticsNode> = listOf(node) + node.children.flatMap(::descendants)
+                    val nodes = scene.semanticsOwners.flatMap { descendants(it.unmergedRootSemanticsNode) }
+                    fun text(value: String) = nodes.single { it.config.getOrNull(SemanticsProperties.Text)?.singleOrNull()?.text == value }
+                    for (count in counts) {
+                        val badge = text("$count")
+                        val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+                        badge.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+                        val layout = layouts.single()
+                        val bounds = badge.boundsInRoot
+                        assertTrue(layout.getLineEnd(0) == count.toString().length && layout.getLineRight(0) <= bounds.width && layout.getLineBottom(0) <= bounds.height, "Clipped badge: $count")
+                        assertTrue(text("Tasks $count").boundsInRoot.right < bounds.left, "Overlapping badge: $count")
+                    }
+                    val switches = nodes.filter { SemanticsProperties.ToggleableState in it.config }.sortedBy { it.boundsInRoot.top }
+                    assertTrue(switches.size == 2 && switches.first().boundsInRoot.height == 48f)
+                    assertTrue(switches.first().boundsInRoot.bottom == switches.last().boundsInRoot.top)
+                }) {
+                PixelTheme(dark) {
+                    Column(Modifier.fillMaxSize().background(Pixel.Paper).padding(Spacing.Page)) {
+                        app.pokeplan.ui.screens.MenuList(counts.map {
+                            app.pokeplan.ui.screens.MenuEntry("$it", "oaks-letter", "Tasks $it", badge = it)
+                        }) {}
+                        app.pokeplan.ui.screens.SettingSwitch("Vibration", true) {}
+                        app.pokeplan.ui.screens.SettingSwitch("Reduce motion", false, "Also stops the moving floors") {}
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     fun buttons() {
         listOf(false, true).forEach { dark ->
             render("buttons-${if (dark) "dark" else "light"}") {

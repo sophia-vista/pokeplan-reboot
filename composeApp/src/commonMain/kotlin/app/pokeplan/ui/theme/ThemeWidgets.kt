@@ -320,7 +320,8 @@ fun ToggleRow(label: String, on: Boolean, modifier: Modifier = Modifier, detail:
             .defaultMinSize(minHeight = Spacing.Target)
             .clip(PixelShape)
             .focusRing(PixelShape)
-            .toggleable(value = on, role = Role.Switch, onValueChange = { ui(app.pokeplan.ui.Sfx.SELECT); onChange(it) }),
+            .toggleable(value = on, role = Role.Switch, onValueChange = { ui(app.pokeplan.ui.Sfx.SELECT); onChange(it) })
+            .padding(vertical = Spacing.S),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.M),
     ) {
