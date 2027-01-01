@@ -1,5 +1,7 @@
 package app.pokeplan.ui.screens
 
+import androidx.compose.foundation.layout.padding
+import app.pokeplan.ui.theme.GroupBox
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,8 +30,8 @@ internal fun DiagnosticsSettings(model: AppModel) {
     var on by remember { mutableStateOf(recorder?.enabled ?: false) }
     var lines by remember { mutableStateOf(recorder?.summary().orEmpty()) }
     var note by remember { mutableStateOf("") }
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    GroupBox {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             GlyphTitle("Diagnostics", "info-box")
             listOf(
                 "If the app feels slow, this keeps a small log of how it ran.", // copy-ok: privacy statement

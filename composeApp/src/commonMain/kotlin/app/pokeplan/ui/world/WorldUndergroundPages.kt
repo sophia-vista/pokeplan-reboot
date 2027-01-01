@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.theme.GroupBox
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -66,7 +67,7 @@ private fun DigPageColumn(content: @Composable () -> Unit) {
 internal fun DigMuseum(progress: DigProgress) {
     DigPageColumn {
         Soft("${Museum.PIECES} digs a skeleton. ${Museum.REWARD} spheres each.")
-        Column {
+        GroupBox {
             Museum.exhibits.forEach { exhibit ->
                 val pieces = Museum.pieces(progress, exhibit)
                 val needed = Museum.needed(exhibit)
@@ -100,7 +101,7 @@ internal fun DigSeam(progress: DigProgress, onDive: (Set<DigMod>) -> Unit) {
             },
             style = MaterialTheme.typography.bodyLarge,
         )
-        Column {
+        GroupBox {
             DigMod.entries.forEach { mod ->
                 val on = mod in mods
                 FactRow(

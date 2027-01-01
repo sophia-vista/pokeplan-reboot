@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.Emotion
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.background
@@ -166,8 +167,7 @@ private fun Hall(model: AppModel, resume: () -> Unit, pages: (ContestPage) -> Un
     val world = model.data.world
     val saved = Contests.running(world)
     val waiting = model.data.player.pokemon.firstOrNull { it.id == saved?.entrantId }
-    if (saved != null && waiting != null) Column {
-        WorldHead("Your show")
+    if (saved != null && waiting != null) GroupBox("Your show") {
         FactRow("${waiting.nickname}, ${if (saved.festival) "Grand Festival" else saved.kind.label}", (if (saved.festival) "Show ${saved.stage + 1}, turn " else "Turn ") + "${saved.turns.size + 1} of ${Contests.TURNS}", lead = { OwnedFace(waiting) }, chevron = true, onClick = resume)
         PixelButton("Give up the show", { model.store.worldContestQuit() }, color = Pixel.InkSoft, compact = true)
     }
@@ -518,7 +518,7 @@ private fun Results(model: AppModel, p: OwnedPokemon, show: ContestShow, prize: 
             }
         }
         PixelButton(if (detail) "Hide turns" else "Why these hearts", { detail = !detail }, color = Pixel.InkSoft, compact = true)
-        if (detail) Column {
+        if (detail) GroupBox {
             if (show.festival) FactRow("Earlier shows", value = "♥ ${show.banked.firstOrNull() ?: 0}")
             FactRow("Appeal round", value = "♥ ${show.appeals.first()}")
             show.turns.forEach { FactRow(turnName(it), turnNote(it), value = "♥ ${it.hearts(0)}") }

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.pagePortraitSize
 import app.pokeplan.ui.screens.NavSheet
@@ -109,7 +110,7 @@ internal class Sending(val model: AppModel, val state: SendState, val place: Dun
 @Composable
 private fun GatherStyles(s: Sending) {
     val gathering = app.pokeplan.world.Gathering
-    Column {
+    GroupBox {
         app.pokeplan.world.GatherStyle.entries.forEach { style ->
             val level = s.world.mastery(style)
             val extra = gathering.table(s.place, style, level).filterNot { it.startsWith("berry-") }

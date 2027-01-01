@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
@@ -146,7 +147,7 @@ private fun GoalForm(model: AppModel, onDone: () -> Unit) {
         FormGroup {
             DigitsField(target, { target = it }, 6, Modifier.fillMaxWidth(), label = "Target (${kind.unit})", large = true)
         }
-        Column {
+        GroupBox {
             FormSetting("New goal", kind.label, editing, { editing = it }) {
                 PixelDropdown(GoalKind.entries.filter { it != GoalKind.DAILY_HYDRATION }, kind, { it?.label ?: "" }, { k -> if (k != null) kind = k; editing = null }, Modifier.fillMaxWidth(), label = "New goal")
             }

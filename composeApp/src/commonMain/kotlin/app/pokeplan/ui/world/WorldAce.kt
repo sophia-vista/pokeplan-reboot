@@ -1,5 +1,7 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.screens.Rule
+import app.pokeplan.ui.theme.GroupBox
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -335,28 +337,27 @@ private fun BattleDetails(view: AceView, team: List<AceMon>, foe: AceFoe, moves:
         }
         if (view.field.isNotEmpty()) Text(view.field.joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
         if (moves.isNotEmpty()) {
-            Text("Moves", style = MaterialTheme.typography.titleSmall, color = Pixel.Ink)
-            Text("Multipliers show type matchups only.", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
-            moves.forEach { move ->
-                GamePanel(Modifier.fillMaxWidth()) {
+            GroupBox("Moves", footer = "Multipliers show type matchups only.") { moves.forEachIndexed { i, move ->
+                if (i > 0) Rule()
+                Column(Modifier.fillMaxWidth().padding(vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                     Text("${move.name}  ${move.info.match}", style = MaterialTheme.typography.titleSmall, color = Pixel.Ink)
                     Text(move.info.summary, style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
                     if (move.info.description.isNotEmpty()) Text(move.info.description, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
                 }
-            }
+            } }
         }
         for ((title, sides) in listOf("Your team" to view.mine, foe.teamName to view.foe)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, color = Pixel.Ink)
-            sides.sortedByDescending { it.active }.forEach { side ->
+            GroupBox(title) { sides.sortedByDescending { it.active }.forEachIndexed { i, side ->
+                if (i > 0) Rule()
                 val own = sides === view.mine
                 val name = if (own) team[side.slot].set.name else Dex.species(foe.forms[side.slot].speciesId).name
                 val hp = if (own) "${side.hp}/${side.maxhp}" else percent(side)
-                GamePanel(Modifier.fillMaxWidth(), edge = if (side.active) Pixel.Violet else Pixel.Border) {
-                    Text("$name  $hp  ${side.status.uppercase()}", style = MaterialTheme.typography.titleSmall, color = Pixel.Ink)
+                Column(Modifier.fillMaxWidth().padding(vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                    Text("$name  $hp  ${side.status.uppercase()}", style = MaterialTheme.typography.titleSmall, color = if (side.active) Module.WORLD.look.accent else Pixel.Ink)
                     Text(listOf(side.types, side.changes).filter { it.isNotEmpty() }.joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
                     side.details.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft) }
                 }
-            }
+            } }
         }
     }
 }
@@ -419,11 +420,11 @@ private fun Battle(
                 }
                 PixelButton("Back to the bracket", onDone, Modifier.fillMaxWidth(), color = accent, main = true)
             } else if (view.mustSwitch || switching) {
-                view.mine.filter { !it.active && !it.fainted }.forEach { side ->
+                GroupBox { view.mine.filter { !it.active && !it.fainted }.forEach { side ->
                     team.getOrNull(side.slot)?.let { mon ->
                         GamePokemonRow(mon.info.id, mon.shiny, mon.set.name, "${side.hp}/${side.maxhp}") { if (!busy) onChoose("switch ${side.order}") }
                     }
-                }
+                } }
                 if (!view.mustSwitch) PixelButton("Stay", { switching = false }, Modifier.fillMaxWidth(), color = Pixel.InkSoft)
             } else {
                 if (power.isNotEmpty()) {

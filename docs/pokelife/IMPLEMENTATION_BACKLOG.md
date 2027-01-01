@@ -129,7 +129,7 @@ Old board positions, for the rows that had one: REP-050 T1, REP-033 T2.20, REP-0
 | REP-221 | **Settings, what is left:** one line for each setting on the module pages that still use fields | - |
 | REP-119 | **Quick fill.** Built for four modules. PLAN, LINK and BASE cards pay. Left: a card put off stays put off until tomorrow (a small stored field, approved), and more card types (MINT imports to confirm). CARE and HEAL have no cards | - |
 | REP-038 | **Search across every module.** No private text may leave its module's screen. The today part, the share sheet and the Add task, Focus and Camera tiles are built | A spec first |
-| REP-227 | **The launcher's calendar page:** new drawings. The owner did not pick the one shown | The owner picks from pictures |
+| REP-227 | **The launcher's calendar page:** new look built from `DRAWINGS/calendar-widget.png` | Done |
 
 ## Life modules
 

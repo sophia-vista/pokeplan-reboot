@@ -80,7 +80,7 @@
 1 pokemon/PerksPanel.kt
 1 pokemon/PokemonDetail.kt
 1 updates/Updates.kt
-8 world/World.kt
+7 world/World.kt
 10 world/WorldExtras.kt
 14 world/WorldGameCorner.kt
 2 world/WorldGames2.kt

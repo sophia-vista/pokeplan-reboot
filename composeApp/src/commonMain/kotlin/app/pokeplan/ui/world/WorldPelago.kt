@@ -1,5 +1,7 @@
 package app.pokeplan.ui.world
 
+import androidx.compose.runtime.CompositionLocalProvider
+import app.pokeplan.ui.theme.LocalInBox
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -275,7 +277,7 @@ private fun Residents(state: PelagoState, isle: Isle, onTap: (Int) -> Unit) {
                 away != null -> "On ${away.label}"
                 else -> Dex.defaultForm(species).types.joinToString { it.name.lowercase().replaceFirstChar(Char::uppercase) }
             }
-            GamePokemonRow(Dex.defaultForm(species).id, false, nameOf(species), note, picked = species in here) { onTap(species) }
+            CompositionLocalProvider(LocalInBox provides true) { GamePokemonRow(Dex.defaultForm(species).id, false, nameOf(species), note, picked = species in here) { onTap(species) } }
         }
     }
 }
