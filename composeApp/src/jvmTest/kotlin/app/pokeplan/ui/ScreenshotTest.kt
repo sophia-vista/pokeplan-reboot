@@ -119,8 +119,14 @@ import app.pokeplan.app.world.rescueSave
 import app.pokeplan.app.world.avenueCamp
 import app.pokeplan.app.world.avenueSave
 import app.pokeplan.world.stockUpAll
+import app.pokeplan.app.world.safariAdvance
 import app.pokeplan.app.world.safariCamp
+import app.pokeplan.app.world.safariConvert
+import app.pokeplan.app.world.safariDesignate
+import app.pokeplan.app.world.safariGates
+import app.pokeplan.app.world.safariPass
 import app.pokeplan.app.world.safariSave
+import app.pokeplan.app.world.safariSettleAway
 import app.pokeplan.app.setPlanLead
 import app.pokeplan.app.transferMany
 import app.pokeplan.app.slotGuardian
@@ -1250,22 +1256,53 @@ class ScreenshotTest {
 
     @Test
     fun worldSafariContinuous() {
-        val store = started()
-        val model = AppModel(store)
-        render("safari-live-interaction", height = 1100, frames = 50, interact = { scene ->
-            fun tap(x: Float, y: Float) {
-                val at = androidx.compose.ui.geometry.Offset(x, y)
+        for (dark in listOf(true, false)) {
+            val overview = AppModel(started())
+            render("safari-flow-overview-${if (dark) "dark" else "light"}", height = 1500, frames = 50) {
+                PixelTheme(dark) {
+                    Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                        app.pokeplan.ui.world.SafariView(overview, {})
+                    }
+                }
+            }
+            val store = started()
+            store.safariConvert()
+            store.safariPass(true)
+            store.safariGates(true)
+            assertTrue(store.data.world.safariLive?.open == true)
+            render("safari-flow-guide-${if (dark) "dark" else "light"}", frames = 50) {
+                PixelTheme(dark) {
+                    app.pokeplan.ui.world.GuideSheet(store.data.world.safari) {}
+                }
+            }
+            val model = AppModel(store)
+            render("safari-flow-habitat-${if (dark) "dark" else "light"}", height = 1600, frames = 50, interact = { scene ->
+                val at = androidx.compose.ui.geometry.Offset(120f, 180f)
                 scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at)
                 scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at)
                 repeat(16) { frameNanos += 50_000_000; scene.render(frameNanos).close(); Thread.sleep(20) }
+            }) {
+                PixelTheme(dark) {
+                    Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                        app.pokeplan.ui.world.SafariView(model, {})
+                    }
+                }
             }
-            tap(270f, 775f)
-            assertTrue(store.data.world.safariLive?.open == true)
-            tap(120f, 180f)
-        }) {
+        }
+        val away = started()
+        away.safariConvert()
+        away.safariGates(true)
+        away.safariPass(true)
+        away.safariAdvance(5 * 60_000L, active = true)
+        away.safariDesignate(0, 1, true)
+        clock.millis += 2 * 3_600_000L
+        away.safariSettleAway()
+        assertTrue(away.data.world.safariLive?.lastReport != null)
+        val awayModel = AppModel(away)
+        render("safari-flow-report-dark", height = 1900, frames = 50) {
             PixelTheme(true) {
                 Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
-                    app.pokeplan.ui.world.SafariView(model, {})
+                    app.pokeplan.ui.world.SafariView(awayModel, {})
                 }
             }
         }
