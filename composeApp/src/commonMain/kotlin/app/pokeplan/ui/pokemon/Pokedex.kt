@@ -322,7 +322,7 @@ private fun FormsBox(model: AppModel, speciesId: Int, shownId: Int, shiny: Boole
     val counted = forms.filter { FormDex.counts(it) }
     val owned = remember(model.data.player.pokemon) { FormDex.ownedSets(model.data.player.pokemon) }
     if (forms.size == 1) {
-        ToggleRow("Shiny", shiny, detail = if (FormDex.shiny(model.data, forms.single(), owned)) null else "Not caught yet", onChange = setShiny)
+        GroupBox { ToggleRow("Shiny", shiny, detail = if (FormDex.shiny(model.data, forms.single(), owned)) null else "Not caught yet", onChange = setShiny) }
         return
     }
     GroupBox("Forms") {

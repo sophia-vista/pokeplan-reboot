@@ -5218,6 +5218,99 @@ class ScreenshotTest {
     }
 
     @Test
+    fun launcherDrawer() {
+        val long = mapOf(app.pokeplan.ui.launcher.SuiteApp.CURRENCY to "PokéLife Currency Converter")
+        val suiteApps = app.pokeplan.ui.launcher.SuiteApp.entries.map { suite ->
+            app.pokeplan.ui.launcher.LauncherApp("suite.${suite.name}", long[suite] ?: "PokéLife ${suite.label}", app.pokeplan.ui.launcher.AppCategory.PRODUCTIVITY, suite = suite)
+        }
+        val apps = fakeApps + suiteApps + app.pokeplan.ui.launcher.LauncherApp("other.planner", "Trip Planner")
+        val alphabet = ('A'..'Z').flatMap { c -> listOf("$c first", "$c second").map { app.pokeplan.ui.launcher.LauncherApp("az.$it", it) } }
+        val art = listOf("town-map", "zoom-lens", "star-piece", "timer-ball", "oaks-letter", "gb-sounds", "member-card", "journal", "scope-lens", "explorer-kit", "sun-stone")
+        val artwork = (apps + alphabet).mapIndexed { i, app -> app.key to art[i % art.size] }.toMap()
+        val drawerHost = object : app.pokeplan.ui.launcher.LauncherHost by fakeHost {
+            override suspend fun icon(key: String): androidx.compose.ui.graphics.ImageBitmap? {
+                val item = artwork[key]?.let { decodeAsset(itemPath(it)) } ?: return null
+                val tile = androidx.compose.ui.graphics.ImageBitmap(96, 96)
+                val face = listOf(0xFF614F8D, 0xFFA14F55, 0xFF315C84, 0xFF386D5C, 0xFFB07A2E, 0xFFE8E4DA)[(artwork.keys.indexOf(key) + 2) % 6]
+                val paint = androidx.compose.ui.graphics.Paint().apply { color = androidx.compose.ui.graphics.Color(face) }
+                androidx.compose.ui.graphics.Canvas(tile).apply {
+                    drawRect(0f, 0f, 96f, 96f, paint)
+                    drawImageRect(
+                        item, dstOffset = androidx.compose.ui.unit.IntOffset(18, 18), dstSize = androidx.compose.ui.unit.IntSize(60, 60),
+                        paint = androidx.compose.ui.graphics.Paint().apply { filterQuality = androidx.compose.ui.graphics.FilterQuality.None },
+                    )
+                }
+                return tile
+            }
+        }
+        val prefs = app.pokeplan.ui.launcher.LauncherPrefs().recordLaunch("pkg.Settings").recordLaunch("pkg.Messages").recordLaunch("pkg.Maps")
+        val grid = prefs.copy(drawer = prefs.drawer.copy(view = app.pokeplan.ui.launcher.DrawerView.GRID))
+        val model = AppModel(started())
+        listOf(true, false).forEach { dark ->
+            val palette = if (dark) "dark" else "light"
+            fun shot(
+                name: String, start: app.pokeplan.ui.launcher.LauncherPrefs = prefs, scale: Float = 1f, width: Int = 720, hidden: Boolean = false, list: List<app.pokeplan.ui.launcher.LauncherApp> = apps,
+                verify: (ImageComposeScene) -> Unit = {}, interact: (ImageComposeScene) -> Unit = {},
+            ) = render("drawer-$name-$palette", width = width, height = 1560, density = 2f, fontScale = scale, interact = interact, verify = verify) {
+                PixelTheme(dark) {
+                    var current by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(start) }
+                    app.pokeplan.ui.launcher.AppListPage(list, current, drawerHost, {}, {}, onDrawerPrefs = { current = current.copy(drawer = it) }, startHidden = hidden)
+                }
+            }
+            shot("list")
+            shot("apps", prefs.copy(drawer = prefs.drawer.copy(showSuite = false, showRecents = false)))
+            shot("wave", prefs.copy(drawer = prefs.drawer.copy(showSuite = false, showRecents = false)), verify = { scene ->
+                val labels = scene.nodes().flatMap { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty() }
+                assertTrue("N" in labels && "Music" !in labels, "$labels")
+            }, interact = touchLetter(2.5f / 7f))
+            shot("alphabet", list = apps + alphabet)
+            shot("alphabet-wave", prefs.copy(drawer = prefs.drawer.copy(showSuite = false, showRecents = false)), list = apps + alphabet, verify = { scene ->
+                val labels = scene.nodes().flatMap { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty() }
+                assertTrue("K first" in labels && "J second" !in labels, "$labels")
+            }, interact = touchLetter(10.5f / 26f))
+            shot("scrolled", verify = { scene ->
+                val labels = scene.nodes().flatMap { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty() }
+                assertTrue("N" in labels && "News" in labels && "Music" !in labels, "$labels")
+            }) { scene ->
+                val actions = androidx.compose.ui.semantics.SemanticsActions.CustomActions
+                scene.nodes().flatMap { it.config.getOrNull(actions).orEmpty() }.first { it.label == "Jump to N" }.action()
+            }
+            shot("grid", interact = pressing("Show as a grid"))
+            shot("grid-large-text", grid.copy(drawer = grid.drawer.copy(showSuite = false, showRecents = false)), scale = 1.3f)
+            shot("collapsed", interact = pressing("PokéLife Suite"))
+            shot("no-suite", prefs.copy(drawer = prefs.drawer.copy(suiteOff = app.pokeplan.ui.launcher.SuiteApp.entries.toSet())))
+            shot("hidden", prefs.hide("pkg.Chess"), hidden = true)
+            shot("tablet", grid, width = 1600)
+            shot("search", grid, verify = { scene ->
+                val labels = scene.nodes().flatMap { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty() }
+                assertTrue("Plan" in labels && "Trip Planner" in labels)
+                assertTrue(labels.none { it in listOf("PokéLife Suite", "Recently used", "Category filters", "Installed apps") })
+            }) { scene -> type(scene, "plan") }
+            shot("no-match") { scene -> type(scene, "zzzz") }
+            render("drawer-settings-$palette", width = 720, height = 1560, density = 2f) {
+                PixelTheme(dark) {
+                    app.pokeplan.ui.launcher.LauncherSettings(
+                        model, prefs.hide("suite.CALCULATOR"), {}, true, 1, 2, fakeHost, {}, {}, {}, {}, {}, start = app.pokeplan.ui.launcher.SettingsPage.APPS, apps = apps,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun touchLetter(at: Float): (ImageComposeScene) -> Unit = { scene ->
+        val index = scene.nodes().first { "Alphabetical fast scroll" in it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty() }.boundsInRoot
+        scene.sendPointerEvent(
+            androidx.compose.ui.input.pointer.PointerEventType.Press,
+            androidx.compose.ui.geometry.Offset(index.center.x, index.top + index.height * at), type = androidx.compose.ui.input.pointer.PointerType.Touch,
+        )
+    }
+
+    private fun type(scene: ImageComposeScene, text: String) {
+        val setText = androidx.compose.ui.semantics.SemanticsActions.SetText
+        scene.nodes().first { setText in it.config }.config[setText].action!!.invoke(androidx.compose.ui.text.AnnotatedString(text))
+    }
+
+    @Test
     fun launcherList() {
         val many = fakeApps + ('D'..'L').flatMap { c -> listOf(1, 2).map { app.pokeplan.ui.launcher.LauncherApp("pkg.$c$it", "$c app $it") } }
         render("launcher-list") {

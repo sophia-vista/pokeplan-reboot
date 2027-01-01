@@ -19,7 +19,7 @@
 1 tap launcher/ComingUpWidget.kt
 2 tap launcher/GridPage.kt
 3 tap launcher/LauncherControls.kt
-13 tap launcher/LauncherScreen.kt
+9 tap launcher/LauncherScreen.kt
 6 tap launcher/LauncherWidgets.kt
 4 tap launcher/PanelTiles.kt
 1 tap launcher/PmdUi.kt
