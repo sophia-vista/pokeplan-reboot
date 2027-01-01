@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -69,7 +68,6 @@ import app.pokeplan.ui.screens.ModuleLeadStage
 import app.pokeplan.ui.screens.ScreenLockGate
 import app.pokeplan.ui.screens.ScreenSwitch
 import app.pokeplan.ui.screens.SectionScaffold
-import app.pokeplan.ui.screens.TabButton
 import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.screens.short
 import app.pokeplan.app.moduleEvent
@@ -176,9 +174,7 @@ private fun MintPage(model: AppModel, section: MintSection?, openPokemon: (Strin
 
 @Composable
 private fun Halves(model: AppModel, current: MintSection, vararg views: Pair<String, MintSection>) {
-    Row(Modifier.fillMaxWidth().selectableGroup(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        views.forEach { (label, section) -> TabButton(label, current == section, { model.mintSection = section }, Modifier.weight(1f)) }
-    }
+    app.pokeplan.ui.screens.PageTabs(views.toList(), views.first { it.second == current }, { it.first }) { model.mintSection = it.second }
 }
 
 @Composable

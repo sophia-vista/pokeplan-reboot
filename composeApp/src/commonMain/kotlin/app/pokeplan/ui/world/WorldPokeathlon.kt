@@ -186,7 +186,7 @@ private fun CourseList(model: AppModel, go: (Athlon) -> Unit) {
             FactRow("${c.label} course", if (large) "$events. $medal" else events, lead = { Theirs(courseHosts.getValue(c)) }, value = if (large) "" else medal, chevron = run == null, onClick = if (run == null) ({ go(Athlon.Pick(c)) }) else null)
         }
         Soft(if (run == null) "Three events with one team." else "Finish or give up your festival first.")
-        Pokeathlon.OPENS.firstOrNull { it.second > Pokeathlon.medals(world) }?.let { (event, at) -> Soft("${event.label} opens at $at medals.") }
+        Pokeathlon.OPENS.firstOrNull { it.second > Pokeathlon.medals(world) }?.let { (event, at) -> Soft("${event.label} opens at $at ${if (at == 1) "medal" else "medals"}.") }
     }
     PixelButton("Practice one event", { go(Athlon.Practice(null)) }, Modifier.fillMaxWidth(), Pixel.InkSoft)
     PixelButton("Records", { go(Athlon.Records) }, Modifier.fillMaxWidth(), Pixel.InkSoft)

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.heal.OpenSection
@@ -34,7 +35,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -43,7 +43,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -70,7 +69,6 @@ import app.pokeplan.ui.SpriteAction
 import app.pokeplan.ui.hasAction
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.ui.theme.pixelFont
 import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.screens.long
@@ -144,15 +142,12 @@ internal fun PartyPanel(
 ) {
     val ordered = members.sortedByDescending { it.id == leadId }.take(PARTY_SIZE)
     var showPerks by remember { mutableStateOf(false) }
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
-                Text("Party", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
-                Text(
-                    ordered.firstOrNull { it.id == leadId }?.let { "Lead: ${it.nickname}, Lv. ${it.level}" } ?: "${ordered.size} of $PARTY_SIZE",
-                    Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, textAlign = TextAlign.End,
-                )
-            }
+    GroupBox("Party") {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            Text(
+                ordered.firstOrNull { it.id == leadId }?.let { "Lead: ${it.nickname}, Lv. ${it.level}" } ?: "${ordered.size} of $PARTY_SIZE",
+                style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
+            )
             (0 until PARTY_SIZE).chunked(3).forEach { row ->
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     row.forEach { i ->

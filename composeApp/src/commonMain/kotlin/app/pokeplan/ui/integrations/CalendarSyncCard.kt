@@ -1,5 +1,7 @@
 package app.pokeplan.ui.integrations
 
+import androidx.compose.foundation.layout.padding
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.app.platform.CalendarWriteAccess
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,9 +29,7 @@ import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -62,9 +62,8 @@ internal fun CalendarSyncCard(model: AppModel) {
     var turningOff by remember { mutableStateOf(false) }
     LaunchedEffect(permitted, state.enabled) { if (permitted && !state.enabled) calendars = withContext(Dispatchers.Default) { sync.calendars() } }
     val accent = ModuleAccent.PLAN.accent
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Calendar sync")
+    GroupBox("Calendar sync") {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             when {
                 state.enabled && turningOff -> {
                     Text("Turn off for ${state.calendarName}?", style = MaterialTheme.typography.bodyLarge)

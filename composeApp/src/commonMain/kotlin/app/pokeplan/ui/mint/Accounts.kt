@@ -497,9 +497,8 @@ private fun CreditStatements(model: AppModel, account: FinancialAccount) {
     var minimumPayment by remember(account.id) { mutableStateOf("") }
     var dueDay by remember(account.id) { mutableStateOf(today.plus(DatePeriod(days = 14))) }
     var message by remember(account.id) { mutableStateOf<String?>(null) }
-    OpenSection {
+    OpenSection(if (adding) "New statement" else "Statements") {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle(if (adding) "New statement" else "Statements")
             if (!adding && records.isEmpty()) Text("No statement saved yet", style = MaterialTheme.typography.bodyLarge)
             if (!adding) records.forEach { statement ->
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {

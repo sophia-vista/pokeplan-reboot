@@ -25,7 +25,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -62,10 +61,7 @@ private val dayLabels = listOf(1, 5, 10, 15, 20, 25, 30)
 internal fun LookBackPage(model: AppModel, openProgress: () -> Unit, openTrends: () -> Unit, startYear: Boolean = false) {
     var year by rememberSaveable { mutableStateOf(startYear) }
     val moods = model.uses(Module.CARE)
-    if (moods) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        TabButton("Week", !year, { year = false }, Modifier.weight(1f), role = Role.RadioButton)
-        TabButton("Year", year, { year = true }, Modifier.weight(1f), role = Role.RadioButton)
-    }
+    if (moods) PageTabs(listOf(false, true), year, { if (it) "Year" else "Week" }) { year = it }
     if (year && moods) {
         LaunchedEffect(Unit) { model.openModule(Module.CARE) }
         ModuleGate(model, Module.CARE, inPage = true) { YearOfMoods(model, openTrends) }

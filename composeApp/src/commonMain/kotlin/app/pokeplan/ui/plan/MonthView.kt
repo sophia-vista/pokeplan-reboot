@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.kit.Calendars
@@ -52,7 +53,6 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Spacing
 import androidx.compose.foundation.layout.defaultMinSize
-import app.pokeplan.ui.theme.TextBox
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -188,8 +188,8 @@ private fun DayAgenda(
     day: LocalDate, today: LocalDate, events: List<CalendarEvent>, tasks: List<Task>, picked: String?, pick: (String) -> Unit,
     canOpen: Boolean, newEvent: () -> Unit, open: () -> Unit,
 ) {
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    GroupBox {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if (day == today) "Today, ${day.dayMonth()}" else day.short(), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
                 if (canOpen) PixelButton("Open day", open, color = Pixel.InkSoft, compact = true)

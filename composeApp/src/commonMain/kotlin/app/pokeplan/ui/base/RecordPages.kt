@@ -4,14 +4,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -166,10 +163,9 @@ internal fun ItemPage(model: AppModel, a: Asset, onEdit: () -> Unit, onGone: () 
             left != null && left < 0 -> "Warranty ended"
             else -> "Covered by warranty"
         }
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).background(Pixel.Panel)) {
-            Box(Modifier.width(Spacing.XS).fillMaxHeight().background(if (state == WarrantyState.ENDING) Pixel.Warning else accent))
-            Column(Modifier.padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                Text(headline, style = MaterialTheme.typography.titleMedium)
+        app.pokeplan.ui.theme.GroupBox {
+            Column(Modifier.padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                Text(headline, style = MaterialTheme.typography.titleMedium, color = if (state == WarrantyState.ENDING) Pixel.Warning else Pixel.Ink)
                 Caption(listOfNotNull(w.provider.takeIf { it.isNotBlank() }, w.expiryDay?.let { "until ${it.short()}" }).joinToString(", "))
             }
         }

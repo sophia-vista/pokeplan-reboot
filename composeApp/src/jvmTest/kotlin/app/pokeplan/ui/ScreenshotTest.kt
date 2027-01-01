@@ -4605,10 +4605,7 @@ class ScreenshotTest {
         val store = storeWithTeam(4)
         val rich = GameStore(MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), store.data.copy(player = store.data.player.copy(coins = 98_765)))), clock)
         val model = AppModel(rich)
-        render("mart-picker-${if (scale > 1f) "xl" else "open"}", height = 1400, fontScale = scale, interact = { scene ->
-            if (scale > 1f) tap(scene, 460f, 440f) else tap(scene, 438f, 378f)
-            repeat(6) { scene.render(frameNanos).close(); frameNanos += 50_000_000; Thread.sleep(15) }
-        }) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.pokemon.CollectionScreen(model, 4, null) } } }
+        render("mart-picker-${if (scale > 1f) "xl" else "open"}", height = 1400, fontScale = scale, interact = pressing("Buy")) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.pokemon.CollectionScreen(model, 4, null) } } }
     }
 
     @Test
@@ -5523,7 +5520,7 @@ class ScreenshotTest {
 
     @Test
     fun accordion() = listOf(false, true).forEach { dark ->
-        render("accordion-${if (dark) "dark" else "light"}", height = 400) {
+        render("accordion-${if (dark) "dark" else "light"}", height = 400, minBytes = 2_000) {
             PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp)) {
                 androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(app.pokeplan.ui.theme.Spacing.M)) {
                     app.pokeplan.ui.theme.TextBox { app.pokeplan.ui.theme.Accordion("Mint perks", summary = "2 perks") { androidx.compose.material3.Text("Ledger Research +10%") } }

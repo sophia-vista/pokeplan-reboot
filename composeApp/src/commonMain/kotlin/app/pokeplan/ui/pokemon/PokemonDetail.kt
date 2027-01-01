@@ -1,5 +1,6 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.app.transferQuote
 import app.pokeplan.ui.world.FactRow
@@ -150,11 +151,8 @@ private fun originText(origin: Origin): String {
 }
 
 @Composable
-private fun DetailBox(title: String, content: @Composable () -> Unit) = TextBox {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-        app.pokeplan.ui.theme.PixelTitle(title, Modifier.semantics { heading() })
-        content()
-    }
+private fun DetailBox(title: String? = null, gap: androidx.compose.ui.unit.Dp = Spacing.M, content: @Composable () -> Unit) = GroupBox(title) {
+    Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(gap)) { content() }
 }
 
 private class FactData(val label: String, val value: String, val note: String? = null, val wide: Boolean = false, val noteBeside: Boolean = false)
@@ -269,19 +267,17 @@ private fun DetailPage(model: AppModel, p: OwnedPokemon, back: () -> Unit, sheet
             verticalArrangement = Arrangement.spacedBy(Spacing.L),
         ) {
             when (tab) {
-                DetailTab.GROWTH -> TextBox { Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) { Growth(model, p, options, evolves) } }
-                DetailTab.STATS -> TextBox {
-                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                        StatTable(p)
-                        Fact(FactData("Best stat", bestStats(p)), Modifier.fillMaxWidth())
-                    }
+                DetailTab.GROWTH -> DetailBox { Growth(model, p, options, evolves) }
+                DetailTab.STATS -> DetailBox {
+                    StatTable(p)
+                    Fact(FactData("Best stat", bestStats(p)), Modifier.fillMaxWidth())
                 }
-                DetailTab.MOVES -> TextBox {
+                DetailTab.MOVES -> DetailBox(gap = Spacing.S) {
                     val mastered = Growth.mastered(model.data.world.growth[p.id], p)
-                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) { p.activeMoves.forEach { MoveStrip(it, it.identifier in mastered) } }
+                    p.activeMoves.forEach { MoveStrip(it, it.identifier in mastered) }
                 }
                 DetailTab.ABOUT -> {
-                    TextBox { Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) { About(model, p) } }
+                    DetailBox { About(model, p) }
                     if ((!Guardians.canBe(p) || p.heldItem != null) && store.sees(Feature.HELD_ITEMS)) DetailBox("Party help") {
                         PokemonPerks(p, eggs = listOf(PartyIds.CARE, PartyIds.HEAL, PartyIds.MINT, PartyIds.BASE, PartyIds.LINK).none { id -> model.data.player.partyOf(id).any { it.id == p.id } })
                     }

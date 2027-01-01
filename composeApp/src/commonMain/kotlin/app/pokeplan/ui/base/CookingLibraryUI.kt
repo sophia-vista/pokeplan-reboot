@@ -64,13 +64,9 @@ internal data class LibraryRef(val kind: LibraryHitKind, val id: String)
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RecipesMainTabs(state: RecipesState, accentColor: androidx.compose.ui.graphics.Color) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        RecipesSection.entries.forEach { s ->
-            ChoiceChip(s.label, state.section == s, {
-                state.section = s
-                state.openRef = null
-            }, key = accentColor)
-        }
+    app.pokeplan.ui.screens.ModuleTabs(RecipesSection.entries.map { it.label }, state.section.ordinal, accentColor) {
+        state.section = RecipesSection.entries[it]
+        state.openRef = null
     }
 }
 
@@ -320,7 +316,7 @@ private fun FrameworkDetail(
                 val options = slot.optionIds.mapNotNull { id -> library.components.firstOrNull { it.id == id }?.let { it.id to it.title } } +
                     data.cookingComponents.filter { slot.id in it.slotIds }.map { it.id to it.name }
                 val names = options.filter { it.first in sel.optionIds }.map { it.second } + sel.custom.filter(String::isNotBlank)
-                val title = "${index + 1}. ${slot.title} · " + if (slot.required) "required" else "optional"
+                val title = "${index + 1}. ${slot.title}, " + if (slot.required) "required" else "optional"
                 FormDisclosure(title, slot.id in state.expandedSlots, {
                     if (!state.expandedSlots.add(slot.id)) state.expandedSlots.remove(slot.id)
                 }, detail = names.joinToString().ifBlank { if (slot.required) "Choose an option" else "Skipped" }) {

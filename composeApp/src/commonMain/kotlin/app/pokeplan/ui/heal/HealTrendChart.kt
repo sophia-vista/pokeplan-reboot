@@ -40,7 +40,6 @@ import app.pokeplan.ui.screens.ChartEnds
 import app.pokeplan.ui.screens.ChartLabels
 import app.pokeplan.ui.screens.ChartPlot
 import app.pokeplan.ui.screens.Headline
-import app.pokeplan.ui.screens.TabButton
 import app.pokeplan.ui.screens.chartDot
 import app.pokeplan.ui.screens.chartDotted
 import app.pokeplan.ui.screens.chartGap
@@ -111,15 +110,11 @@ internal fun TrendChart(
 }
 
 @Composable
-private fun ChartFrame(bare: Boolean, content: @Composable () -> Unit) = if (bare) content() else OpenSection(content)
+private fun ChartFrame(bare: Boolean, content: @Composable () -> Unit) = if (bare) content() else OpenSection(content = content)
 
 @Composable
 internal fun RangeKeys(range: Int, long: Boolean = true, onPick: (Int) -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        listOfNotNull(WEEK, HealTrends.WINDOW, HealTrends.LONG.takeIf { long }).forEach { n ->
-            TabButton("$n days", range == n, { onPick(n) }, Modifier.weight(1f))
-        }
-    }
+    app.pokeplan.ui.screens.PageTabs(listOfNotNull(WEEK, HealTrends.WINDOW, HealTrends.LONG.takeIf { long }), range, { "$it days" }, onSelect = onPick)
 }
 
 @Composable

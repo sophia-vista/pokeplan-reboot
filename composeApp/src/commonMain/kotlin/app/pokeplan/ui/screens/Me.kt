@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.ui.overlayRoom
@@ -221,15 +222,15 @@ internal fun MeLine(label: String, value: String, detail: String = "", onClick: 
 @Composable
 private fun StatsView(model: AppModel, open: (MeSection) -> Unit) {
     val data = model.data
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    GroupBox { Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             StatLine("Trainer points", "${data.player.trainerPoints}")
             StatLine("Tasks finished", "${data.tasks.count { it.state == TaskState.DONE }}")
             StatLine("Minutes focused", "${data.focusHistory.filter { it.completed }.sumOf { it.minutes }}")
             StatLine("Active days", plural(data.activeDays.size, "day"))
             StatLine("Pokémon transferred", data.transfers.run { since?.let { "$total since ${AppFormats.date(it)}" } ?: "$total" })
-    }
+    } }
     MarksBox(model)
-    Column {
+    GroupBox {
         listOf(MeSection.LOOK_BACK, MeSection.PROGRESS, MeSection.TRENDS).forEach { page ->
             Rule()
             MeLine(page.label, "") { open(page) }
@@ -243,9 +244,9 @@ private fun StatsView(model: AppModel, open: (MeSection) -> Unit) {
 
 @Composable
 private fun StatLine(label: String, value: String) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-        Text(label, Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        Text(value, Modifier.alignByBaseline(), style = MaterialTheme.typography.bodyLarge)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, Modifier.weight(1f, fill = false).padding(end = Spacing.M).alignByBaseline(), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        Text(value, Modifier.weight(1f, fill = false).alignByBaseline(), style = MaterialTheme.typography.bodyLarge, textAlign = androidx.compose.ui.text.style.TextAlign.End)
     }
 }
 

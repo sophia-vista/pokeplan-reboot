@@ -35,7 +35,6 @@ import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.ToggleRow
 import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.screens.SectionGroup
-import app.pokeplan.ui.screens.TabButton
 import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.screens.shortDate
 
@@ -89,10 +88,7 @@ internal fun HealConnectionsView(model: AppModel) {
                     }
                 }, Modifier.fillMaxWidth(), if (connected) Pixel.InkSoft else Pixel.Tone, enabled = draft.isNotEmpty(), compact = true, loading = allowing)
                 if (connected) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                        TabButton("Last 7 days", days == 7, { days = 7 }, Modifier.weight(1f))
-                        TabButton("Last 30 days", days == 30, { days = 30 }, Modifier.weight(1f))
-                    }
+                    app.pokeplan.ui.screens.PageTabs(listOf(7, 30), days, { "Last $it days" }) { days = it }
                     PixelButton("Read now", {
                         val kinds = settings.healthKinds.intersect(granted)
                         if (kinds.isEmpty()) note = "Nothing allowed yet"
@@ -154,9 +150,8 @@ internal fun HealConnectionsView(model: AppModel) {
     }
 
     if (flagged.isNotEmpty()) {
-        OpenSection {
+        OpenSection("Might be the same") {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                PixelTitle("Might be the same")
                 flagged.forEach { (id, family) ->
                     fun delete() {
                     val before = model.healData

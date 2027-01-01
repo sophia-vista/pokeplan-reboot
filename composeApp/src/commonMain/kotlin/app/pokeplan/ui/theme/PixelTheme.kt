@@ -227,7 +227,7 @@ val LocalOpenSections = androidx.compose.runtime.staticCompositionLocalOf { fals
 fun TextBox(modifier: Modifier = Modifier, contentPadding: PaddingValues = PaddingValues(horizontal = Spacing.BoxX, vertical = Spacing.BoxY), content: @Composable () -> Unit) {
     if (LocalOpenSections.current) {
         Box(modifier.fillMaxWidth().groupPlate().padding(horizontal = Spacing.L, vertical = Spacing.M)) {
-            androidx.compose.runtime.CompositionLocalProvider(LocalOpenSections provides false, content = content)
+            androidx.compose.runtime.CompositionLocalProvider(LocalOpenSections provides false, LocalInBox provides true, content = content)
         }
         return
     }
@@ -237,7 +237,7 @@ fun TextBox(modifier: Modifier = Modifier, contentPadding: PaddingValues = Paddi
             .dialogueBox()
             .clip(DialogueShape)
             .padding(contentPadding),
-    ) { content() }
+    ) { androidx.compose.runtime.CompositionLocalProvider(LocalInBox provides true, content = content) }
 }
 
 @Composable

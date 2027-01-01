@@ -1,5 +1,7 @@
 package app.pokeplan.ui.screens
 
+import androidx.compose.foundation.layout.padding
+import app.pokeplan.ui.theme.GroupBox
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -110,9 +112,8 @@ internal fun SpecialView(model: AppModel) {
         }
     }
 
-    SectionLabel("Counting")
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    GroupBox("Counting") {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Count("Ultra Wormhole", state.progress[SpecialFinds.WORMHOLE] ?: 0, SpecialWays.WORMHOLE_FINDS, "finds")
             Count("Past", state.progress[SpecialFinds.PAST] ?: 0, SpecialWays.PAST_POINTS, "memories")
             Count("Future", state.progress[SpecialFinds.FUTURE] ?: 0, SpecialWays.FUTURE_POINTS, "plans reached")
