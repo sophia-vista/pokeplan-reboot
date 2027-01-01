@@ -54,7 +54,7 @@ Some tests read files Gradle does not see: Android source and pictures, `assets/
 
 ### Budgets fail when they are too high
 
-A caption, token or comment budget above the real count lets new ones in unseen, so the guards fail in both directions and when they find too few files. `copy-budget.txt` holds the long captions each UI file had on 26 December 2026; it can only fall (`UPDATE_COPY_BUDGET=1` with `--tests "*CopyBudgetTest*"`).
+A caption, token or comment budget above the real count lets new ones in unseen, so the guards fail in both directions and when they find too few files. `copy-budget.txt` holds the long captions each UI file had on 26 December 2026; it can only fall (`UPDATE_COPY_BUDGET=1` with `--tests "*CopyBudgetTest*"`). One exception: `base/CookingLibraryUI.kt` has 4 for the food safety limits (cooking temperatures and the thermometer check), which must not be shortened to fit.
 
 ### SharedPartsTest counts taps, dividers, pop-ups, dates, timers and game sessions
 

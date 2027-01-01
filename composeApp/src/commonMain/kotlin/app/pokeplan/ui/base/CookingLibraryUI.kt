@@ -135,7 +135,7 @@ internal fun CookingLibraryContent(
         when (ref.kind) {
             LibraryHitKind.FRAMEWORK -> merged.frameworks.firstOrNull { it.id == ref.id }?.let {
                 FrameworkDetail(model, merged, state, it, onOpenGuide)
-            } ?: MissingEntry("This framework is no longer in the library.", { state.openRef = null })
+            } ?: MissingEntry("No longer in the library.", { state.openRef = null })
             LibraryHitKind.COMPONENT -> library.components.firstOrNull { it.id == ref.id }?.let {
                 ComponentDetailPage(model, library, it, onBack = { state.openRef = null }, onOpenGuide = onOpenGuide, onOpenRelated = onOpenRelated) { part ->
                     val meat = when {
@@ -151,13 +151,13 @@ internal fun CookingLibraryContent(
                     ).record
                     if (copy != null) state.editingComponentId = copy.id
                 }
-            } ?: MissingEntry("This part is no longer in the library.", { state.openRef = null })
+            } ?: MissingEntry("No longer in the library.", { state.openRef = null })
             LibraryHitKind.GUIDE -> library.guides.firstOrNull { it.id == ref.id }?.let {
                 GuideDetailPage(model, library, it, onBack = { state.openRef = null }, onOpenGuide = onOpenRelated)
-            } ?: MissingEntry("This guide is no longer in the library.", { state.openRef = null })
+            } ?: MissingEntry("No longer in the library.", { state.openRef = null })
             LibraryHitKind.SUBSTITUTION -> library.substitutions.firstOrNull { it.id == ref.id }?.let {
                 SubstitutionDetailPage(model, library, it, onBack = { state.openRef = null }, onOpenGuide = onOpenRelated)
-            } ?: MissingEntry("This substitution is no longer in the library.", { state.openRef = null })
+            } ?: MissingEntry("No longer in the library.", { state.openRef = null })
             LibraryHitKind.PERSONAL_COMPONENT -> model.baseData.cookingComponents.firstOrNull { it.id == ref.id }?.let {
                 PersonalComponentDetail(model, library, state, it, onOpenGuide, onOpenRelated)
             } ?: MissingEntry("That part is gone.", { state.openRef = null })
@@ -361,7 +361,7 @@ private fun FrameworkDetail(
         }
         result.problems.forEach { problem -> Text(problem, style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) }
         result.checks.forEach { SafetyNote("Added to the steps: $it") }
-        if (result.stepsStateAmounts) Text("Some steps state amounts. Check them for $servings servings.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning)
+        if (result.stepsStateAmounts) Text("Check step amounts for $servings servings.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning)
         if (framework.personal) Text("Untested combination. Check taste and timing.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning)
         PixelButton("Reset choices", { state.resetChoices(slots.map { it.id }.toSet()) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         LearningLinks(library, framework.tipIds, framework.guideIds, onOpenGuide)
@@ -596,7 +596,7 @@ private fun SubstitutionDetailPage(
             PixelButton(if (substitution.id in data.cookingFavorites) "Unfavorite" else "Favorite", { model.base.toggleCookingFavorite(substitution.id) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         FormHeadline("${substitution.ingredient} substitutes")
-        Text(listOf(substitution.use, "Context matters: amounts below are starting points, not guaranteed swaps.").filter { it.isNotBlank() }.joinToString(" "), style = MaterialTheme.typography.bodyLarge)
+        Text(listOf(substitution.use, "Starting points only, not guaranteed swaps.").filter { it.isNotBlank() }.joinToString(" "), style = MaterialTheme.typography.bodyLarge)
         SubstitutionBody(substitution, library, onOpenGuide)
         NoteEditor(model, substitution.id, data.cookingNotes)
     }
@@ -726,8 +726,8 @@ internal fun RecipeContext(library: CookingLibrary?, r: Recipe, data: BaseData, 
     if (r.frameworkId.isNotBlank() || r.componentIds.isNotEmpty() || r.learning.isNotEmpty()) FormGroup(title = "From the Cooking Library") {
         val names = listOfNotNull(framework?.title, *components.map { it.title }.toTypedArray(), *personalNames.toTypedArray())
         Text(
-            if (names.isNotEmpty()) "Adapted from ${names.joinToString(", ")}. Your saved recipe is a separate copy."
-            else "Adapted from a Cooking Library framework. Your saved recipe is a separate copy.",
+            if (names.isNotEmpty()) "Adapted from ${names.joinToString(", ")}."
+            else "Adapted from a Cooking Library framework.",
             style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
         )
     }

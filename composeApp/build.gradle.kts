@@ -218,7 +218,7 @@ tasks.withType<Test>().configureEach {
     if (name == "jvmTest" && !allScreenshots && !namedTests && affectedTests == null) filter.excludeTestsMatching("app.pokeplan.ui.ScreenshotTest")
     if (name == "jvmTest" && testTier != "full" && !namedTests && affectedTests == null) filter.excludeTestsMatching("app.pokeplan.ui.launcher.TrapReelTest")
     if (name == "jvmTest") {
-        if (testTier == "release" && affectedTests == null) detailedChecks.forEach { filter.excludeTestsMatching("app.pokeplan.ui.$it") }
+        if (testTier == "release" && !namedTests && affectedTests == null) detailedChecks.forEach { filter.excludeTestsMatching("app.pokeplan.ui.$it") }
         if (affectedTests != null && !namedTests) affectedTests.forEach { filter.includeTestsMatching(it as String) }
         inputs.files(guardedFiles).withPropertyName("guardedFiles").withPathSensitivity(PathSensitivity.RELATIVE)
     }
