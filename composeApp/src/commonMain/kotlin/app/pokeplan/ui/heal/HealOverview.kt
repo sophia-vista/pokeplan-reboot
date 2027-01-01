@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import androidx.compose.foundation.Canvas
@@ -81,13 +82,9 @@ internal fun WellnessOverview(model: AppModel) {
         )
         BodyLines(model, main)
         val watch = groups.filter { it != ReadingGroup.STEPS }.map(::reading)
-        if (watch.isNotEmpty()) Column {
-            if (!fromWatch) SettingLine("From your watch", "${watch.size} more", { fromWatch = true }, placeholder = "")
-            else {
-                SectionLabel("From your watch")
-                BodyLines(model, watch)
-            }
-        }
+        if (watch.isNotEmpty() && fromWatch) BodyLines(model, watch, "From your watch")
+        GroupBox {
+        if (watch.isNotEmpty() && !fromWatch) SettingLine("From your watch", "${watch.size} more", { fromWatch = true }, placeholder = "")
         SettingLine(
             "Food", data.meals.maxByOrNull { it.atMillis }?.let { "Last ${it.day.short()}" }.orEmpty(),
             { model.healWellnessTab = 5 }, placeholder = "Not logged",
@@ -96,6 +93,7 @@ internal fun WellnessOverview(model: AppModel) {
             "Period", data.periods.maxByOrNull { it.day }?.let { "Started ${it.day.short()}" }.orEmpty(),
             { model.healReadingGroup = null; model.healPeriodOpen = true; model.healWellnessTab = 3 }, placeholder = "Not logged",
         )
+        }
     }
 }
 
@@ -124,10 +122,10 @@ private fun WaterWeek(model: AppModel) {
 }
 
 @Composable
-private fun BodyLines(model: AppModel, lines: List<BodyLine>) {
+private fun BodyLines(model: AppModel, lines: List<BodyLine>, title: String? = null) {
     val data = model.healData
     val today = model.store.today
-    Column {
+    GroupBox(title) {
         lines.forEachIndexed { i, c ->
             if (i > 0) Rule()
             val trend = remember(data, today, c.view, app.pokeplan.ui.AppFormats.fahrenheit) { c.view?.let { HealTrends.of(it, data, today, HealTrends.WINDOW, app.pokeplan.ui.AppFormats.fahrenheit) } }

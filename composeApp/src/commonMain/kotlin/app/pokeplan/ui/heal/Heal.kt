@@ -666,8 +666,8 @@ private fun HydrationView(model: AppModel) {
             PixelTitle((if (day == today) "Today " else "${day.short()} ") + (target?.let { "${litres(drunk)} of ${litres(it)} L" } ?: "${litres(drunk)} L"))
             target?.let { PixelBar((drunk.toFloat() / it).coerceIn(0f, 1f), color = Pixel.Tone, label = null) }
         }
-        Column {
-            if (drinks.isEmpty()) Text("No drinks logged", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        if (drinks.isEmpty()) Text("No drinks logged", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        else app.pokeplan.ui.theme.GroupBox {
             var openDrink by remember { mutableStateOf<String?>(null) }
             drinks.forEach { d ->
                 androidx.compose.runtime.key(d.id) { DrinkRow(model, d, openDrink == d.id) { openDrink = if (openDrink == d.id) null else d.id } }
@@ -1156,8 +1156,7 @@ private fun MedicationView(model: AppModel, query: String, onQuery: (String) -> 
         val toggle = { key: String -> open = if (open == key) null else key }
         @Composable
         fun options(m: Medication, key: String) { if (open == key) MedicationOptions(model, m, { editing = m.id; open = null }, { message = it }) }
-        if (due.isNotEmpty()) Column {
-            PixelTitle("Medicines today")
+        if (due.isNotEmpty()) app.pokeplan.ui.theme.GroupBox("Medicines today") {
             due.groupBy { dayPart(it.second) }.values.forEach { rows ->
                 rows.forEach { (m, time) ->
                     val key = "due:${m.id}:$time"
@@ -1194,7 +1193,7 @@ private fun MedicationView(model: AppModel, query: String, onQuery: (String) -> 
                 Rule()
             }
         }
-        if (medications.isNotEmpty()) Column {
+        if (medications.isNotEmpty()) app.pokeplan.ui.theme.GroupBox {
             app.pokeplan.ui.screens.SettingLine("All medicines", if (medications.size == 1) "1 medicine" else "${medications.size} medicines", { listed = !listed }, placeholder = "")
             if (listed || query.isNotBlank()) medications.forEach { m ->
                 val key = "all:${m.id}"

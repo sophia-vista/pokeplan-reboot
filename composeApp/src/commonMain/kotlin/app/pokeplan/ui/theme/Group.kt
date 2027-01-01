@@ -60,10 +60,12 @@ fun GroupBox(
             Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = color)
             if (trail != null) Text(trail, style = MaterialTheme.typography.titleSmall)
         }
-        val edges = remember { GroupEdges() }
+        val outer = LocalGroupEdges.current.takeIf { title == null && LocalInBox.current }
+        val own = remember { GroupEdges() }
+        val edges = outer ?: own
         val plate = if (LocalInBox.current) Modifier else Modifier.groupPlate().padding(horizontal = Spacing.L, vertical = Spacing.S)
         CompositionLocalProvider(LocalInBox provides true, LocalGroupEdges provides edges) {
-            Column(Modifier.fillMaxWidth().then(plate).onPlaced { edges.place = it; edges.height = it.size.height }, content = content)
+            Column(Modifier.fillMaxWidth().then(plate).onPlaced { own.place = it; own.height = it.size.height }, content = content)
         }
         if (footer != null) Text(footer, Modifier.padding(top = Spacing.S), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }

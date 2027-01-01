@@ -244,8 +244,8 @@ private fun StatsView(model: AppModel, open: (MeSection) -> Unit) {
 
 @Composable
 private fun StatLine(label: String, value: String) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-        Text(label, Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, Modifier.weight(1f, fill = false).padding(end = Spacing.M).alignByBaseline(), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         Text(value, Modifier.weight(1f, fill = false).alignByBaseline(), style = MaterialTheme.typography.bodyLarge, textAlign = androidx.compose.ui.text.style.TextAlign.End)
     }
 }
