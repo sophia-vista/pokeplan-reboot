@@ -13,6 +13,10 @@ Each drawing shows the look the owner said yes to in December 2026. All names, a
 7. Pictures: `ScreenshotTest.kt` with `-Pscreenshots`, filled with example data, in light, dark and font size 1.3. Look for cut text, uneven gaps and empty pages.
 8. **Done means:** rules met, tests pass, and the owner said yes after seeing three pictures side by side for each changed screen: before, the approved design, and the design as built. Say where the build differs. Then delete the row, move its lines in the module file from "Decided, not built" to "As built", and add a fragment in `changes/`.
 
+## Making a new drawing
+
+New drawings come from OpenDesign (the `open-design` skill). Options stay outside Git. Only the one the owner says yes to is saved here as a PNG, with a row in the table below.
+
 ## Which drawing belongs to which row
 
 Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
