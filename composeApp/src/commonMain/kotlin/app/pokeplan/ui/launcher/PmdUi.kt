@@ -8,7 +8,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.draw.alpha
 import androidx.compose.foundation.layout.Row
@@ -25,13 +24,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,7 +38,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
@@ -57,9 +53,6 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.pokeplan.ui.theme.DialogueColors
-import app.pokeplan.ui.theme.LocalPmdOnLight
-import app.pokeplan.ui.theme.StairShape
-import app.pokeplan.ui.theme.pixelRound
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.groupPlate
 import app.pokeplan.ui.theme.PmdGlyph
@@ -96,33 +89,19 @@ internal fun PmdBox(
     val flush = LocalFlushRows.current
     Box(
         modifier.then(if (fill) Modifier.fillMaxHeight() else Modifier).entrance()
-            .then(when {
-                band != null -> Modifier.clip(widgetSurface).background(band)
-                    .then(if (band.alpha > 0f) Modifier.border(Spacing.Tight, Pixel.Border, widgetSurface) else Modifier)
-                grouped -> Modifier.groupPlate(PmdPalette.Fill)
-                else -> Modifier.drawBehind { pmdFrame(pixel, tone) }
-            })
+            .then(if (grouped && band == null) Modifier.groupPlate(PmdPalette.Fill) else Modifier.drawBehind { if (band == null) pmdFrame(pixel, tone) else drawRect(band) })
             .padding(horizontal = ((SIDE + inset) * pixel / density).dp.let { if (compact) it else maxOf(it, Spacing.BoxX) }, vertical = if (flush) 0.dp else pmdBoxRoomY(pixel, density, inset).let { if (compact || fill) it else maxOf(it, Spacing.BoxY) }),
-        content = {
-            CompositionLocalProvider(LocalPmdOnLight provides (band != null && band.alpha >= 0.8f && band.luminance() > 0.5f)) {
-                if (!fill) content() else {
-                    Box(Modifier.fillMaxSize().clipToBounds(), contentAlignment = if (alignTop) Alignment.TopStart else Alignment.CenterStart) {
-                        Box(Modifier.fillMaxWidth().wrapContentHeight(if (alignTop) Alignment.Top else Alignment.CenterVertically, unbounded = true)) { content() }
-                    }
-                }
+        content = if (!fill) content else { {
+            Box(Modifier.fillMaxSize().clipToBounds(), contentAlignment = if (alignTop) Alignment.TopStart else Alignment.CenterStart) {
+                Box(Modifier.fillMaxWidth().wrapContentHeight(if (alignTop) Alignment.Top else Alignment.CenterVertically, unbounded = true)) { content() }
             }
-        },
+        } },
     )
 }
 
 internal val LocalFlushRows = androidx.compose.runtime.compositionLocalOf { false }
 
 internal val LocalGridFill = androidx.compose.runtime.staticCompositionLocalOf { false }
-
-private val widgetSurface = StairShape(pixelRound(8))
-
-internal val pmdInk: Color
-    @Composable get() = if (LocalPmdOnLight.current) Pixel.Outline else Color.White
 
 internal val LocalPlainBand = androidx.compose.runtime.compositionLocalOf<Color?> { null }
 
@@ -142,19 +121,18 @@ private fun DrawScope.pmdFrame(pixel: Int, tone: PmdTone) = dialogueFrame(pixel.
 internal fun PmdMenuLine(text: String, pixel: Int, modifier: Modifier = Modifier, selected: Boolean = false, dim: Boolean = false, center: Boolean = false, onHold: (() -> Unit)? = null, icon: String? = null, onClick: () -> Unit) {
     val density = LocalDensity.current.density
     val ui = app.pokeplan.ui.LocalUiSound.current
-    val ink = pmdInk
     val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     Box(
-        modifier.pressScale(source).fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).focusRing(PixelShape, ink).combinedClickable(interactionSource = source, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Button, onLongClick = onHold?.let { h -> { ui(app.pokeplan.ui.Sfx.LONG_PRESS); h() } }, onClick = { ui(app.pokeplan.ui.Sfx.CURSOR); onClick() }).semantics(mergeDescendants = true) { if (selected) this.selected = true },
+        modifier.pressScale(source).fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).focusRing(PixelShape, Color.White).combinedClickable(interactionSource = source, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Button, onLongClick = onHold?.let { h -> { ui(app.pokeplan.ui.Sfx.LONG_PRESS); h() } }, onClick = { ui(app.pokeplan.ui.Sfx.CURSOR); onClick() }).semantics(mergeDescendants = true) { if (selected) this.selected = true },
         contentAlignment = if (center) Alignment.Center else Alignment.CenterStart,
     ) {
         if (selected) Canvas(Modifier.padding(start = (2 * pixel / density).dp).size((3 * pixel / density).dp, (5 * pixel / density).dp)) {
             val p = pixel.toFloat()
-            drawPath(Path().apply { moveTo(0f, 0f); lineTo(3 * p, 2.5f * p); lineTo(0f, 5 * p); close() }, ink)
+            drawPath(Path().apply { moveTo(0f, 0f); lineTo(3 * p, 2.5f * p); lineTo(0f, 5 * p); close() }, Color.White)
         }
         if (icon == null) PmdText(text, pixel, Modifier.padding(horizontal = pmdRowPad(pixel, density)), alpha = if (dim) 0.75f else 1f)
         else Row(Modifier.padding(horizontal = pmdRowPad(pixel, density)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((3 * pixel / density).dp)) {
-            if (icon.startsWith("pa-")) app.pokeplan.ui.Glyph(icon.removePrefix("pa-"), pmdInk, size = 24.dp, modifier = Modifier.alpha(if (dim) 0.75f else 1f))
+            if (icon.startsWith("pa-")) app.pokeplan.ui.Glyph(icon.removePrefix("pa-"), Color.White, size = 24.dp, modifier = Modifier.alpha(if (dim) 0.75f else 1f))
             else app.pokeplan.ui.ItemIcon(icon, size = (9 * pixel / density).dp.coerceAtLeast(24.dp), description = null, modifier = Modifier.alpha(if (dim) 0.75f else 1f))
             PmdText(text, pixel, alpha = if (dim) 0.75f else 1f)
         }
@@ -170,7 +148,7 @@ internal fun PmdTitle(text: String, pixel: Int, modifier: Modifier = Modifier, i
     ) {
         if (icon == null) PmdText(text, pixel, Modifier.padding(horizontal = pmdRowPad(pixel, density)), alpha = 0.75f)
         else Row(Modifier.padding(horizontal = pmdRowPad(pixel, density)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((3 * pixel / density).dp)) {
-            if (icon.startsWith("pa-")) app.pokeplan.ui.Glyph(icon.removePrefix("pa-"), pmdInk, size = 24.dp, modifier = Modifier.alpha(0.75f))
+            if (icon.startsWith("pa-")) app.pokeplan.ui.Glyph(icon.removePrefix("pa-"), Color.White, size = 24.dp, modifier = Modifier.alpha(0.75f))
             else app.pokeplan.ui.ItemIcon(icon, size = (9 * pixel / density).dp.coerceAtLeast(24.dp), description = null, modifier = Modifier.alpha(0.75f))
             PmdText(text, pixel, alpha = 0.75f)
         }
@@ -180,7 +158,7 @@ internal fun PmdTitle(text: String, pixel: Int, modifier: Modifier = Modifier, i
 @Composable
 internal fun PmdRule(pixel: Int, modifier: Modifier = Modifier) {
     val density = LocalDensity.current.density
-    Box(modifier.fillMaxWidth().height((pixel / density).dp).background(pmdInk.copy(alpha = 0.25f)))
+    Box(modifier.fillMaxWidth().height((pixel / density).dp).background(Color.White.copy(alpha = 0.3f)))
 }
 
 @Composable

@@ -21,7 +21,7 @@ The launcher is not a WORLD settlement, a second task list or finance screen, a 
 7. **It never plays with the save.** Resetting the launcher deletes no app, Pokémon or record.
 8. **Nothing runs when it cannot be seen.** Animation and sound stop when the launcher is hidden or the screen is off. No background service for the town.
 9. **Uncluttered.** No dock that cannot be removed, no dashboard of cards, no permanent labels on scenery.
-10. **Other apps are equal.** PokéLife gives itself no advantage in the app list.
+10. **Other apps are equal.** PokéLife gives itself no advantage in the app list. One exception (owner, 1 January 2027): the PokéLife Suite section at the top of All apps, which the player can fold or turn off.
 
 ### The town
 
@@ -79,10 +79,10 @@ The launcher is not a WORLD settlement, a second task list or finance screen, a 
 
 ### How it looks
 
-- The town fills the screen. The date, clock and next thing share a compact, centered panel at the top of Home. A floating dock carries four shortcuts across the home pages and includes a key to open All apps. The player can turn the clock and dock off independently. The clock and dock use stepped corners, pixel lettering and the same game item icons as the rest of the launcher.
-- Widgets and the dock share 16 dp side margins on phones. The clock sits on the same center line. The widget grid and dock use 8 dp gutters. A built-in widget uses a translucent surface with stepped corners that follows the app palette. Home screen settings can draw widgets in framed boxes. Widgets from other apps keep their own look.
+- The town fills the screen. The clock, date and next thing sit in a plain dark band at the top, and four apps in one at the bottom. The player can take either away.
+- A widget is a plain dark band without a frame, flush with the screen edges. Look and feel can draw widgets as framed boxes instead, the earlier look; a launcher saved before the new look starts that way.
 - No Pokémon stands under a band or a widget.
-- **Launcher settings is a short menu of five pages:** Town; Home screen; Gestures; Weather and battery; Apps and reset. Back on a page returns to the menu. Town and Home screen carry a live preview. Between them they hold: scene, number of Pokémon, movement (Still, Calm, Lively), weather, the panel tint or none, app names shown or not, icons normal or large, clock style (large, small, date only), and another scene by time of day (morning, afternoon, night). Town maps can have their own number of Pokémon (4, 8, 12 or 16).
+- **Launcher settings is a short menu of five pages:** Town; Home screen; Gestures; Weather and battery; All apps. Back on a page returns to the menu. Town and Home screen carry a live preview. Between them they hold: scene, number of Pokémon, movement (Still, Calm, Lively), weather, how dark the bands are or none, app names shown or not, icons normal or large, clock style (large, small, date only), and another scene by time of day (morning, afternoon, night). Town maps can have their own number of Pokémon (4, 8, 12 or 16).
 
 ### Home pages and widgets
 
@@ -98,11 +98,11 @@ The launcher is not a WORLD settlement, a second task list or finance screen, a 
 
 ### Finding and opening apps
 
-- **All apps** opens with Search, PokéLife Suite, Recently Used, category filters, then installed apps. Category filters use short names and app lists keep their alphabetical jump letters.
-- **PokéLife Suite** folds and can show any of the existing PLAN and GEAR utility apps: Notes, Calendar, Calculator and Currency. It opens their existing screens.
-- **Recently Used** shows up to four installed, visible apps in order of their latest launch from PokéLife's launcher. It uses no Android usage access and appears once there is a launch to show.
-- **Drawer settings** offers List or Grid, switches for the two sections, and a switch for each Suite shortcut. List is the default and both sections start enabled.
-- Typing replaces the default sections with matching installed apps and PokéLife places. Clearing search restores the selected category. Search opened from Hidden stays in Hidden.
+- **All apps** is one page over the blurred town. Search and the categories stay at the top; below them come PokéLife Suite, Recently used and the installed apps. Search, categories, the Suite and Recently used sit on the same dark see-through panels as the side panel, in both palettes. The installed apps stand straight on the dimmed town.
+- **List or grid:** the key beside "Installed apps" switches, and the choice is kept. List is the default, with letters to jump by in their own column spread down the right side of the installed apps. Touching them bends the letters around the finger and shows the picked one in a bubble; Reduce motion keeps the bubble and skips the bend. Grid shows four apps a row on a phone and up to seven on a wide screen, without the letters. Search results are always a list.
+- **PokéLife Suite** holds Notes, Calendar, Calculator, Currency and Camera with their own app icons. Tapping its heading folds it.
+- **Recently used** shows up to four apps, newest first, counting only launches made from here. Hidden apps are left out.
+- **Its settings** are Launcher settings, All apps, which the gear opens directly: each section on or off, and which apps the Suite shows. Turning on a hidden app there also unhides it.
 - An app can be pinned, hidden, moved to another category, given a game icon, opened in App info, or uninstalled. There are no folders.
 - Holding an app also lists up to 4 of its own shortcuts, while PokéLife is the home app.
 - "Often used" counts only launches made from here. It uses no Android usage access.
@@ -191,13 +191,13 @@ Checked line by line at 0.389.0, and corrected where the code had moved on at 0.
 Nothing here is a claim about how it runs on a real phone.
 
 - **First home:** Pokémon Square, 8 Pokémon (or 16, 24), Calm movement, weather from the forecast, the clock band and the four-app band. A launcher saved before 0.416.0 keeps the Meadow or its own scene, its count and its widgets, with the two bands off.
-- The clock panel and dock have their own switches. The dock stays in place while pages move and keeps widgets above it. The page dots are buttons that also announce the selected page.
+- **The bands** are parts of the home page with an on and off switch each, not widgets on the grid.
 - **Built-in widgets:** Date and time, Companion, Buddy, Shortcuts, Favorites, Often used, App buttons, Calendar, Agenda and tasks, Coming up, Forecast, and any Android widget.
 - **Android widgets:** Today, Buddy, Focus, Care, Care mood, Countdown, Chores, World, Dates, Mint overview, Mint due. **Today** lists routines and chores beside tasks, ticked in place.
 - **Quick tiles:** Add task, Focus, PokéLife Camera (`../MODULES/GEAR.md`). **App icon shortcuts,** which a Samsung routine can also open: add a task, a new note, start Focus, Care, party, check in, calm, add an expense, Heal.
 - **Start Focus** starts a session at once with the last length, never Deep Focus, for no task. A session already running is left alone, nothing starts until the app is on screen, and reopening the app from Recents starts nothing. The quick tile only opens Focus. No shortcut records anything by itself.
-- **Launcher settings** pages: Town, Home screen, Gestures, Weather and battery, Apps and reset. Sound and the date and clock style are in the app's own settings.
-- **Reset launcher settings** keeps pinned and hidden apps, categories, icons, launch counts, recent launches and the weather place. It resets drawer preferences and the side panel.
+- **Launcher settings** pages: Town, Home screen, Gestures, Weather and battery, All apps. Sound and the date and clock style are in the app's own settings.
+- **Reset launcher settings** keeps pinned and hidden apps, categories, icons, launch counts, recent launches and the weather place. It resets the All apps layout and the side panel too.
 - Battery saver has three choices: Off, Automatic, Always.
 - On the **Buddy widget**, a tap pets the buddy; other keys give a berry or open its page.
 - The old list layout is gone. A launcher saved with it opens on the grid with the same widgets.

@@ -4,7 +4,6 @@ import app.pokeplan.core.dex.Dex
 import app.pokeplan.core.pokemon.Hatching
 import app.pokeplan.core.dex.HatchOption
 import app.pokeplan.core.pokemon.OwnedPokemon
-import app.pokeplan.ui.UtilityApp
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,7 +34,7 @@ class LauncherModelTest {
         assertEquals(DrawerPrefs(), old.drawer)
         assertTrue(old.recentLaunches.isEmpty())
 
-        val drawer = DrawerPrefs(DrawerView.GRID, showSuite = false, suiteExpanded = false, showRecents = false, shortcuts = emptySet())
+        val drawer = DrawerPrefs(DrawerView.GRID, showSuite = false, suiteExpanded = false, showRecents = false, suiteOff = setOf(SuiteApp.CAMERA, SuiteApp.NOTES))
         val prefs = old.copy(drawer = drawer).recordLaunch("pkg.chess")
         val read = LauncherPrefs.decode(prefs.encode())
         assertEquals(drawer, read.drawer)
@@ -56,10 +55,10 @@ class LauncherModelTest {
 
     @Test
     fun suiteUsesTheSelectedInstalledUtilities() {
-        val notes = app("PokéLife Notes").copy(utility = UtilityApp.NOTES)
-        val calendar = app("PokéLife Calendar").copy(utility = UtilityApp.CALENDAR)
-        val calculator = app("PokéLife Calculator").copy(utility = UtilityApp.CALCULATOR)
-        val prefs = LauncherPrefs(drawer = DrawerPrefs().withShortcut(UtilityApp.CALENDAR, false)).hide(calculator.key)
+        val notes = app("PokéLife Notes").copy(suite = SuiteApp.NOTES)
+        val calendar = app("PokéLife Calendar").copy(suite = SuiteApp.CALENDAR)
+        val calculator = app("PokéLife Calculator").copy(suite = SuiteApp.CALCULATOR)
+        val prefs = LauncherPrefs(drawer = DrawerPrefs().withSuiteApp(SuiteApp.CALENDAR, false)).hide(calculator.key)
         assertEquals(listOf(notes), LauncherList.suite(listOf(calculator, calendar, notes, app("Notes")), prefs))
     }
 

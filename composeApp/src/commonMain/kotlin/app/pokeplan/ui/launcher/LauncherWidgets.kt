@@ -127,9 +127,9 @@ private fun ClockWidget(env: WidgetEnv) {
             Box(Modifier.weight(1f))
             if (cells.w >= 4) battery?.let {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                    if (it.charging) app.pokeplan.ui.Glyph("zap", pmdInk.copy(alpha = 0.75f), size = 16.dp, description = "Charging")
+                    if (it.charging) app.pokeplan.ui.Glyph("zap", Color.White.copy(alpha = 0.75f), size = 16.dp, description = "Charging")
                     val low = !it.charging && it.percent <= LOW_BATTERY
-                    app.pokeplan.ui.Glyph(batteryGlyph(it.percent), if (low) Pixel.Red else pmdInk.copy(alpha = 0.75f), size = 20.dp, description = "Battery")
+                    app.pokeplan.ui.Glyph(batteryGlyph(it.percent), if (low) Pixel.Red else Color.White.copy(alpha = 0.75f), size = 20.dp, description = "Battery")
                     PmdText(it.percent.toString(), env.pixel, gap, alpha = 0.75f)
                 }
             }
@@ -311,12 +311,12 @@ private fun CalendarWidget(env: WidgetEnv, state: TodayState, size: WidgetSize) 
                         val inMonth = d.month == state.month.month
                         Box(
                             Modifier.weight(1f).height(rowHeight)
-                                .background(if (d == today) Color.White else if (d == state.day) pmdInk.copy(alpha = 0.18f) else Color.Transparent)
+                                .background(if (d == today) Color.White else if (d == state.day) Color.White.copy(alpha = 0.22f) else Color.Transparent)
                                 .clickable(role = Role.Button, onClickLabel = "Show ${app.pokeplan.ui.AppFormats.dayMonth(d)}") { state.day = d; if (!inMonth) state.month = LocalDate(d.year, d.month, 1) }
                                 .semantics { contentDescription = app.pokeplan.ui.AppFormats.dayMonth(d) + if (busy(d)) ", has plans" else "" },
                             contentAlignment = Alignment.Center,
                         ) {
-                            PmdText(d.day.toString(), pixel, alpha = if (inMonth) 1f else 0.4f, onLight = d == today || app.pokeplan.ui.theme.LocalPmdOnLight.current)
+                            PmdText(d.day.toString(), pixel, alpha = if (inMonth) 1f else 0.4f, onLight = d == today)
                             if (busy(d)) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = (2 * pixel / density).dp).size((2 * pixel / density).dp).background(if (d == today) Pixel.Red else Pixel.Yellow))
                         }
                     }
@@ -383,7 +383,7 @@ private fun AgendaWidget(env: WidgetEnv, state: TodayState, size: WidgetSize) {
             Box(
                 Modifier.size(Spacing.Target).clickable(role = Role.Checkbox, onClickLabel = "Finish ${t.title}") { model.completeTask(t.id) },
                 contentAlignment = Alignment.Center,
-            ) { Box(Modifier.size((7 * pixel / density).dp).border((pixel / density).dp, pmdInk.copy(alpha = alpha))) }
+            ) { Box(Modifier.size((7 * pixel / density).dp).border((pixel / density).dp, Color.White.copy(alpha = alpha))) }
             PmdText(t.title, pixel, Modifier.weight(1f), alpha = alpha)
         }
     }

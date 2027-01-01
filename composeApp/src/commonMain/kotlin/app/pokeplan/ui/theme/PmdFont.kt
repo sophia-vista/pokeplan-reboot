@@ -204,10 +204,8 @@ private fun PmdWide(text: String, pixel: Int, alpha: Float, onLight: Boolean, ti
     )
 }
 
-internal val LocalPmdOnLight = androidx.compose.runtime.compositionLocalOf { false }
-
 @Composable
-fun PmdText(text: String, pixel: Int, modifier: Modifier = Modifier, alpha: Float = 1f, onLight: Boolean = LocalPmdOnLight.current, tint: Color? = null, maxLines: Int = 1, center: Boolean = false) {
+fun PmdText(text: String, pixel: Int, modifier: Modifier = Modifier, alpha: Float = 1f, onLight: Boolean = false, tint: Color? = null, maxLines: Int = 1, center: Boolean = false) {
     val font by produceState<PmdFont?>(null) { value = PmdFont.load() }
     val f = font ?: return
     val density = LocalDensity.current.density

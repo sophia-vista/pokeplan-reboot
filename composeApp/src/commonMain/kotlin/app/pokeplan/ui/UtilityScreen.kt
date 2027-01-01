@@ -22,12 +22,7 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.ModuleTone
 
-enum class UtilityApp(val label: String, val icon: String) {
-    NOTES("Notes", "journal"),
-    CALENDAR("Calendar", "town-map"),
-    CALCULATOR(GearTool.CALCULATOR.label, GearTool.CALCULATOR.icon),
-    CURRENCY(GearTool.CURRENCY.label, GearTool.CURRENCY.icon),
-}
+enum class UtilityApp { NOTES, CALENDAR, CALCULATOR, CURRENCY }
 
 internal val LocalUtilityApp = staticCompositionLocalOf<UtilityApp?> { null }
 

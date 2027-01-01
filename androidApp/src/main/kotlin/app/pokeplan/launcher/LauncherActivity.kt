@@ -28,16 +28,17 @@ import app.pokeplan.platform.AndroidCryPlayer
 import app.pokeplan.platform.AndroidHaptics
 import app.pokeplan.CalculatorActivity
 import app.pokeplan.CalendarActivity
+import app.pokeplan.CameraActivity
 import app.pokeplan.CurrencyActivity
 import app.pokeplan.MainActivity
 import app.pokeplan.NotesActivity
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Sfx
-import app.pokeplan.ui.UtilityApp
 import app.pokeplan.ui.Place
 import app.pokeplan.ui.launcher.AppCategory
 import app.pokeplan.ui.launcher.HostedWidgetSpec
 import app.pokeplan.ui.launcher.LauncherApp
+import app.pokeplan.ui.launcher.SuiteApp
 import app.pokeplan.ui.launcher.LauncherHost
 import app.pokeplan.ui.launcher.LauncherPrefs
 import app.pokeplan.ui.launcher.changedOnDisk
@@ -222,11 +223,12 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
                     null
                 } ?: return@withContext null
                 val byKey = found.associateBy { key(it) }
-                val utilities = mapOf(
-                    ComponentName(this@LauncherActivity, NotesActivity::class.java) to UtilityApp.NOTES,
-                    ComponentName(this@LauncherActivity, CalendarActivity::class.java) to UtilityApp.CALENDAR,
-                    ComponentName(this@LauncherActivity, CalculatorActivity::class.java) to UtilityApp.CALCULATOR,
-                    ComponentName(this@LauncherActivity, CurrencyActivity::class.java) to UtilityApp.CURRENCY,
+                val suite = mapOf(
+                    ComponentName(this@LauncherActivity, NotesActivity::class.java) to SuiteApp.NOTES,
+                    ComponentName(this@LauncherActivity, CalendarActivity::class.java) to SuiteApp.CALENDAR,
+                    ComponentName(this@LauncherActivity, CalculatorActivity::class.java) to SuiteApp.CALCULATOR,
+                    ComponentName(this@LauncherActivity, CurrencyActivity::class.java) to SuiteApp.CURRENCY,
+                    ComponentName(this@LauncherActivity, CameraActivity::class.java) to SuiteApp.CAMERA,
                 )
                 val personalProfile = android.os.Process.myUserHandle()
                 val list = found.map { info ->
@@ -236,7 +238,7 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
                         key(info), label,
                         AppCategory.guess(info.applicationInfo.category, info.componentName.packageName, label, system = !removable),
                         removable = removable,
-                        utility = utilities[info.componentName].takeIf { info.user == personalProfile },
+                        suite = suite[info.componentName].takeIf { info.user == personalProfile },
                     )
                 }
                 byKey to list
@@ -261,7 +263,7 @@ class LauncherActivity : ComponentActivity(), LauncherHost {
         val info = entries[key] ?: return null
         return withContext(Dispatchers.Default) {
             try {
-                val size = (resources.displayMetrics.density * 40).toInt().coerceAtLeast(40)
+                val size = (resources.displayMetrics.density * 48).toInt().coerceAtLeast(48)
                 val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
                 val canvas = Canvas(bitmap)
                 val drawable = info.getBadgedIcon(0)

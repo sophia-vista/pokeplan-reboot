@@ -1,7 +1,5 @@
 package app.pokeplan.ui.launcher
 
-import app.pokeplan.ui.UtilityApp
-
 enum class BatterySaver(val label: String, val note: String) {
     OFF("Off", "Never saves. The town, the weather and the clock always run at full speed."),
     AUTO("Automatic", "Saves at 20% or lower while not charging, or whenever Android's own battery saver is on."),
@@ -106,7 +104,7 @@ enum class AppCategory(val label: String, val icon: String) {
     }
 }
 
-enum class BandShade(val label: String) { DARK("Strong"), LIGHT("Soft"), NONE("None") }
+enum class BandShade(val label: String, val alpha: Float) { DARK("Dark", 0.65f), LIGHT("Light", 0.4f), NONE("None", 0f) }
 
 enum class ClockStyle(val label: String) { LARGE("Large"), SMALL("Small"), DATE_ONLY("Date only") }
 
@@ -130,29 +128,30 @@ data class LauncherApp(
     val label: String,
     val category: AppCategory = AppCategory.OTHER,
     val removable: Boolean = true,
-    val utility: UtilityApp? = null,
+    val suite: SuiteApp? = null,
 )
 
-enum class DrawerView(val label: String) { LIST("List"), GRID("Grid") }
+enum class SuiteApp(val label: String) { NOTES("Notes"), CALENDAR("Calendar"), CALCULATOR("Calculator"), CURRENCY("Currency"), CAMERA("Camera") }
+
+enum class DrawerView { LIST, GRID }
 
 data class DrawerPrefs(
     val view: DrawerView = DrawerView.LIST,
     val showSuite: Boolean = true,
     val suiteExpanded: Boolean = true,
     val showRecents: Boolean = true,
-    val shortcuts: Set<UtilityApp> = UtilityApp.entries.toSet(),
+    val suiteOff: Set<SuiteApp> = emptySet(),
 ) {
-    fun withShortcut(utility: UtilityApp, show: Boolean) =
-        copy(shortcuts = if (show) shortcuts + utility else shortcuts - utility)
+    fun withSuiteApp(app: SuiteApp, show: Boolean) = copy(suiteOff = if (show) suiteOff - app else suiteOff + app)
 
     internal fun decode(key: String, value: String): DrawerPrefs = when (key) {
         "view" -> DrawerView.entries.firstOrNull { it.name == value }?.let { copy(view = it) } ?: this
         "suite" -> copy(showSuite = value != "0")
         "expanded" -> copy(suiteExpanded = value != "0")
         "recents" -> copy(showRecents = value != "0")
-        "shortcuts" -> {
+        "off" -> {
             val names = value.split(',')
-            copy(shortcuts = UtilityApp.entries.filter { it.name in names }.toSet())
+            copy(suiteOff = SuiteApp.entries.filter { it.name in names }.toSet())
         }
         else -> this
     }
@@ -162,9 +161,7 @@ data class DrawerPrefs(
         if (!showSuite) append("D suite\t0\n")
         if (!suiteExpanded) append("D expanded\t0\n")
         if (!showRecents) append("D recents\t0\n")
-        if (shortcuts.size != UtilityApp.entries.size) {
-            append("D shortcuts\t").append(UtilityApp.entries.filter { it in shortcuts }.joinToString(",") { it.name }).append('\n')
-        }
+        if (suiteOff.isNotEmpty()) append("D off\t").append(suiteOff.sorted().joinToString(",") { it.name }).append('\n')
     }
 }
 
@@ -506,8 +503,8 @@ object LauncherList {
     }
 
     fun suite(apps: List<LauncherApp>, prefs: LauncherPrefs): List<LauncherApp> =
-        UtilityApp.entries.filter { it in prefs.drawer.shortcuts }.mapNotNull { utility ->
-            apps.firstOrNull { it.utility == utility && it.key !in prefs.hidden }
+        SuiteApp.entries.filter { it !in prefs.drawer.suiteOff }.mapNotNull { suite ->
+            apps.firstOrNull { it.suite == suite && it.key !in prefs.hidden }
         }
 
     fun letters(sorted: List<LauncherApp>): List<Pair<Char, Int>> {
