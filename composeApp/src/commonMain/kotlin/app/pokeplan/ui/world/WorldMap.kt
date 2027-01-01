@@ -135,7 +135,7 @@ internal fun WorldMapView(model: AppModel) {
                     else -> "${d.floors} floors, ${d.needs.label} rank"
                 }
                 val state = if (mine.isEmpty()) plain else "$plain, $mine"
-                Box(if (d.id == chosen.id) Modifier.clip(PixelShape).background(Module.WORLD.look.accent.copy(alpha = 0.18f)).padding(horizontal = Spacing.S) else Modifier) {
+                Box((if (d.id == chosen.id) Modifier.clip(PixelShape).background(Module.WORLD.look.accent.copy(alpha = 0.18f)) else Modifier).padding(horizontal = Spacing.S)) {
                     FactRow(d.name, state, chevron = true, value = lacking(missing.at(d).size), trail = if (mine.isEmpty()) null else ({
                         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                             if (job) ItemIcon("town-map", size = Sizes.Icon, description = null)
@@ -169,7 +169,7 @@ private fun RegionRow(model: AppModel, layer: WorldLayer, missing: Missing) {
         Glyph("chevron-right", Pixel.InkSoft, size = 16.dp)
     }
     if (regions) NavSheet("Region", { regions = false }) {
-        (offers + (WorldRegions.open(world) + closed).filterNot { it in offers }).forEach { l -> Box(if (l == layer) Modifier.clip(PixelShape).background(Module.WORLD.look.accent.copy(alpha = 0.18f)).padding(horizontal = Spacing.S) else Modifier) {
+        (offers + (WorldRegions.open(world) + closed).filterNot { it in offers }).forEach { l -> Box((if (l == layer) Modifier.clip(PixelShape).background(Module.WORLD.look.accent.copy(alpha = 0.18f)) else Modifier).padding(horizontal = Spacing.S)) {
                 val lacks = missing.inRegion(l)
                 FactRow(
                     l.label, if (l in offers) "Ready to open" else if (l in closed) "Not open yet" else regionGame(l)?.label.orEmpty(), lead = { RegionFace(l) },

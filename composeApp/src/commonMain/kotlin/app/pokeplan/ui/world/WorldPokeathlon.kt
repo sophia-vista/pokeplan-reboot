@@ -271,7 +271,7 @@ private fun TeamPick(model: AppModel, course: Course, champion: Boolean, go: (At
             fed.clear()
             picked.addAll(Pokeathlon.suggest(course, roster, world).map { it.id })
         }, Modifier.fillMaxWidth(), Pixel.InkSoft)
-        GroupBox { best.filterNot { it.id in picked }.take(SHOWN).forEach { p -> Entrant(course, p, false, Pokeathlon.juiced(world, course, p.id), false) { toggle(p.id) } } }
+        if (best.any { it.id !in picked }) GroupBox { best.filterNot { it.id in picked }.take(SHOWN).forEach { p -> Entrant(course, p, false, Pokeathlon.juiced(world, course, p.id), false) { toggle(p.id) } } }
     }
 }
 

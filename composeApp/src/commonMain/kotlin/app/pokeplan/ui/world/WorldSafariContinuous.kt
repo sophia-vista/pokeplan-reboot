@@ -308,6 +308,7 @@ private fun ContinuousSafari(model: AppModel, onBack: () -> Unit) {
                         }
                     }
                 }
+                if (plot == null && !live.open && families.isEmpty()) Text("Add a resident to open.", Modifier.fillMaxWidth().padding(horizontal = Spacing.M), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 if (plot == null) PixelButton(
                     if (live.open) "Close the gates" else "Open the gates", { act { model.store.safariGates(!live.open) } },
                     Modifier.fillMaxWidth().padding(horizontal = Spacing.M, vertical = Spacing.S), color = if (live.open) Pixel.InkSoft else Module.WORLD.look.accent,
