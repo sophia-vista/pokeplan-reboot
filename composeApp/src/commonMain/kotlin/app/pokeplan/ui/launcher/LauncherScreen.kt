@@ -38,7 +38,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -66,12 +65,8 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -91,7 +86,6 @@ import app.pokeplan.ui.BackHandler
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
@@ -114,7 +108,6 @@ import app.pokeplan.ui.Glyph
 import app.pokeplan.ui.SceneImage
 import androidx.compose.ui.draw.blur
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.produceState
 import app.pokeplan.ui.theme.PixelButton
@@ -238,6 +231,8 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { systemReduce = host.systemReduceMotion }
     val stillMotion by androidx.compose.runtime.rememberUpdatedState(systemReduce || data.settings.reduceMotion)
     var settingsOpen by remember { mutableStateOf(false) }
+    var settingsStart by remember { mutableStateOf<SettingsPage?>(null) }
+    LaunchedEffect(settingsOpen) { if (!settingsOpen) settingsStart = null }
     LaunchedEffect(settingsRequests) { if (settingsRequests > 0) settingsOpen = true }
     var widgetsOpen by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
@@ -532,7 +527,13 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                 if (reveal.value < 1f) Box(
                     Modifier.fillMaxSize().graphicsLayer { alpha = shown; translationX = (1f - shown) * 56.dp.toPx() }.then(if (shown < 0.97f && !stillMotion && !saver) Modifier.blur(((1f - shown) * 10f).dp) else Modifier),
                 ) {
-                    AppListPage(apps, prefs, host, onClose = { listOpen = false }, onHold = { sheetRemove = null; sheetKey = it.key }, onTown = { settingsOpen = true }, startHidden = listHidden, pixel = pixel)
+                    AppListPage(
+                        apps, prefs, host, onClose = { listOpen = false }, onHold = { sheetRemove = null; sheetKey = it.key },
+                        onDrawerPrefs = { onPrefs(prefs.copy(drawer = it)) },
+                        onSettings = { settingsStart = SettingsPage.APPS; settingsOpen = true },
+                        startHidden = listHidden, pixel = pixel,
+                        active = listOpen && sheetApp == null && !settingsOpen && !pickingTown && !placeOpen && !widgetsOpen && !forecastOpen,
+                    )
                 }
                 menuMon?.let { mon -> PokemonMenu(mon, mon.id == model.data.player.buddy?.id, pixel, onOpen = { host.openPokemon(mon.id); menuMon = null }, onBuddy = { model.store.setBuddy(mon.id); menuMon = null }, onClose = { menuMon = null }) }
                 val calm = stillMotion
@@ -544,6 +545,7 @@ fun LauncherScreen(model: AppModel, apps: List<LauncherApp>, prefs: LauncherPref
                         onPlace = { placeOpen = true },
                         onWidgets = { widgetsOpen = true },
                         onClose = { settingsOpen = false },
+                        start = settingsStart, apps = apps,
                     )
                 }
                 LauncherPage(widgetsOpen, calm) { WidgetsPage(prefs, onPrefs, host, pixel, onClose = { widgetsOpen = false }) }
@@ -637,129 +639,6 @@ internal fun edgeColor(image: ImageBitmap): Color {
     for (y in 1 until map.height - 1) { add(map[0, y]); add(map[map.width - 1, y]) }
     val top = buckets.values.maxByOrNull { it[3] }
     return if (top == null || seen < (map.width + map.height) / 2) Color(0xFF3A3A44) else Color(top[0] / top[3] / 255f, top[1] / top[3] / 255f, top[2] / top[3] / 255f)
-}
-
-private sealed interface ListRow {
-    data class Header(val letter: Char) : ListRow
-    data class Entry(val app: LauncherApp) : ListRow
-    data class Destination(val to: LauncherDestination) : ListRow
-}
-
-@OptIn(ExperimentalFoundationApi::class, ExperimentalComposeUiApi::class)
-@Composable
-internal fun AppListPage(apps: List<LauncherApp>, prefs: LauncherPrefs, host: LauncherHost, onClose: () -> Unit, onHold: (LauncherApp) -> Unit, onTown: () -> Unit = {}, startHidden: Boolean = false, pixel: Int = 2) {
-    val ui = LocalUiSound.current
-    var query by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf<AppCategory?>(null) }
-    var showHidden by remember { mutableStateOf(startHidden) }
-    val categories = remember(apps, prefs) { LauncherList.categories(apps, prefs) }
-    if (category != null && categories.none { it.first == category }) category = null
-    val anyHidden = prefs.hidden.any { key -> apps.any { it.key == key } }
-    if (showHidden && !anyHidden) showHidden = false
-    val shown = remember(apps, prefs, query, category, showHidden) { LauncherList.visible(apps, prefs, query, category, hidden = showHidden) }
-    val sections = query.isBlank()
-    val places = remember(query, category, showHidden) { if (category == null && !showHidden) LauncherSearch.find(query) else emptyList() }
-    val rows = remember(shown, sections, places) { places.map<LauncherDestination, ListRow> { ListRow.Destination(it) } + (if (sections) buildList<ListRow> { shown.forEach { app -> if ((lastOrNull() as? ListRow.Entry)?.app?.letter() != app.letter()) add(ListRow.Header(app.letter())); add(ListRow.Entry(app)) } } else shown.map<LauncherApp, ListRow> { ListRow.Entry(it) }) }
-    val listState = rememberLazyListState()
-    val scope = rememberCoroutineScope()
-    BackHandler(enabled = true) { if (query.isNotEmpty()) query = "" else onClose() }
-    val soft = Color.White.copy(alpha = 0.7f)
-    Box(Modifier.fillMaxSize()) {
-        TownBackdrop(prefs.scene, Modifier.fillMaxSize().blur(24.dp))
-        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.62f)))
-        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            Row(Modifier.padding(start = Spacing.Page, end = Spacing.Page, top = Spacing.L, bottom = Spacing.M), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                Box(
-                    Modifier.weight(1f).height(Spacing.Target).background(Color.White.copy(alpha = 0.14f), rowShape).padding(horizontal = Spacing.L),
-                    contentAlignment = Alignment.CenterStart,
-                ) {
-                    if (query.isEmpty()) PmdText("Search apps and PokéLife", pixel, alpha = 0.7f)
-                    BasicTextField(
-                        query, { query = it }, singleLine = true, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Search apps and PokéLife" },
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.White), cursorBrush = SolidColor(Color.White),
-                    )
-                }
-                Box(Modifier.size(Spacing.Target).clip(rowShape).clickable(role = Role.Button, onClickLabel = "Launcher settings") { ui(Sfx.CURSOR); onTown() }, contentAlignment = Alignment.Center) {
-                    Glyph("settings-cog", Color.White, size = 24.dp, description = "Settings")
-                }
-                Box(Modifier.size(Spacing.Target).clip(rowShape).clickable(role = Role.Button, onClickLabel = "Close") { ui(Sfx.BACK); onClose() }, contentAlignment = Alignment.Center) {
-                    Glyph("close", Color.White, size = 24.dp, description = "Close")
-                }
-            }
-            LazyRow(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = Spacing.Page, vertical = Spacing.XS), horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                item(key = "#all") { Chip("All", "", category == null && !showHidden, pixel) { category = null; showHidden = false } }
-                items(categories, key = { (c, _) -> "#c${c.name}" }) { (c, n) -> Chip(c.label, "$n", category == c && !showHidden, pixel, icon = c.icon) { category = c; showHidden = false } }
-                if (anyHidden) item(key = "#hidden") { Chip("Hidden", "", showHidden, pixel) { showHidden = true; category = null } }
-            }
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                if (rows.isEmpty()) Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-                    PmdText(if (query.isBlank()) "No apps here" else "Nothing matches " + query.trim(), pixel, alpha = 0.7f)
-                    if (query.isBlank() && (category != null || showHidden)) PmdMenuLine("Show all apps", pixel, center = true) { category = null; showHidden = false }
-                }
-                LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(start = Spacing.Page, end = Spacing.Page + 32.dp, top = Spacing.M, bottom = Spacing.XXL)) {
-                    items(rows, key = { row -> when (row) { is ListRow.Header -> "#h${row.letter}"; is ListRow.Entry -> row.app.key; is ListRow.Destination -> "#p${row.to.place.name}" } }) { row ->
-                        when (row) {
-                            is ListRow.Destination -> Row(
-                                Modifier.fillMaxWidth().clip(rowShape).clickable(role = Role.Button, onClickLabel = "Open ${row.to.label} in PokéLife") { ui(Sfx.CONFIRM); host.openApp(row.to.place) }.padding(vertical = Spacing.M, horizontal = Spacing.S),
-                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.L),
-                            ) {
-                                Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { ItemIcon(row.to.icon, size = 32.dp, description = null) }
-                                PmdText(row.to.label, pixel, Modifier.weight(1f))
-                                PmdText("PokéLife", pixel, alpha = 0.6f)
-                            }
-                            is ListRow.Header -> PmdText(row.letter.toString(), pixel, Modifier.padding(top = Spacing.XL, bottom = Spacing.S, start = Spacing.S), alpha = 0.7f)
-                            is ListRow.Entry -> { val source = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }; Row(
-                                Modifier.fillMaxWidth().pressScale(source).clip(rowShape).combinedClickable(interactionSource = source, indication = androidx.compose.foundation.LocalIndication.current, role = Role.Button, onLongClick = { ui(Sfx.LONG_PRESS); onHold(row.app) }, onClick = { ui(Sfx.CONFIRM); host.open(row.app.key) })
-                                    .padding(vertical = Spacing.M, horizontal = Spacing.S),
-                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.L),
-                            ) {
-                                AppIcon(host, row.app.key, 40.dp)
-                                PmdText(row.app.label, pixel, Modifier.weight(1f))
-                            } }
-                        }
-                    }
-                }
-                if (sections && rows.size > 12) LetterScroller(LauncherList.letters(shown).map { it.first }, pixel, Modifier.align(Alignment.CenterEnd)) { letter ->
-                    val at = rows.indexOfFirst { it is ListRow.Header && it.letter == letter }
-                    if (at >= 0) scope.launch { listState.scrollToItem(at) }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun Chip(label: String, count: String, selected: Boolean, pixel: Int, icon: String? = null, onClick: () -> Unit) {
-    val shape = DialogueShape
-    Row(
-        Modifier.height(Spacing.Target).clip(shape).background(if (selected) Color.White else Color.White.copy(alpha = 0.14f), shape)
-            .clickable(role = Role.Tab, onClick = onClick).semantics { this.selected = selected }.padding(horizontal = Spacing.L),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS),
-    ) {
-        if (icon != null) ItemIcon(icon, size = 20.dp, description = null)
-        PmdText(if (count.isEmpty()) label else "$label $count", pixel, onLight = selected)
-    }
-}
-
-@Composable
-private fun LetterScroller(letters: List<Char>, pixel: Int, modifier: Modifier, onLetter: (Char) -> Unit) {
-    if (letters.isEmpty()) return
-    var height by remember { mutableStateOf(1f) }
-    var last by remember { mutableStateOf<Char?>(null) }
-    val ui = LocalUiSound.current
-    fun pick(y: Float) {
-        val letter = letters[(y / height * letters.size).toInt().coerceIn(0, letters.lastIndex)]
-        if (letter != last) { last = letter; ui(Sfx.CURSOR); onLetter(letter) }
-    }
-    Column(
-        modifier.width(32.dp).fillMaxHeight().padding(vertical = Spacing.S)
-            .onSizeChanged { height = it.height.toFloat().coerceAtLeast(1f) }
-            .pointerInput(letters) { detectDragGestures(onDragStart = { pick(it.y) }, onDragEnd = { last = null }, onDragCancel = { last = null }) { change, _ -> change.consume(); pick(change.position.y) } }
-            .pointerInput(letters) { detectTapGestures { pick(it.y); last = null } },
-        verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        letters.forEach { PmdText(it.toString(), pixel, alpha = 0.85f) }
-    }
 }
 
 @Composable
@@ -874,14 +753,14 @@ internal fun PokemonMenu(mon: OwnedPokemon, isBuddy: Boolean, pixel: Int, onOpen
 }
 
 internal enum class SettingsPage(val title: String, val glyph: String) {
-    TOWN("Town", "map"), HOME("Home screen", "home"), GESTURES("Gestures", "hand"), WEATHER("Weather and battery", "cloud"), APPS("Apps and reset", "layout"),
+    TOWN("Town", "map"), HOME("Home screen", "home"), GESTURES("Gestures", "hand"), WEATHER("Weather and battery", "cloud"), APPS("All apps", "layout"),
 }
 
 @Composable
 internal fun LauncherSettings(
     model: AppModel, prefs: LauncherPrefs, onPrefs: (LauncherPrefs) -> Unit, isDefault: Boolean, hiddenCount: Int, pixel: Int, host: LauncherHost,
     onTown: () -> Unit, onHidden: () -> Unit, onPlace: () -> Unit, onWidgets: () -> Unit, onClose: () -> Unit,
-    start: SettingsPage? = null,
+    start: SettingsPage? = null, apps: List<LauncherApp> = emptyList(),
 ) {
     var page by remember { mutableStateOf(start) }
     var dialog by remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
@@ -891,13 +770,13 @@ internal fun LauncherSettings(
     fun confirm(title: String, note: String, action: String, run: () -> Unit) {
         dialog = { PmdConfirmDialog(title, note, action, pixel, onConfirm = { run(); dialog = null }, onClose = { dialog = null }) }
     }
-    BackHandler(enabled = page != null) { page = null }
+    BackHandler(enabled = page != null && page != start) { page = null }
     Box(Modifier.fillMaxSize().background(Pixel.Night).safeDrawingPadding()) {
         androidx.compose.runtime.key(page) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.Page, vertical = Spacing.XL), verticalArrangement = Arrangement.spacedBy(Spacing.XL)) {
             PmdBox(pixel, Modifier.fillMaxWidth()) {
                 Column {
-                    PmdMenuLine("Back", pixel, onClick = { if (page != null) page = null else onClose() })
+                    PmdMenuLine("Back", pixel, onClick = { if (page != null && page != start) page = null else onClose() })
                     PmdRule(pixel)
                     PmdTitle(page?.title ?: "Launcher settings", pixel, icon = "pa-${page?.glyph ?: "sliders"}")
                 }
@@ -996,6 +875,19 @@ internal fun LauncherSettings(
                     }
                 }
                 SettingsPage.APPS -> {
+                    Group("Sections") {
+                        PmdToggleLine(SUITE_TITLE, prefs.drawer.showSuite, pixel) { onPrefs(prefs.copy(drawer = prefs.drawer.copy(showSuite = it))) }
+                        PmdToggleLine(RECENTS_TITLE, prefs.drawer.showRecents, pixel) { onPrefs(prefs.copy(drawer = prefs.drawer.copy(showRecents = it))) }
+                    }
+                    if (prefs.drawer.showSuite) Group("In the Suite") {
+                        SuiteApp.entries.forEach { suite ->
+                            val hiddenKey = apps.firstOrNull { it.suite == suite }?.key?.takeIf { it in prefs.hidden }
+                            PmdToggleLine(if (hiddenKey != null) "${suite.label}, hidden" else suite.label, hiddenKey == null && suite !in prefs.drawer.suiteOff, pixel) { on ->
+                                val shown = if (on && hiddenKey != null) prefs.unhide(hiddenKey) else prefs
+                                onPrefs(shown.copy(drawer = shown.drawer.withSuiteApp(suite, on)))
+                            }
+                        }
+                    }
                     Group("Apps") {
                         if (hiddenCount > 0) PmdMenuLine("Hidden apps: $hiddenCount", pixel, icon = "pa-eye-off", onClick = onHidden)
                         PmdMenuLine("Clear pinned apps and custom icons", pixel, dim = prefs.pinned.isEmpty() && prefs.icons.isEmpty(), icon = "pa-trash") {
@@ -1008,7 +900,7 @@ internal fun LauncherSettings(
                     Group("Reset") {
                         PmdMenuLine("Reset launcher settings", pixel, icon = "pa-trash") {
                             confirm(
-                                "Reset launcher settings?", "The town, widgets, pages, gestures, weather and battery saver go back to how they began. Pinned apps, hidden apps and the weather place are kept.", "Reset",
+                                "Reset launcher settings?", "The town, widgets, pages, gestures, weather, battery saver and the All apps layout go back to how they began. Pinned apps, hidden apps and the weather place are kept.", "Reset",
                             ) {
                                 prefs.hostedWidgetIds().forEach(host::releaseWidget)
                                 onPrefs(prefs.reset())
