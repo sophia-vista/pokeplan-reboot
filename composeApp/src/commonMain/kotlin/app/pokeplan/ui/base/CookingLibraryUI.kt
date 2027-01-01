@@ -316,7 +316,7 @@ private fun FrameworkDetail(
                 val options = slot.optionIds.mapNotNull { id -> library.components.firstOrNull { it.id == id }?.let { it.id to it.title } } +
                     data.cookingComponents.filter { slot.id in it.slotIds }.map { it.id to it.name }
                 val names = options.filter { it.first in sel.optionIds }.map { it.second } + sel.custom.filter(String::isNotBlank)
-                val title = "${index + 1}. ${slot.title} · " + if (slot.required) "required" else "optional"
+                val title = "${index + 1}. ${slot.title}, " + if (slot.required) "required" else "optional"
                 FormDisclosure(title, slot.id in state.expandedSlots, {
                     if (!state.expandedSlots.add(slot.id)) state.expandedSlots.remove(slot.id)
                 }, detail = names.joinToString().ifBlank { if (slot.required) "Choose an option" else "Skipped" }) {

@@ -4599,10 +4599,7 @@ class ScreenshotTest {
         val store = storeWithTeam(4)
         val rich = GameStore(MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), store.data.copy(player = store.data.player.copy(coins = 98_765)))), clock)
         val model = AppModel(rich)
-        render("mart-picker-${if (scale > 1f) "xl" else "open"}", height = 1400, fontScale = scale, interact = { scene ->
-            if (scale > 1f) tap(scene, 460f, 440f) else tap(scene, 438f, 378f)
-            repeat(6) { scene.render(frameNanos).close(); frameNanos += 50_000_000; Thread.sleep(15) }
-        }) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.pokemon.CollectionScreen(model, 4, null) } } }
+        render("mart-picker-${if (scale > 1f) "xl" else "open"}", height = 1400, fontScale = scale, interact = pressing("Buy")) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.pokemon.CollectionScreen(model, 4, null) } } }
     }
 
     @Test
