@@ -1825,6 +1825,7 @@ class ScreenshotTest {
         store.grant("rare-candy", 12)
         store.grant("berry-sweet", 2)
         val storage = MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), store.data))
+        clock.millis += GameStore.EVENT_MILLIS
         render("home-rewards") { App(storage, focusTab = true, fixedClock = clock) }
     }
 
