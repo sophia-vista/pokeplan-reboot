@@ -5286,6 +5286,11 @@ class ScreenshotTest {
             }
             shot("grid", interact = pressing("Show as a grid"))
             shot("grid-large-text", grid.copy(drawer = grid.drawer.copy(showSuite = false, showRecents = false)), scale = 1.3f)
+            shot("grid-alphabet", grid.copy(drawer = grid.drawer.copy(showSuite = false, showRecents = false)), list = apps + alphabet)
+            shot("grid-alphabet-wave", grid.copy(drawer = grid.drawer.copy(showSuite = false, showRecents = false)), list = apps + alphabet, verify = { scene ->
+                val labels = scene.nodes().flatMap { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty() }
+                assertTrue("K" in labels && "K first" in labels && "J second" !in labels, "$labels")
+            }, interact = touchLetter(10.5f / 26f))
             shot("collapsed", interact = pressing("PokéLife Suite"))
             shot("no-suite", prefs.copy(drawer = prefs.drawer.copy(suiteOff = app.pokeplan.ui.launcher.SuiteApp.entries.toSet())))
             shot("hidden", prefs.hide("pkg.Chess"), hidden = true)
