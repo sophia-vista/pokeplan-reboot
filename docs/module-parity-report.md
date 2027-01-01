@@ -1,6 +1,6 @@
 # Module parity: Pokémon found on an ordinary active day (REP-068)
 
-Measured after the pace of rules version 53. Simulated 180 days, one fixed random seed (68), rewards on in every module, starting from a new save.
+**Historical snapshot:** measured after the pace of rules version 53, not the current rules. Simulated 180 days, one fixed random seed (68), rewards on in every module, starting from a new save. Regenerate before using these figures to assess current balance.
 
 ## Result
 
@@ -65,7 +65,7 @@ Actions the ledger recorded over 180 days.
 
 **Stand-ins:** the 8,000 steps are sent to `GameStore.heal` as 4 step payments (the count `HealRules.stepPayments` gives), not read through a health import. Cooking calls `BaseStore.cooked` without a saved recipe.
 
-**By hand (cross-check only, not used in the tables above):** thresholds divided into the assumed day. Differences come from rounding over 180 days and from random perks.
+**By hand (illustration only, not a cross-check):** these calculations divide the unmultiplied actions by the thresholds and omit pace multipliers and other effects. They are not directly comparable to the simulated totals.
 
 | Module | By hand, finds per day | Sum | Simulated |
 |---|---|---|---|
