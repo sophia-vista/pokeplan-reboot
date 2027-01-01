@@ -55,7 +55,7 @@ Until 28 December 2026 a merge was published without a test run on GitHub (REP-3
 - **Changelog fragments are checked in `jvmTest`.** Eight of the 100 runs up to 28 December 2026 failed because a fragment began with `change`, which showed only after the merge.
 - `tools/update/test_release_workflow.py` is part of `jvmTest` and fails when one of these rules is lost.
 
-The [test tiers](../pokelife/ARCHITECTURE/TEST_STRATEGY.md) keep the standard pre-merge gate. Release runs fresh tests with a short list of detailed Compose exclusions. A branch dispatch also runs the complete suite, even after a failed release check. The longer branch job allowance accounts for hundreds of opt-in screenshot scenarios. The release job retains its 40 minute limit. Compare step durations and the JUnit XML counts in the logs separately. Class times overlap across workers.
+The [test tiers](../pokelife/ARCHITECTURE/TEST_STRATEGY.md) keep the standard pre-merge gate. Release runs fresh tests with a short list of detailed Compose exclusions. From 29 December 2026 to 1 January 2027 that list also held the design source checks (`CopyBudgetTest`, `TokenBudgetTest`, `MiddleDotTest`, `DegreeSignTest`), so a change to a screen passed the gate without them. They only read source and take seconds, so they are back in release; slow picture and spacing checks stay out (owner: no slow releases). A branch dispatch also runs the complete suite, even after a failed release check. The longer branch job allowance accounts for hundreds of opt-in screenshot scenarios. The release job retains its 40 minute limit. Compare step durations and the JUnit XML counts in the logs separately. Class times overlap across workers.
 
 ### An old commit cannot replace a newer app
 

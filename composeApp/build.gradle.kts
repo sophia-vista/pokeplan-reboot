@@ -200,7 +200,6 @@ require(testTier in setOf("standard", "release", "full"))
 val detailedChecks = listOf(
     "world.TeamPickerTest", "RedrawInPlaceTest", "TextCentreTest", "PixelGlideTest",
     "RevealMotionTest", "PixelMotionTest", "PixelMotionLookTest", "LayoutSpacingTest",
-    "CopyBudgetTest", "TokenBudgetTest", "MiddleDotTest", "DegreeSignTest",
     "ItemIconAssetsTest", "PmdAssetsTest", "PmdLooksTest",
     "SfxAssetsTest", "StatusEmoteAssetsTest", "StoryMapsAssetTest", "battle.MoveEffectAssetsTest",
     "launcher.FloorAssetsTest", "launcher.TrapFxAssetsTest",

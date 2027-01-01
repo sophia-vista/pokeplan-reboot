@@ -243,6 +243,7 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers. Keys si
 - **Long text** (notes, journal, memories, recipes) is in pixel letters, with a switch in Settings to the phone's plain letters.
 - Nothing in the app is smaller than 16 sp. Widgets use 15 for a title and 13 for the rest.
 - When a screen seems to need another size, use weight, colour or spacing.
+- **One large heading on a page:** the title of its main box, such as Today. Every other group heading, a folded section's included, is small and bold, 18 sp (owner, 1 January 2027). Not built everywhere yet (REP-327).
 - **Bold is for group headings, totals and the picked tab.** Everything else in a list is regular, one amount included, so figures line up. Second lines are InkSoft.
 - Line height equals the font size. A wrapped line gets no extra gap, and bitmap titles get no letter spacing.
 - Titles, labels and buttons use the PMD dialogue font. Body and typed text use the Pokémon DP font. A box title always uses the title font; bold body text names an item inside the box.
