@@ -8,35 +8,26 @@ A rule is written once, in the file that owns it. Other files link to it.
 
 | Topic | Owner |
 |---|---|
-| What the app is, its modules, its principles and limits | `PRODUCT_BIBLE.md` |
-| Open work, what comes first, questions for the owner, what was dropped | `IMPLEMENTATION_BACKLOG.md` |
-| The approved drawings, and how to build a screen | `DRAWINGS/README.md` |
-| **Life modules** | `MODULES/PLAN.md`, `CARE.md`, `HEAL.md`, `MINT.md`, `BASE.md`, `LINK.md` |
-| **Tools** | `MODULES/GEAR.md` |
-| **WORLD**: the map, teams, jobs, Town, Journal, Game Corner | `MODULES/WORLD.md` |
-| WORLD's stories: how they read and how a scene is written | `FEATURES/STORIES.md` |
-| WORLD's region games: what they share, and Kanto, Sinnoh, Unova, Kalos, Alola, Galar, Paldea, Hisui | `MODULES/REGION_GAMES.md` |
-| The four region games with a file of their own | `MODULES/RESCUE_BASE.md`, `DEEP_DIVE.md` (Guild Expedition), `CONTESTS.md`, `POKEATHLON.md` |
-| Pokémon rules: finding, owning, party, buddy, levels, Lures, special Pokémon, Pokédex, Bag, the full collection | `FEATURES/POKEMON_ECOSYSTEM.md` |
-| Screens, shared parts, navigation, spacing, type, colour, motion, wording | `FEATURES/DESIGN_SYSTEM.md` |
-| Launcher, widgets, quick tiles | `FEATURES/LAUNCHER.md` |
-| Art and sound policy | `FEATURES/ASSETS_AND_AUDIO.md` |
-| Saved places | `FEATURES/PLACES.md` |
-| Files from an AI app; note files | `FEATURES/AI_FORMAT.md`, `FEATURES/NOTES_FORMAT.md` |
-| Reminders engine, permissions, imports, connections, privacy | `ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md` |
-| Storage, backups, migrations, sealing | `ARCHITECTURE/DATA_AND_MIGRATIONS.md` |
-| How things are tested | `ARCHITECTURE/TEST_STRATEGY.md` |
+| What the app is, its modules, its principles and limits | [PRODUCT_BIBLE.md](PRODUCT_BIBLE.md) |
+| Open work, what comes first, questions for the owner, what was dropped | [IMPLEMENTATION_BACKLOG.md](IMPLEMENTATION_BACKLOG.md) |
+| The approved drawings, and how to build a screen | [DRAWINGS/README.md](DRAWINGS/README.md) |
+| **Life modules** | [MODULES/PLAN.md](MODULES/PLAN.md), [CARE.md](MODULES/CARE.md), [HEAL.md](MODULES/HEAL.md), [MINT.md](MODULES/MINT.md), [BASE.md](MODULES/BASE.md), [LINK.md](MODULES/LINK.md) |
+| **Tools** | [MODULES/GEAR.md](MODULES/GEAR.md) |
+| **WORLD**: the map, teams, jobs, Town, Journal, Game Corner | [MODULES/WORLD.md](MODULES/WORLD.md) |
+| WORLD's stories: how they read and how a scene is written | [FEATURES/STORIES.md](FEATURES/STORIES.md) |
+| WORLD's region games: what they share, and Kanto, Sinnoh, Unova, Kalos, Alola, Galar, Paldea, Hisui | [MODULES/REGION_GAMES.md](MODULES/REGION_GAMES.md) |
+| The four region games with a file of their own | [MODULES/RESCUE_BASE.md](MODULES/RESCUE_BASE.md), [DEEP_DIVE.md](MODULES/DEEP_DIVE.md) (Guild Expedition), [CONTESTS.md](MODULES/CONTESTS.md), [POKEATHLON.md](MODULES/POKEATHLON.md) |
+| Pokémon rules: finding, owning, party, buddy, levels, Lures, special Pokémon, Pokédex, Bag, the full collection | [FEATURES/POKEMON_ECOSYSTEM.md](FEATURES/POKEMON_ECOSYSTEM.md) |
+| Screens, shared parts, navigation, spacing, type, colour, motion, wording | [FEATURES/DESIGN_SYSTEM.md](FEATURES/DESIGN_SYSTEM.md) |
+| Launcher, widgets, quick tiles | [FEATURES/LAUNCHER.md](FEATURES/LAUNCHER.md) |
+| Art and sound policy | [FEATURES/ASSETS_AND_AUDIO.md](FEATURES/ASSETS_AND_AUDIO.md) |
+| Saved places | [FEATURES/PLACES.md](FEATURES/PLACES.md) |
+| Files from an AI app; note files | [FEATURES/AI_FORMAT.md](FEATURES/AI_FORMAT.md), [FEATURES/NOTES_FORMAT.md](FEATURES/NOTES_FORMAT.md) |
+| Reminders engine, permissions, imports, connections, privacy | [ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md](ARCHITECTURE/INTEGRATIONS_AND_PRIVACY.md) |
+| Storage, backups, migrations, sealing | [ARCHITECTURE/DATA_AND_MIGRATIONS.md](ARCHITECTURE/DATA_AND_MIGRATIONS.md) |
+| How things are tested | [ARCHITECTURE/TEST_STRATEGY.md](ARCHITECTURE/TEST_STRATEGY.md) |
 
-**Beside this folder,** describing what the code does today:
-
-| Topic | File |
-|---|---|
-| Amounts: what each action pays, prices, caps, measured pace | `docs/economy.md` |
-| Formulas and tables: stats, levels, eggs, help, ranks | `docs/design.md` |
-| Where the code lives and where data is saved | `docs/code-map.md` |
-| Where art and sound come from; what is still missing | `docs/assets.md`, `docs/ASSETS/OPEN_ITEMS.md` |
-| Why pieces of code are the way they are | `docs/decisions/` |
-| What shipped in each version | `CHANGELOG.md`, `changes/` |
+Everything outside this folder, describing the code today, the assets, decisions and history: [Documentation](../README.md).
 
 ## How a file is written
 

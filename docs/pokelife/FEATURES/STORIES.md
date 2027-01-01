@@ -44,7 +44,7 @@ Agreed on the opening, "A New Explorer", which is the model for the rest.
 
 ### Who is in it
 
-- **No humans** and no human-run organisations. A human role in a game becomes a believable Pokémon one: Team Plasma is a band of Purrloin and Liepard.
+- **No humans in stories** and no human-run organisations. A human role in a story becomes a believable Pokémon one: Team Plasma is a band of Purrloin and Liepard. The separate exceptions for silent humans in region games are in `../MODULES/REGION_GAMES.md`.
 - **The player** is the Witness, called by their own name (`{player}`). Do not give them long lines or a fixed personality.
 - **The buddy** (`{buddy}`) is always a Pokémon, with no human past. It has opinions, humour, fears and reactions. It is never only a way to deliver lines.
 - **Known stories keep their plots.** The original heroes keep what they achieved. The pair may watch, go along or do something beside them. Legendary and Mythical Pokémon keep their character.

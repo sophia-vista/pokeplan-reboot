@@ -210,7 +210,7 @@ private fun report(p: Parity, days: Int): String = buildString {
     val lagging = rate.entries.filter { it.value < median }.sortedBy { it.value }
     appendLine("# Module parity: Pokémon found on an ordinary active day (REP-068)")
     appendLine()
-    appendLine("Measurement only. No rule or number was changed. Simulated $days days, one fixed random seed (68), rewards on in every module, starting from a new save.")
+    appendLine("Measured with rules version ${app.pokeplan.core.reward.RewardRules.VERSION}. No rule or number was changed. Simulated $days days, one fixed random seed (68), rewards on in every module, starting from a new save.")
     appendLine()
     appendLine("## Result")
     appendLine()
@@ -252,7 +252,7 @@ private fun report(p: Parity, days: Int): String = buildString {
     appendLine()
     appendLine("**Stand-ins:** the 8,000 steps are sent to `GameStore.heal` as ${HealRules.stepPayments(8_000)} step payments (the count `HealRules.stepPayments` gives), not read through a health import. Cooking calls `BaseStore.cooked` without a saved recipe.")
     appendLine()
-    appendLine("**By hand (cross-check only, not used in the tables above):** thresholds divided into the assumed day. Differences come from rounding over $days days and from random perks.")
+    appendLine("**By hand (illustration only, not a cross-check):** these calculations divide the unmultiplied actions by the thresholds and omit pace multipliers and other effects. They are not directly comparable to the simulated totals.")
     appendLine()
     appendLine("| Module | By hand, finds per day | Sum | Simulated |")
     appendLine("|---|---|---|---|")
