@@ -483,7 +483,7 @@ private fun GameStore.worldLegends() {
                 else -> quest.clears
             }
             val marked = d.copy(world = d.world.copy(legends = d.world.legends + quest.id, legendClears = d.world.legendClears + (quest.id to mark)))
-            if (baseline) marked else meetSpecial(marked, quest.speciesId, form, GameStore.WORLD_SOURCE).first
+            if (baseline) marked else meetSpecial(marked, quest.speciesId, form, GameStore.WORLD_SOURCE, app.pokeplan.core.special.SpecialMeetings::worldShinyChance).first
         }
     }
 }

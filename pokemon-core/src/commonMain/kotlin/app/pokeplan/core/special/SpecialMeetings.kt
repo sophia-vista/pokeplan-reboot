@@ -7,6 +7,8 @@ import kotlin.random.Random
 object SpecialMeetings {
     fun shinyChance(metSinceShiny: Int): Double = (0.02 + 0.08 * metSinceShiny).coerceAtMost(1.0)
 
+    fun worldShinyChance(metSinceShiny: Int): Double = if (metSinceShiny >= 49) 1.0 else (metSinceShiny + 1) / 100.0
+
     fun owns(owned: List<OwnedPokemon>, speciesId: Int, form: String, shiny: Boolean): Boolean {
         val regional = app.pokeplan.core.dex.Dex.form(form)?.kind == FormKind.REGIONAL
         return owned.any {
