@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import androidx.compose.foundation.layout.padding
 import app.pokeplan.ui.theme.GroupBox
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

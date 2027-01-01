@@ -1,5 +1,6 @@
 package app.pokeplan.ui.pokemon
 
+import androidx.compose.foundation.layout.padding
 import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.theme.Sizes
 import androidx.compose.foundation.background

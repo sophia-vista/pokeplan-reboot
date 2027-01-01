@@ -1,5 +1,6 @@
 package app.pokeplan.ui.integrations
 
+import androidx.compose.foundation.layout.padding
 import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.dayMonth
 import androidx.compose.foundation.layout.Arrangement
