@@ -134,8 +134,12 @@ Stock and Shopping are pages of their own. Things holds items and their warranti
 - Substitutions belong to the ingredient use or component they were authored for. They show a starting amount where authored, what changes in flavour or texture, and cautions. They are never applied automatically.
 - Tips and guides are shown only when explicitly linked to a recipe, step, component, framework or ingredient. Safety limits appear at the applicable step and in the Learn entry, with sources and review dates. Ordinary explanations are expandable. Returning from a guide keeps the recipe step and framework choices.
 - Built-in content is versioned JSON in `assets/cooking/library.json`, packaged into the app for offline use. Stable ids identify entries.
-- Personal components, substitutions, notes and favourites stay in BASE. Creating and editing them never edits repository files. A full custom framework editor is deferred; saving a personal recipe from a built-in framework is supported.
-- These personal fields travel with the BASE Recipes export and erase, and older backups without them still open with empty values. Deleting a personal component removes its links without changing saved recipes.
+- The player makes their own **parts** and **frameworks**. Both stay in BASE and creating or editing them never edits repository files. Starters are read only: **Duplicate to edit** makes an own copy.
+- A part has a type (Aromatics, Protein, Liquid, Slow add-in, Quick greens, Vegetable, Topping, Sauce, Base or one the player names), the servings it is written for, ingredients, optional steps and **Ready to eat?** (fully cooked, chicken, ground beef or other raw meat). A framework slot takes parts by type.
+- A framework has ordered slots, each with a name, the types it takes, one or many picks, required or optional, and a step used when the picked part has none. It has final steps and the slot before which raw meat is checked.
+- **Servings:** the builder asks. Each part scales from its own servings. Ingredients marked to stay one batch do not scale, also later in the saved recipe. A sauce stays one batch unless the player changes it. A starter part with a yield is one batch; other starter parts count per serving. A part with no servings is left as written.
+- **Raw meat:** a raw part always adds a "cooked through" step before the framework's chosen slot (the final steps if none), and never before the part itself. Chicken is 74?C (165?F) and ground beef 71?C (160?F), with the sourced tip. Other raw meat gets no number. The app cannot judge cooking time from typed steps, so it does not try.
+- These personal fields, frameworks included, travel with the BASE Recipes export and erase, and older backups without them still open with empty values. Deleting a personal component removes its links without changing saved recipes.
 
 ### The house
 

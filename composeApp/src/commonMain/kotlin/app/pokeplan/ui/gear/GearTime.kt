@@ -89,7 +89,7 @@ internal fun TimerTool(model: AppModel, onUse: () -> Unit) {
             }
         }
     }
-    Column {
+    if (timers.any { !it.finished }) app.pokeplan.ui.theme.GroupBox {
         timers.filter { !it.finished }.forEach { t ->
             val left = t.leftAt(now)
             Row(Modifier.fillMaxWidth().padding(vertical = Spacing.S), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {

@@ -56,8 +56,8 @@ internal fun FootedPage(foot: (@Composable RowScope.() -> Unit)?, content: @Comp
 }
 
 @Composable
-internal fun OpenSection(content: @Composable () -> Unit) {
-    app.pokeplan.ui.theme.GroupBox {
+internal fun OpenSection(title: String? = null, content: @Composable () -> Unit) {
+    app.pokeplan.ui.theme.GroupBox(title) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) { content() }
     }
 }

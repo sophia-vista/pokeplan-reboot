@@ -6,7 +6,6 @@ import app.pokeplan.ui.screens.StatRow
 import app.pokeplan.kit.plural
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -17,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
@@ -43,7 +41,6 @@ import app.pokeplan.ui.theme.Spacing
 import kotlinx.coroutines.delay
 import app.pokeplan.ui.pokemon.label
 import app.pokeplan.ui.screens.PixelTimeField
-import app.pokeplan.ui.screens.TabButton
 import app.pokeplan.ui.screens.label
 
 @Composable
@@ -70,9 +67,8 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
     val read = preview?.read ?: app.pokeplan.heal.ProviderRead(emptyList(), 0, 0)
     val plan = preview?.plan ?: app.pokeplan.heal.HealImportPlan(emptyList(), 0, 0)
     val previewShowing = !plan.isEmpty && dismissed != seen.screens.size
-    OpenSection {
+    OpenSection("Huawei Health") {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Huawei Health")
             if (!state.installed) Text("Huawei Health is not installed", style = MaterialTheme.typography.bodyLarge)
             else {
                 StatRow("Screen reading", if (state.screenReading) "On" else "Off")
@@ -173,11 +169,7 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
             if (state.installed) {
                 PixelTitle("Remind me to read", Modifier.padding(top = Spacing.S))
                 val every = settings.huaweiEveryDays
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                    TabButton("Off", every == null, { heal.setHuaweiReminder(null, settings.huaweiRemindAt) }, Modifier.weight(1f))
-                    TabButton("Nightly", every == 1, { heal.setHuaweiReminder(1, settings.huaweiRemindAt) }, Modifier.weight(1f))
-                    TabButton("Weekly", every == 7, { heal.setHuaweiReminder(7, settings.huaweiRemindAt) }, Modifier.weight(1f))
-                }
+                app.pokeplan.ui.screens.PageTabs(listOf(null, 1, 7), every, { if (it == null) "Off" else if (it == 1) "Nightly" else "Weekly" }) { heal.setHuaweiReminder(it, settings.huaweiRemindAt) }
                 if (every != null) PixelTimeField(settings.huaweiRemindAt, { t -> t?.let { heal.setHuaweiReminder(every, it) } }, ModuleAccent.HEAL.accent, label = "At")
             }
             if (!seen.isEmpty) Accordion("Seen", summary = "${plural(seen.screens.size, "page")}, ${plural(seen.notifications.size, "notification")}") {

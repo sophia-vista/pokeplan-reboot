@@ -1,5 +1,6 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.Rule
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -26,18 +27,15 @@ import app.pokeplan.ui.ItemIcon
 import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
-import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import app.pokeplan.app.martBuy
 
 @Composable
 internal fun MartView(model: AppModel) {
     listOf("Candies" to Shop.stock.filter { Items.category(it.first) == ItemCategory.CANDY }, "Berries" to Shop.stock.filter { Items.category(it.first) != ItemCategory.CANDY })
         .forEach { (title, offers) ->
-            SectionLabel(title)
-            TextBox {
+            GroupBox(title) {
                 Column {
                     offers.forEachIndexed { index, (id, price) ->
                         if (index > 0) Rule()

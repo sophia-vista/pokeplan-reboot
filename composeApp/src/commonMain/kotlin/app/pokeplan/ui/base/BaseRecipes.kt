@@ -1,5 +1,6 @@
 package app.pokeplan.ui.base
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.screens.kept
 import app.pokeplan.ui.screens.formDraft
@@ -93,6 +94,9 @@ internal class RecipesState(shared: String?) {
     var guideOverlayId by mutableStateOf<String?>(null)
     var addingComponent by mutableStateOf(false)
     var editingComponentId by mutableStateOf<String?>(null)
+    var addingFramework by mutableStateOf(false)
+    var editingFrameworkId by mutableStateOf<String?>(null)
+    var builderServings by mutableStateOf(4)
     var addingSubstitution by mutableStateOf(false)
     var editingSubstitutionId by mutableStateOf<String?>(null)
     var builderSelections by mutableStateOf<Map<String, FrameworkSelection>>(emptyMap())
@@ -216,11 +220,30 @@ internal fun RecipesTab(model: AppModel, state: RecipesState, openId: String?, o
                 PixelButton("Back", { state.editingComponentId = null }, Modifier.fillMaxWidth(), Pixel.InkSoft)
                 return
             }
-            val lib = library
-            if (lib != null) PersonalComponentForm(model, lib, editing,
+            PersonalComponentForm(model, editing,
                 onSaved = { id -> state.addingComponent = false; state.editingComponentId = null; state.section = RecipesSection.EXPLORE; state.openRef = LibraryRef(LibraryHitKind.PERSONAL_COMPONENT, id) },
                 onCancel = { state.addingComponent = false; state.editingComponentId = null },
-            ) else PixelButton("Back", { state.addingComponent = false; state.editingComponentId = null }, Modifier.fillMaxWidth(), Pixel.InkSoft)
+            )
+            return
+        }
+        state.addingFramework || state.editingFrameworkId != null -> {
+            val editing = state.editingFrameworkId?.let { id -> data.cookingFrameworks.firstOrNull { it.id == id } }
+            if (state.editingFrameworkId != null && editing == null) {
+                PixelButton("Back", { state.editingFrameworkId = null }, Modifier.fillMaxWidth(), Pixel.InkSoft)
+                return
+            }
+            fun close() { state.addingFramework = false; state.editingFrameworkId = null }
+            FrameworkForm(model, editing,
+                onSaved = { id -> close(); state.resetChoices(state.builderSelections.keys.toSet()); state.section = RecipesSection.EXPLORE; state.openRef = LibraryRef(LibraryHitKind.FRAMEWORK, id) },
+                onCancel = ::close,
+                onDelete = {
+                    val before = model.baseData
+                    model.base.deleteCookingFramework(state.editingFrameworkId.orEmpty())
+                    close()
+                    state.openRef = null
+                    model.offerUndo("Deleted: framework", model.base.undoTo(before))
+                },
+            )
             return
         }
         state.addingSubstitution || state.editingSubstitutionId != null -> {
@@ -298,17 +321,19 @@ internal fun RecipesTab(model: AppModel, state: RecipesState, openId: String?, o
     }
     if (shown.isEmpty()) Text(if (state.favoritesOnly) "No favorite recipes yet." else "No recipe matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     message?.let { Report(model, it, NoticeTone.INFO) }
-    shown.forEachIndexed { i, r ->
-        if (i > 0) Rule()
-        androidx.compose.runtime.key(r.id) {
-            app.pokeplan.ui.screens.SwipeRow({ delete(r.id) }, "Delete recipe", model.stillMotion()) {
-                RecordRow(
-                    title = r.name,
-                    detail = listOf(r.category, RecipeRules.detail(r)).filter { it.isNotBlank() }.joinToString(", "),
-                    trail = { if (r.favorite) Glyph("heart", Pixel.Red, size = 20.dp, description = "Favorite") },
-                    onClick = { message = null; editId = null; onOpen(r.id) },
-                    onClickLabel = "Open the recipe",
-                )
+    if (shown.isNotEmpty()) app.pokeplan.ui.theme.GroupBox {
+        shown.forEachIndexed { i, r ->
+            if (i > 0) Rule()
+            androidx.compose.runtime.key(r.id) {
+                app.pokeplan.ui.screens.SwipeRow({ delete(r.id) }, "Delete recipe", model.stillMotion()) {
+                    RecordRow(
+                        title = r.name,
+                        detail = listOf(r.category, RecipeRules.detail(r)).filter { it.isNotBlank() }.joinToString(", "),
+                        trail = { if (r.favorite) Glyph("heart", Pixel.Red, size = 20.dp, description = "Favorite") },
+                        onClick = { message = null; editId = null; onOpen(r.id) },
+                        onClickLabel = "Open the recipe",
+                    )
+                }
             }
         }
     }
@@ -509,7 +534,7 @@ private fun RecipeEditor(
             PixelField(name, { name = it.take(RecipeRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Recipe", placeholder = "Add a recipe", singleLine = true, large = true, keyboardOptions = sentenceKeys)
         }
         FormDisclosure("Additional details", more, { more = !more }) {
-            Column {
+            GroupBox {
                 FormSetting("Category", category, editing, { editing = it }) {
                     PixelField(category, { category = it.take(app.pokeplan.base.BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Category, optional", singleLine = true, keyboardOptions = sentenceKeys)
                 }

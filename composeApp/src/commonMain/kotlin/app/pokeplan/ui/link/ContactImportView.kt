@@ -1,5 +1,6 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.app.platform.ContactSource
 import app.pokeplan.kit.Calendars
 import androidx.compose.foundation.layout.Arrangement
@@ -128,9 +129,8 @@ internal fun ContactImportView(model: AppModel, source: ContactSource, onClose: 
                 }
                 if (plan.unnamed > 0) Text("${plan.unnamed} without a name left out", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 val page = rows.sortedBy { it.kind != ImportKind.NEW }.take(shown)
-                page.forEachIndexed { i, row ->
-                    if (i == 0 || page[i - 1].kind != row.kind) Heading(if (row.kind == ImportKind.NEW) "New" else "Maybe already here")
-                    else Rule()
+                page.groupBy { it.kind }.forEach { (kind, same) -> GroupBox(if (kind == ImportKind.NEW) "New" else "Maybe already here") { same.forEachIndexed { i, row ->
+                    if (i > 0) Rule()
                     val on = row.key() in picked
                     RecordRow(
                         row.card.name, row.detail(), warn = row.kind == ImportKind.MAYBE,
@@ -146,7 +146,7 @@ internal fun ContactImportView(model: AppModel, source: ContactSource, onClose: 
                             Modifier.fillMaxWidth(), key = accent,
                         )
                     }
-                }
+                } } }
                 if (rows.size > shown) PixelButton("Show ${minOf(IMPORT_PAGE, rows.size - shown)} more of ${rows.size - shown}", { shown += IMPORT_PAGE }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 if (rows.isEmpty() && q.isNotEmpty()) Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 if (known.isNotEmpty()) Text(if (known.size == 1) "1 more is already in Link" else "${known.size} more are already in Link", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -210,8 +210,8 @@ internal fun ChangedPerson(model: AppModel, found: PersonChanges, onDone: (Int) 
     var choices by remember(found) { mutableStateOf(found.changes.map(ContactImport::startingChoice)) }
     fun set(i: Int, choice: ChangeChoice) { choices = choices.toMutableList().also { it[i] = choice } }
     Text("These differ from your phone. Link keeps its own unless you pick.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
-    Heading(LinkRules.displayName(person))
-    found.changes.forEachIndexed { i, change ->
+    GroupBox(LinkRules.displayName(person)) { found.changes.forEachIndexed { i, change ->
+        if (i > 0) Rule()
         val choice = choices[i]
         val what = change.field.label.lowercase()
         if (change.extra) {
@@ -229,8 +229,7 @@ internal fun ChangedPerson(model: AppModel, found: PersonChanges, onDone: (Int) 
                 PickRow("Also keep $other as another", "", choice.keepOther) { set(i, choice.copy(keepOther = !choice.keepOther)) }
             }
         }
-        Rule()
-    }
+    } }
     val count = found.changes.zip(choices).count { (change, choice) -> if (change.extra) choice.keepOther else choice.useTheirs || choice.keepOther }
     Actions {
         PixelButton(when (count) { 0 -> "Save changes"; 1 -> "Save 1 change"; else -> "Save $count changes" }, {

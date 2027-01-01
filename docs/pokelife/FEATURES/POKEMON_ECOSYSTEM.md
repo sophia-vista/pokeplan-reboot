@@ -17,7 +17,7 @@ One Pokémon world runs under every module. Doing something in real life finds, 
 - **Any evolution stage can be found,** not only the first. Each species is in its region at its line's rarity, weighted first stage 1, second 0.5, third 0.35 *(tune)*.
 - **Still missing something:** a species with an ordinary or a shiny copy missing is 12 times as likely as one with none *(tune)*. Its forms and looks come missing first, ordinary before shiny. A costume or rare form is as likely as any other.
 - **A shiny Lure,** rare, triples the shiny chance in its scope.
-- **Pace:** 95% of the shiny collection in 1.8 to 2.2 years of full use (six modules, 5 finds a day each). `./gradlew :plan-core:simulateCollection` checks it: 2.1 years. New Pokémon arrive about yearly, so the pace is not longer.
+- **Pace:** 95% of the shiny collection in 1.8 to 2.2 years of full use (six modules, 5 finds a day each). `./gradlew :plan-core:simulateCollection` checks it: 2.2 years. New Pokémon arrive about yearly, so the pace is not longer.
 
 ### What always holds
 
@@ -246,7 +246,7 @@ Built. Numbers are starting values *(tune)*. Lures work everywhere, not only in 
 
 ### Special Pokémon
 
-Built. Legendary, mythical, Ultra Beast and Paradox Pokémon each come by one way of their own, taken from the games. A special Lure is one more chance at some (see "Lures"). All numbers are *(tune)*. Every way finishes inside about 18 months for six modules in use.
+Built. Legendary, mythical, Ultra Beast and Paradox Pokémon each come by one way of their own, taken from the games. A special Lure is one more chance at some (see "Lures"). All numbers are *(tune)*. Every way finishes inside about 18 months for six modules in use, except WORLD quests and Guardians: their shiny ones are a long hunt of about 3.4 years.
 
 **A find** is one Pokémon a life module brings by its own actions: an egg, a method opening or an outbreak. Rewards off gives none, and one import gives at most one.
 
@@ -268,7 +268,7 @@ Built. Legendary, mythical, Ultra Beast and Paradox Pokémon each come by one wa
 | **Evolution** | A shiny comes from a shiny | Cosmoem, Silvally, Urshifu, Naganadel, Melmetal |
 
 - **WORLD places:** after its Guardian, every 10th clear of Ultra Megalopolis opens a wormhole choice, and every 10th clear of Area Zero a choice of 3 Paradox Pokémon.
-- **A special meeting** is shiny with chance `2% + 8% × times met since the last shiny`, so the 14th is certain. A shiny always joins. An ordinary one joins only if that species and form is not owned in ordinary colour. Any other meeting only raises the count.
+- **A special meeting** is shiny with chance `2% + 8% × times met since the last shiny`, so the 14th is certain. **WORLD quests and Guardians are rarer** (owner, 1 January 2027): 1% at first, 1% more for each meeting since the last shiny, and the 50th is certain. A shiny always joins. An ordinary one joins only if that species and form is not owned in ordinary colour. Any other meeting only raises the count.
 - **Offers** put missing ordinary first, then missing shiny, then any.
 - The module ways open at Trainer rank (feature "Special Pokémon"). WORLD's ways follow WORLD's own locks.
 - The general quests are gone. A save with quests still loads, and Pokémon already earned stay.

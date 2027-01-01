@@ -183,8 +183,9 @@ Not built (REP-221): a single line for every setting inside the module Settings 
 - **A module page has one framed box, its main one** (owner, 24 December 2026). On a today screen it is Today. On a section page it is the page's summary, where the page has one. Every other group is a `GroupBox`: a bold heading on the box's edge and a thin-edged box (owner, 28 December 2026: "main box only"). Pages move to it one group of modules at a time (REP-400).
 - **Settings pages** open with one box where a Pokémon speaks, then open sections.
 - **No dialogue boxes** on pages for writing and reading (notes, journal, memories, recipes), forms and calendars, apart from the page's one summary box.
-- **The thick game frame always stays** on Pokémon moments (hatching, finds, evolution, reward messages), WORLD, questions, Home's Today box, locked and empty modules, and a shopkeeper or visitor speaking.
-- **One frame per group.** No box inside a box and no box round every row. Rows use spacing or a thin divider.
+- **The thick game frame always stays** on Pokémon moments (hatching, finds, evolution, reward messages), WORLD story and speaking boxes, each region game's main summary, questions, Home's Today box, locked and empty modules, and a shopkeeper or visitor speaking.
+- **A region game page** keeps its own look in the scene and the pieces you play with. Its menus, lists, prices, records and upgrades are `GroupBox`es, and its main key stays at the foot.
+- **One frame per group.** No box inside a box and no box round every row. To pick one Pokémon from a list, `GamePokemonRow` in a `GroupBox` marks the picked row with a wash and a tick. Rows use spacing or a thin divider.
 - A box grows with its content. No fixed height for boxes, cards, fields or buttons.
 - **Nothing is smooth.** Corners may be rounded, but always in stair steps of whole 2 dp art pixels, drawn in code (`pixelRound`; owner, 28 December 2026). Swatches, badges and dots are pixel squares. A circle that must be one (the breathing circle, the compass, map markers) is a stepped pixel disc. Material's rounded fields, switches, sliders and menus are not used.
 - No coloured strip down the left edge of a card. Shadows are short and rare. The only texture is the dithered background, which no screen paints over.
@@ -220,7 +221,9 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers. Keys si
 | `Target` | 48 | Smallest touch target, both ways |
 
 - Every scrolling page uses the one page frame: 16 on every side, 16 between boxes. A page never sets its own margins.
-- A `GroupBox` keeps 16 inside sideways and 8 up and down, so its first and last lines never touch the edge, with each row adding its own padding.
+- A `GroupBox` keeps 16 inside sideways and 8 up and down, so its first and last lines never touch the edge, with each row adding its own padding. Its title stands above the box, never inside it.
+- A `Rule` or `GroupLine` only shows between two rows: the group hides one that lands on its first or last edge, so a row may always draw its own.
+- A `GroupBox` inside another box draws no frame of its own, only its title and rows.
 - Space between groups is larger than space inside them.
 - **Keys that do the same kind of job have one height** on every page, and keys in one group line up in equal widths.
 - **Text never touches a frame.** Every box keeps its `BoxX` and `BoxY`.
@@ -323,7 +326,7 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers. Keys si
 7. A form box has 16 dp inside instead of 24. Short pairs (a time and "Now") share a line.
 8. An error replaces the helper line under its field and is announced. What was typed is kept.
 
-**One style for every form** (built 27 December 2026 with `FormSetting`; not yet the food form, memory form, routine steps, tracker, question sets and quick add). The title or figure is large at the top. Below it each setting is one line: its name, what is set, and a tap to change it. **Save** is the one key at the foot. A form that needs something special is shown to the owner first.
+**One style for every form** (built 27 December 2026 with `FormSetting`; not yet the food form, memory form, routine steps, tracker, question sets and quick add). The title or figure is large at the top. Below it each setting is one line: its name, what is set, and a tap to change it. Settings sit together in a `GroupBox`, also inside a `FormDisclosure`. **Save** is the one key at the foot. A form that needs something special is shown to the owner first.
 
 **Exact entry.** Every date, time and length can be typed, not only picked. One input per value: a date is a row of keys whose last one opens the calendar and a typed box; a time or a length is its keys and one typed box. No nudge keys and no second line echoing the value. A valid value applies at once and is rewritten in the app's own spelling when the box loses focus. A text that is not a value says what the box takes. A number that could be read two ways is never guessed. A record's date can be corrected later; that never pays and never takes back.
 

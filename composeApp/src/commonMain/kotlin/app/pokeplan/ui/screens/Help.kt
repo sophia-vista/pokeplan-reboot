@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.ui.theme.GroupBox
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,9 +20,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import app.pokeplan.ui.theme.Pixel
-import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 
 internal data class HelpItem(val question: String, val answer: String)
 
@@ -121,8 +120,7 @@ internal val helpTopics = listOf(
 @Composable
 internal fun HelpView() {
     helpTopics.forEach { topic ->
-        SectionLabel(topic.title)
-        TextBox {
+        GroupBox(topic.title) {
             Column {
                 topic.items.forEachIndexed { i, item ->
                     if (i > 0) Rule()

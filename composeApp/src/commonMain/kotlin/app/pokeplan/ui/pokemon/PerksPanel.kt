@@ -1,5 +1,7 @@
 package app.pokeplan.ui.pokemon
 
+import androidx.compose.foundation.layout.padding
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.app.canHold
 import app.pokeplan.ui.theme.PillFlow
 import app.pokeplan.ui.theme.Sizes
@@ -50,10 +52,8 @@ import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.ItemIcon
 import app.pokeplan.ui.theme.ListRow
 import app.pokeplan.ui.theme.Pixel
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.PixelBar
 import app.pokeplan.ui.theme.PixelButton
-import app.pokeplan.ui.theme.TextBox
 import kotlin.math.roundToInt
 import app.pokeplan.app.holdItem
 import app.pokeplan.app.perkSources
@@ -112,9 +112,8 @@ fun PartyPerksCard(model: AppModel) {
     val sources = store.perkSources
     val buddy = model.data.player.planLead
     var open by remember { mutableStateOf(false) }
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Party perks")
+    GroupBox("Party perks") {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (!store.sees(Feature.PERKS)) {
                 Text(PERKS_LOCKED, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 return@Column
@@ -148,9 +147,8 @@ fun CarePerksCard(model: AppModel) {
     val party = player.partyOf(PartyIds.CARE)
     val totals = CarePerks.total(lead, party, model.data.player.guardianOf(app.pokeplan.core.pokemon.PartyIds.CARE), model.data.player.buddy)
     var open by remember { mutableStateOf(false) }
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Care perks")
+    GroupBox("Care perks") {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (!model.store.sees(Feature.PERKS)) {
                 Text(PERKS_LOCKED, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 return@Column
@@ -183,9 +181,8 @@ fun HealPerksCard(model: AppModel) {
     val lead = player.healLead
     val party = player.partyOf(PartyIds.HEAL)
     val totals = HealPerks.total(lead, party, model.data.player.guardianOf(app.pokeplan.core.pokemon.PartyIds.HEAL), model.data.player.buddy)
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Heal perks")
+    GroupBox("Heal perks") {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (!model.store.sees(Feature.PERKS)) {
                 Text(PERKS_LOCKED, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 return@Column
@@ -205,9 +202,8 @@ fun MintPerksCard(model: AppModel) {
     val lead = player.mintLead
     val party = player.partyOf(PartyIds.MINT)
     val totals = MintPerks.total(lead, party, model.data.player.guardianOf(app.pokeplan.core.pokemon.PartyIds.MINT), model.data.player.buddy)
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Mint perks")
+    GroupBox("Mint perks") {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (!model.store.sees(Feature.PERKS)) {
                 Text(PERKS_LOCKED, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 return@Column
@@ -227,9 +223,8 @@ fun BasePerksCard(model: AppModel) {
     val lead = player.baseLead
     val party = player.partyOf(PartyIds.BASE)
     val totals = BasePerks.total(lead, party, model.data.player.guardianOf(app.pokeplan.core.pokemon.PartyIds.BASE), model.data.player.buddy)
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Base perks")
+    GroupBox("Base perks") {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (!model.store.sees(Feature.PERKS)) {
                 Text(PERKS_LOCKED, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 return@Column
@@ -249,9 +244,8 @@ fun LinkPerksCard(model: AppModel) {
     val lead = player.linkLead
     val party = player.partyOf(PartyIds.LINK)
     val totals = LinkPerks.total(lead, party, model.data.player.guardianOf(app.pokeplan.core.pokemon.PartyIds.LINK), model.data.player.buddy)
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Link perks")
+    GroupBox("Link perks") {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (!model.store.sees(Feature.PERKS)) {
                 Text(PERKS_LOCKED, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 return@Column

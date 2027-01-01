@@ -13,6 +13,10 @@ Each drawing shows the look the owner said yes to in December 2026. All names, a
 7. Pictures: `ScreenshotTest.kt` with `-Pscreenshots`, filled with example data, in light, dark and font size 1.3. Look for cut text, uneven gaps and empty pages.
 8. **Done means:** rules met, tests pass, and the owner said yes after seeing three pictures side by side for each changed screen: before, the approved design, and the design as built. Say where the build differs. Then delete the row, move its lines in the module file from "Decided, not built" to "As built", and add a fragment in `changes/`.
 
+## Making a new drawing
+
+New drawings come from OpenDesign (the `open-design` skill). Options stay outside Git. Only the one the owner says yes to is saved here as a PNG, with a row in the table below.
+
 ## Which drawing belongs to which row
 
 Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
@@ -64,5 +68,5 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 | `module-scenes` | Built | `screens/ModuleStage.kt` | - |
 | `home`, `frames` | Built (Home); REP-177 (fewer frames in BASE, CARE, LINK and WORLD) | `screens/Home.kt`, every module page | - |
 | `ai-import` | Built | `screens/AiPromptPage.kt`, `ShareScreen.kt` | The prompt page is built; the third frame is Add to PokéLife instead |
-
-**No drawing yet:** the launcher's calendar page (REP-227, the owner did not pick the one shown).
+| `calendar-widget` | REP-227, built | `launcher/LauncherWidgets.kt` | The box is the launcher's dialogue box in Plan's orange, not a plain near-black panel (owner, 1 January 2027) |
+| `cooking-creator` | Built | `base/CookingCreatorUI.kt`, `CookingLibraryUI.kt` | My kitchen is a group at the top of Explore; servings scaling marks are chips; parts also keep a Summary field |

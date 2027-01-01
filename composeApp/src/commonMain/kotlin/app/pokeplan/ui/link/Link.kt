@@ -1,5 +1,6 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.FormSetting
 import app.pokeplan.ui.screens.SwipeRow
 import app.pokeplan.ui.screens.rowTap
@@ -430,22 +431,16 @@ private fun PeopleScreen(model: AppModel, openPokemon: (String) -> Unit) {
             }
         }
         if (data.people.isEmpty() && !adding) Text("No people yet. Add your first person.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
                 if (data.people.isNotEmpty()) {
                     if (people.isEmpty()) Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     val upTo = shown
-                    if (people.isNotEmpty()) LinkColumn {
+                    if (people.isNotEmpty()) {
                         val firstMovable = people.indexOfFirst { !it.isMe }
                         val ids = people.map { it.id }
-                        var lastHeading: String? = null
-                        people.take(upTo).forEachIndexed { i, p ->
-                            if (sort == Sort.GROUP) {
-                                val heading = if (p.isMe) null else LinkRules.groupOf(data, p) ?: NO_GROUP
-                                if (heading != null && heading != lastHeading) {
-                                    Heading(heading)
-                                    lastHeading = heading
-                                }
-                            }
+                        val rows = people.take(upTo).withIndex()
+                        val sections = if (sort == Sort.GROUP) rows.groupBy { (_, p) -> if (p.isMe) null else LinkRules.groupOf(data, p) ?: NO_GROUP } else mapOf(null to rows.toList())
+                        sections.forEach { (heading, inside) -> LinkColumn(heading) { inside.forEach { (i, p) ->
                             val sub = listOfNotNull(p.category.takeIf { it.isNotBlank() }, p.organization.takeIf { it.isNotBlank() }).joinToString(", ")
                                 .ifEmpty { p.role }
                                 .ifEmpty { LinkRules.datesOf(data, p.id).firstOrNull { it.kind == DateKind.BIRTHDAY }?.let { "Birthday ${app.pokeplan.ui.AppFormats.dayMonth(it.month, it.day)}" }.orEmpty() }
@@ -464,7 +459,7 @@ private fun PeopleScreen(model: AppModel, openPokemon: (String) -> Unit) {
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { moveKeys() }
                             }
                             Rule()
-                        }
+                        } } }
                     }
                     if (people.size > upTo) PixelButton("Show ${minOf(DIRECTORY_PAGE, people.size - upTo)} more of ${people.size - upTo}", { shown = upTo + DIRECTORY_PAGE }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
                 }
@@ -604,7 +599,7 @@ internal fun PersonFollowUps(model: AppModel, p: Person) {
     var editing by remember(p.id) { mutableStateOf<String?>(null) }
     FormGroup {
         PixelField(title, { title = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "To do", placeholder = "Add something to do", singleLine = true, large = true, keyboardOptions = sentenceKeys)
-        Column {
+        GroupBox {
             FormSetting("Day", due?.let { app.pokeplan.ui.AppFormats.date(it) }.orEmpty(), editing, { editing = it }) {
                 DateField("Day", due, { due = it }, today, accent, optional = true)
             }
@@ -662,7 +657,7 @@ internal fun PersonForm(model: AppModel, p: Person, onDone: () -> Unit) {
     var editing by draft.kept("editing") { mutableStateOf<String?>(null) }
     FormStack {
         PixelField(name, { name = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Name", singleLine = true, large = true, keyboardOptions = wordKeys)
-        Column {
+        GroupBox {
             FormSetting("Phone", (listOf(phone) + morePhones).filter { it.isNotBlank() }.joinToString(", "), editing, { editing = it }) {
                 SeveralFields("phone", "a phone", phone, morePhones, phoneKeys) { main, more -> phone = main; morePhones = ArrayList(more) }
             }
@@ -692,7 +687,7 @@ internal fun PersonForm(model: AppModel, p: Person, onDone: () -> Unit) {
             }
         }
         FormDisclosure("Additional details", more, { more = !more }) {
-            Column {
+            GroupBox {
                 FormSetting("Called", preferred, editing, { editing = it }) {
                     PixelField(preferred, { preferred = it.take(LinkRules.FIELD_MAX) }, Modifier.fillMaxWidth(), label = "Called", singleLine = true, keyboardOptions = wordKeys)
                 }
@@ -763,7 +758,7 @@ internal fun DateForm(model: AppModel, initial: ImportantDate?, onDone: () -> Un
     FormStack {
         if (initial == null) PixelTitle("Add a date")
         PixelField(title, { title = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Title", singleLine = true, large = true, keyboardOptions = sentenceKeys)
-        Column {
+        GroupBox {
             FormSetting("Kind", kind.label, editing, { editing = it }) {
                 PixelChoice(DateKind.entries.toList(), kind, { it?.label ?: "" }, { k -> if (k != null) { kind = k; if (title.isBlank() || DateKind.entries.any { it.label == title }) title = k.label; editing = null } }, label = "Kind", key = accent)
             }
@@ -776,7 +771,7 @@ internal fun DateForm(model: AppModel, initial: ImportantDate?, onDone: () -> Un
             }
         }
         FormDisclosure("Additional details", more, { more = !more }) {
-            Column {
+            GroupBox {
                 ToggleRow("Every year", annual) { annual = it }
                 val people = data.people.filter { !it.archived || it.id == personId }
                 if (people.isNotEmpty()) FormSetting("Person", people.firstOrNull { it.id == personId }?.let(LinkRules::displayName) ?: "No one", editing, { editing = it }) {
@@ -858,13 +853,13 @@ internal fun FollowUpOptions(model: AppModel, f: FollowUp, onDone: () -> Unit) {
     var editing by remember(f.id) { mutableStateOf<String?>(null) }
     FormStack(Modifier.padding(bottom = Spacing.S)) {
         PixelField(title, { title = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Title", singleLine = true, large = true, keyboardOptions = sentenceKeys)
-        Column {
+        GroupBox {
             FormSetting("Day", due?.let { app.pokeplan.ui.AppFormats.date(it) }.orEmpty(), editing, { editing = it }) {
                 DateField("Day", due, { due = it }, model.store.today, accent, optional = true)
             }
         }
         FormDisclosure("Additional details", more, { more = !more }) {
-            Column {
+            GroupBox {
                 val people = data.people.filter { !it.archived || it.id == personId }
                 if (people.isNotEmpty()) FormSetting("Person", people.firstOrNull { it.id == personId }?.let(LinkRules::displayName) ?: "No one", editing, { editing = it }) {
                     PersonPicker(people, personId) { personId = it; editing = null }

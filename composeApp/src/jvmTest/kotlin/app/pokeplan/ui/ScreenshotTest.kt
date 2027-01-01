@@ -1589,13 +1589,6 @@ class ScreenshotTest {
         }
     }
 
-    private fun tapAthlon(scene: ImageComposeScene, x: Float, y: Float, settle: Int) {
-        val at = androidx.compose.ui.geometry.Offset(x, y)
-        scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at)
-        scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at)
-        repeat(settle) { frameNanos += 50_000_000; scene.render(frameNanos).close(); Thread.sleep(50) }
-    }
-
     @Test
     fun athlon() {
         val store = started()
@@ -1605,25 +1598,35 @@ class ScreenshotTest {
         val ids = store.data.player.pokemon.filter { it.speciesId in listOf(78, 68, 18) }.map { it.id }
         val model = AppModel(store)
         model.worldSection = app.pokeplan.ui.world.WorldSection.ATHLON
-        fun shoot(name: String, dark: Boolean = false, scale: Float = 1f, tap: Pair<Float, Float>? = null) =
-            render(name, height = 1400, frames = 40, fontScale = scale, interact = { scene -> tap?.let { tapAthlon(scene, it.first, it.second, 130) } }) {
+        fun words(n: SemanticsNode) = n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } + n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+        fun expect(scene: ImageComposeScene, name: String, page: String) {
+            val shown = scene.nodes().flatMap { words(it) }
+            check(shown.any { page in it }) { "$name: expected '$page', screen says ${shown.distinct()}" }
+        }
+        fun shoot(name: String, vararg taps: Pair<String, String>, dark: Boolean = false, scale: Float = 1f, page: String) =
+            render(name, height = 1400, frames = 40, fontScale = scale, interact = { scene ->
+                taps.forEach { (label, next) ->
+                    pressing(label)(scene)
+                    expect(scene, name, next)
+                }
+                expect(scene, name, page)
+            }) {
                 PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } }
             }
-        shoot("athlon-courses")
-        shoot("athlon-courses-dark", dark = true)
+        shoot("athlon-courses", page = "Speed course")
+        shoot("athlon-courses-dark", dark = true, page = "Speed course")
         for ((course, heats) in listOf("SPEED" to 0, "SPEED" to 1, "SPEED" to 2, "POWER" to 0, "SKILL" to 0)) {
+            val kind = app.pokeplan.world.Course.valueOf(course)
             store.athlonLeave()
-            store.athlonStart(app.pokeplan.world.Course.valueOf(course), ids)
+            store.athlonStart(kind, ids)
             repeat(heats) { store.athlonHeat(0.7, listOf(0.6, 0.9, 1.0)) }
-            shoot("athlon-between-$course-$heats")
-            shoot("athlon-play-$course-$heats", tap = 270f to if (heats == 0) 492f else 874f)
+            val event = store.data.world.athlon!!.next!!.label
+            shoot("athlon-between-$course-$heats", page = "${kind.label} course, event")
+            shoot("athlon-play-$course-$heats", "Play $event" to "$event court", page = "$event court")
         }
         store.athlonLeave()
-        shoot("athlon-pick", tap = 270f to 210f)
-        render("athlon-results", height = 1400, frames = 40, interact = { scene ->
-            tapAthlon(scene, 270f, 210f, 20)
-            tapAthlon(scene, 270f, 895f, 20)
-        }) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
+        shoot("athlon-pick", "Speed course" to "Start the festival", page = "Start the festival")
+        shoot("athlon-results", "Speed course" to "Start the festival", "Let them do it" to "Speed course finished", page = "Speed course finished")
     }
 
     @Test
@@ -2012,9 +2015,7 @@ class ScreenshotTest {
             render("plan-p2-suggest-$mode", height = 900) {
                 PixelTheme(dark) {
                     Column(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp)) {
-                        app.pokeplan.ui.theme.TextBox {
-                            app.pokeplan.ui.plan.PlanSuggestionsBox(model, plan.tray + plan.undated, plan, store.today) {}
-                        }
+                        app.pokeplan.ui.plan.PlanSuggestionsBox(model, plan.tray + plan.undated, plan, store.today) {}
                     }
                 }
             }
@@ -3576,6 +3577,26 @@ class ScreenshotTest {
             }
             app.pokeplan.ui.base.CookView(model, recipe, 2, library, state, {}) {}
         }
+        val chicken = model.base.addCookingComponent(app.pokeplan.base.PersonalComponent("", "Soup chicken", type = "Protein", servings = 4, ingredients = listOf("500 g chicken pieces", "1 tbsp fish sauce"), steps = listOf("Brown for 2 minutes, then stir in the fish sauce."), meat = app.pokeplan.base.MeatState.CHICKEN)).record!!
+        val broth = model.base.addCookingComponent(app.pokeplan.base.PersonalComponent("", "Beef cube broth", type = "Liquid", servings = 4, ingredients = listOf("4 cups water", "2 beef cubes"))).record!!
+        val greens = model.base.addCookingComponent(app.pokeplan.base.PersonalComponent("", "Shredded cabbage", type = "Quick greens", servings = 4, ingredients = listOf("3/4 cup shredded cabbage"))).record!!
+        val slots = listOf(
+            app.pokeplan.base.PersonalSlot("new:p", "Protein", listOf("Protein"), step = "Add the protein."),
+            app.pokeplan.base.PersonalSlot("new:l", "Liquid", listOf("Liquid"), step = "Add the liquid."),
+            app.pokeplan.base.PersonalSlot("new:g", "Quick greens", listOf("Quick greens"), required = false, step = "Add the greens."),
+        )
+        val framework = model.base.saveCookingFramework(app.pokeplan.base.PersonalFramework("", "Aromatics first soup", slots, checkBeforeSlotId = "new:g", finalSteps = listOf("Serve."))).record!!
+        explore("creator-kitchen", 2900) {}
+        page("creator-part", 2000) { app.pokeplan.ui.base.PersonalComponentForm(model, chicken, {}, {}) }
+        page("creator-framework", 1400) { app.pokeplan.ui.base.FrameworkForm(model, framework, {}, {}, {}) }
+        explore("creator-builder", 1900) {
+            openRef = app.pokeplan.ui.base.LibraryRef(app.pokeplan.base.LibraryHitKind.FRAMEWORK, framework.id)
+            builderSelections = mapOf(
+                framework.slots[0].id to app.pokeplan.base.FrameworkSelection(listOf(chicken.id)),
+                framework.slots[1].id to app.pokeplan.base.FrameworkSelection(listOf(broth.id)),
+                framework.slots[2].id to app.pokeplan.base.FrameworkSelection(listOf(greens.id)),
+            )
+        }
     }
 
     @Test
@@ -4037,7 +4058,7 @@ class ScreenshotTest {
             val tag = if (dark) "-dark" else ""
             render("link-import-changed$tag", height = 1500, fontScale = if (dark) 1f else 1.3f) {
                 val found = model.link.contactChanges(listOf(card), mapOf("a" to ana.id)).single()
-                PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { Column(Modifier.padding(20.dp)) { app.pokeplan.ui.theme.TextBox { Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(app.pokeplan.ui.theme.Spacing.M)) { app.pokeplan.ui.link.ChangedPerson(model, found) {} } } } } }
+                PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { Column(Modifier.padding(20.dp), androidx.compose.foundation.layout.Arrangement.spacedBy(app.pokeplan.ui.theme.Spacing.M)) { app.pokeplan.ui.link.ChangedPerson(model, found) {} } } }
             }
             render("link-person-edit-numbers$tag", height = 1500) {
                 PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { Column(Modifier.padding(20.dp)) { app.pokeplan.ui.link.PersonForm(model, model.linkData.people.first { it.id == ana.id }) {} } } }
@@ -4067,7 +4088,7 @@ class ScreenshotTest {
                 model.link.addPerson("Carla M.", phone = "02 8123 4567")
                 model.link.importContacts(listOf(app.pokeplan.link.ImportPick(app.pokeplan.link.ContactCard("c", "Ben"))))
                 render("link-import-$tag${if (dark) "-dark" else ""}", height = 1700) {
-                    PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { Column(Modifier.padding(20.dp)) { app.pokeplan.ui.theme.TextBox { app.pokeplan.ui.link.ContactImportView(model, source) {} } } } }
+                    PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { Column(Modifier.padding(20.dp)) { app.pokeplan.ui.link.ContactImportView(model, source) {} } } }
                 }
             }
         }
@@ -4077,15 +4098,8 @@ class ScreenshotTest {
             model.link.addPerson("Carla M.", phone = "02 8123 4567")
             model.link.addPerson("Carla Mendoza Jr.", phone = "02 8123 4567")
             model.link.importContacts(listOf(app.pokeplan.link.ImportPick(app.pokeplan.link.ContactCard("c", "Ben"))))
-            render("link-import-$tag", height = 2000, fontScale = scale, interact = { scene ->
-                fun tap(x: Float, y: Float) {
-                    scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, androidx.compose.ui.geometry.Offset(x, y))
-                    scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, androidx.compose.ui.geometry.Offset(x, y))
-                }
-                tap(135f, 231f)
-                tap(300f, 805f)
-            }) {
-                PixelTheme(dark = false) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { Column(Modifier.padding(20.dp)) { app.pokeplan.ui.theme.TextBox { app.pokeplan.ui.link.ContactImportView(model, source) {} } } } }
+            render("link-import-$tag", height = 2000, fontScale = scale, interact = pressing("Pick", "Carla Mendoza")) {
+                PixelTheme(dark = false) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { Column(Modifier.padding(20.dp)) { app.pokeplan.ui.link.ContactImportView(model, source) {} } } }
             }
         }
         link("link-people-import", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1300, contacts = source, interact = { scene ->
@@ -4605,10 +4619,7 @@ class ScreenshotTest {
         val store = storeWithTeam(4)
         val rich = GameStore(MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), store.data.copy(player = store.data.player.copy(coins = 98_765)))), clock)
         val model = AppModel(rich)
-        render("mart-picker-${if (scale > 1f) "xl" else "open"}", height = 1400, fontScale = scale, interact = { scene ->
-            if (scale > 1f) tap(scene, 460f, 440f) else tap(scene, 438f, 378f)
-            repeat(6) { scene.render(frameNanos).close(); frameNanos += 50_000_000; Thread.sleep(15) }
-        }) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.pokemon.CollectionScreen(model, 4, null) } } }
+        render("mart-picker-${if (scale > 1f) "xl" else "open"}", height = 1400, fontScale = scale, interact = pressing("Buy")) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.pokemon.CollectionScreen(model, 4, null) } } }
     }
 
     @Test
@@ -5227,6 +5238,104 @@ class ScreenshotTest {
     }
 
     @Test
+    fun launcherDrawer() {
+        val long = mapOf(app.pokeplan.ui.launcher.SuiteApp.CURRENCY to "PokéLife Currency Converter")
+        val suiteApps = app.pokeplan.ui.launcher.SuiteApp.entries.map { suite ->
+            app.pokeplan.ui.launcher.LauncherApp("suite.${suite.name}", long[suite] ?: "PokéLife ${suite.label}", app.pokeplan.ui.launcher.AppCategory.PRODUCTIVITY, suite = suite)
+        }
+        val apps = fakeApps + suiteApps + app.pokeplan.ui.launcher.LauncherApp("other.planner", "Trip Planner")
+        val alphabet = ('A'..'Z').flatMap { c -> listOf("$c first", "$c second").map { app.pokeplan.ui.launcher.LauncherApp("az.$it", it) } }
+        val art = listOf("town-map", "zoom-lens", "star-piece", "timer-ball", "oaks-letter", "gb-sounds", "member-card", "journal", "scope-lens", "explorer-kit", "sun-stone")
+        val artwork = (apps + alphabet).mapIndexed { i, app -> app.key to art[i % art.size] }.toMap()
+        val drawerHost = object : app.pokeplan.ui.launcher.LauncherHost by fakeHost {
+            override suspend fun icon(key: String): androidx.compose.ui.graphics.ImageBitmap? {
+                val item = artwork[key]?.let { decodeAsset(itemPath(it)) } ?: return null
+                val tile = androidx.compose.ui.graphics.ImageBitmap(96, 96)
+                val face = listOf(0xFF614F8D, 0xFFA14F55, 0xFF315C84, 0xFF386D5C, 0xFFB07A2E, 0xFFE8E4DA)[(artwork.keys.indexOf(key) + 2) % 6]
+                val paint = androidx.compose.ui.graphics.Paint().apply { color = androidx.compose.ui.graphics.Color(face) }
+                androidx.compose.ui.graphics.Canvas(tile).apply {
+                    drawRect(0f, 0f, 96f, 96f, paint)
+                    drawImageRect(
+                        item, dstOffset = androidx.compose.ui.unit.IntOffset(18, 18), dstSize = androidx.compose.ui.unit.IntSize(60, 60),
+                        paint = androidx.compose.ui.graphics.Paint().apply { filterQuality = androidx.compose.ui.graphics.FilterQuality.None },
+                    )
+                }
+                return tile
+            }
+        }
+        val prefs = app.pokeplan.ui.launcher.LauncherPrefs().recordLaunch("pkg.Settings").recordLaunch("pkg.Messages").recordLaunch("pkg.Maps")
+        val grid = prefs.copy(drawer = prefs.drawer.copy(view = app.pokeplan.ui.launcher.DrawerView.GRID))
+        val model = AppModel(started())
+        listOf(true, false).forEach { dark ->
+            val palette = if (dark) "dark" else "light"
+            fun shot(
+                name: String, start: app.pokeplan.ui.launcher.LauncherPrefs = prefs, scale: Float = 1f, width: Int = 720, hidden: Boolean = false, list: List<app.pokeplan.ui.launcher.LauncherApp> = apps,
+                verify: (ImageComposeScene) -> Unit = {}, interact: (ImageComposeScene) -> Unit = {},
+            ) = render("drawer-$name-$palette", width = width, height = 1560, density = 2f, fontScale = scale, interact = interact, verify = verify) {
+                PixelTheme(dark) {
+                    var current by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(start) }
+                    app.pokeplan.ui.launcher.AppListPage(list, current, drawerHost, {}, {}, onDrawerPrefs = { current = current.copy(drawer = it) }, startHidden = hidden)
+                }
+            }
+            shot("list")
+            shot("apps", prefs.copy(drawer = prefs.drawer.copy(showSuite = false, showRecents = false)))
+            shot("wave", prefs.copy(drawer = prefs.drawer.copy(showSuite = false, showRecents = false)), verify = { scene ->
+                val labels = scene.nodes().flatMap { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty() }
+                assertTrue("N" in labels && "Music" !in labels, "$labels")
+            }, interact = touchLetter(2.5f / 7f))
+            shot("alphabet", list = apps + alphabet)
+            shot("alphabet-wave", prefs.copy(drawer = prefs.drawer.copy(showSuite = false, showRecents = false)), list = apps + alphabet, verify = { scene ->
+                val labels = scene.nodes().flatMap { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty() }
+                assertTrue("K first" in labels && "J second" !in labels, "$labels")
+            }, interact = touchLetter(10.5f / 26f))
+            shot("scrolled", verify = { scene ->
+                val labels = scene.nodes().flatMap { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty() }
+                assertTrue("N" in labels && "News" in labels && "Music" !in labels, "$labels")
+            }) { scene ->
+                val actions = androidx.compose.ui.semantics.SemanticsActions.CustomActions
+                scene.nodes().flatMap { it.config.getOrNull(actions).orEmpty() }.first { it.label == "Jump to N" }.action()
+            }
+            shot("grid", interact = pressing("Show as a grid"))
+            shot("grid-large-text", grid.copy(drawer = grid.drawer.copy(showSuite = false, showRecents = false)), scale = 1.3f)
+            shot("grid-alphabet", grid.copy(drawer = grid.drawer.copy(showSuite = false, showRecents = false)), list = apps + alphabet)
+            shot("grid-alphabet-wave", grid.copy(drawer = grid.drawer.copy(showSuite = false, showRecents = false)), list = apps + alphabet, verify = { scene ->
+                val labels = scene.nodes().flatMap { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty() }
+                assertTrue("K" in labels && "K first" in labels && "J second" !in labels, "$labels")
+            }, interact = touchLetter(10.5f / 26f))
+            shot("collapsed", interact = pressing("PokéLife Suite"))
+            shot("no-suite", prefs.copy(drawer = prefs.drawer.copy(suiteOff = app.pokeplan.ui.launcher.SuiteApp.entries.toSet())))
+            shot("hidden", prefs.hide("pkg.Chess"), hidden = true)
+            shot("tablet", grid, width = 1600)
+            shot("search", grid, verify = { scene ->
+                val labels = scene.nodes().flatMap { it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty() }
+                assertTrue("Plan" in labels && "Trip Planner" in labels)
+                assertTrue(labels.none { it in listOf("PokéLife Suite", "Recently used", "Category filters", "Installed apps") })
+            }) { scene -> type(scene, "plan") }
+            shot("no-match") { scene -> type(scene, "zzzz") }
+            render("drawer-settings-$palette", width = 720, height = 1560, density = 2f) {
+                PixelTheme(dark) {
+                    app.pokeplan.ui.launcher.LauncherSettings(
+                        model, prefs.hide("suite.CALCULATOR"), {}, true, 1, 2, fakeHost, {}, {}, {}, {}, {}, start = app.pokeplan.ui.launcher.SettingsPage.APPS, apps = apps,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun touchLetter(at: Float): (ImageComposeScene) -> Unit = { scene ->
+        val index = scene.nodes().first { "Alphabetical fast scroll" in it.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty() }.boundsInRoot
+        scene.sendPointerEvent(
+            androidx.compose.ui.input.pointer.PointerEventType.Press,
+            androidx.compose.ui.geometry.Offset(index.center.x, index.top + index.height * at), type = androidx.compose.ui.input.pointer.PointerType.Touch,
+        )
+    }
+
+    private fun type(scene: ImageComposeScene, text: String) {
+        val setText = androidx.compose.ui.semantics.SemanticsActions.SetText
+        scene.nodes().first { setText in it.config }.config[setText].action!!.invoke(androidx.compose.ui.text.AnnotatedString(text))
+    }
+
+    @Test
     fun launcherList() {
         val many = fakeApps + ('D'..'L').flatMap { c -> listOf(1, 2).map { app.pokeplan.ui.launcher.LauncherApp("pkg.$c$it", "$c app $it") } }
         render("launcher-list") {
@@ -5430,7 +5539,7 @@ class ScreenshotTest {
 
     @Test
     fun accordion() = listOf(false, true).forEach { dark ->
-        render("accordion-${if (dark) "dark" else "light"}", height = 400) {
+        render("accordion-${if (dark) "dark" else "light"}", height = 400, minBytes = 2_000) {
             PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp)) {
                 androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(app.pokeplan.ui.theme.Spacing.M)) {
                     app.pokeplan.ui.theme.TextBox { app.pokeplan.ui.theme.Accordion("Mint perks", summary = "2 perks") { androidx.compose.material3.Text("Ledger Research +10%") } }

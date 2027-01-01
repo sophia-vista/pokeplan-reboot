@@ -1,5 +1,11 @@
 package app.pokeplan.ui.world
 
+import androidx.compose.ui.draw.clip
+import app.pokeplan.ui.Glyph
+import app.pokeplan.ui.screens.PageTabs
+import app.pokeplan.ui.screens.Rule
+import app.pokeplan.ui.theme.PixelShape
+import app.pokeplan.ui.theme.LocalInBox
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
@@ -148,8 +154,10 @@ internal fun GamePanel(modifier: Modifier = Modifier, edge: Color = Pixel.Border
 
 @Composable
 internal fun GamePokemonRow(formId: Int, shiny: Boolean, name: String, note: String, picked: Boolean = false, onClick: () -> Unit) {
+    val grouped = LocalInBox.current
+    val frame = if (!grouped) Modifier.pickFrame(picked) else if (picked) Modifier.clip(PixelShape).background(Module.WORLD.look.accent.copy(alpha = PICK_WASH)) else Modifier
     Row(
-        Modifier.fillMaxWidth().pickFrame(picked).quietClickable(onClick = onClick).semantics(mergeDescendants = true) { selected = picked }.padding(Spacing.S),
+        Modifier.fillMaxWidth().then(frame).quietClickable(onClick = onClick).semantics(mergeDescendants = true) { selected = picked }.padding(Spacing.S),
         horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically,
     ) {
         Portrait(formId, shiny, "", size = Sizes.SpriteS)
@@ -157,7 +165,9 @@ internal fun GamePokemonRow(formId: Int, shiny: Boolean, name: String, note: Str
             Text(name, style = MaterialTheme.typography.titleSmall, color = Pixel.Ink)
             Text(note, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
         }
+        if (grouped && picked) Glyph("check", Module.WORLD.look.accent, size = Sizes.IconS)
     }
+    if (grouped) Rule()
 }
 
 private const val WIDE_TEXT = 1.2f
@@ -261,6 +271,10 @@ internal fun BattleBlock(foe: @Composable () -> Unit, mine: @Composable () -> Un
 
 @Composable
 internal fun <T> PickKeys(options: List<T>, picked: T, label: (T) -> String, across: Int = options.size, enabled: (T) -> Boolean = { true }, pick: (T) -> Unit) {
+    if (across == options.size && options.size in 2..4 && options.all(enabled)) {
+        PageTabs(options, picked, label, onSelect = pick)
+        return
+    }
     EvenGrid(options.size, across) { at, modifier ->
         val one = options[at]
         val on = one == picked

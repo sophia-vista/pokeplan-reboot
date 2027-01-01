@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.theme.GroupBox
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -165,31 +166,32 @@ private fun CourseList(model: AppModel, go: (Athlon) -> Unit) {
     val large = LocalDensity.current.fontScale >= LARGE_TEXT
     var givingUp by remember { mutableStateOf(false) }
     if (run != null) {
-        Column {
-            WorldHead("Waiting for you")
+        GroupBox("Waiting for you") {
             FactRow("${run.course.label} festival", "Event ${run.heats.size + 1} of ${run.events.size}: ${run.next?.label.orEmpty()}", lead = { Theirs(courseHosts.getValue(run.course)) }, chevron = true, onClick = { go(Athlon.Festival) })
         }
         if (givingUp) Confirm("Give up? Berries fed are lost.", "Give up", "Keep it", { givingUp = false; model.store.athlonLeave() }, { givingUp = false })
         else PixelButton("Give up this festival", { givingUp = true }, Modifier.fillMaxWidth(), Pixel.InkSoft)
     }
     if (run == null && Pokeathlon.championOpen(world)) {
-        Column {
-            WorldHead("Champion's relay")
+        GroupBox("Champion's relay") {
             FactRow("Three legs, one champion", if (world.athlonProgress.champion) "Won" else "Win it to meet Celebi", lead = { Theirs(251) }, chevron = true, onClick = { go(Athlon.Pick(Course.STAMINA, true)) })
         }
     }
-    Column {
-        WorldHead("Five courses")
+    GroupBox("Five courses") {
         Course.entries.forEach { c ->
             val events = eventNames(Pokeathlon.lineup(c, Pokeathlon.opened(world)))
             val medal = medalName(Pokeathlon.best(world, c))
             FactRow("${c.label} course", if (large) "$events. $medal" else events, lead = { Theirs(courseHosts.getValue(c)) }, value = if (large) "" else medal, chevron = run == null, onClick = if (run == null) ({ go(Athlon.Pick(c)) }) else null)
         }
-        Soft(if (run == null) "Three events with one team." else "Finish or give up your festival first.")
-        Pokeathlon.OPENS.firstOrNull { it.second > Pokeathlon.medals(world) }?.let { (event, at) -> Soft("${event.label} opens at $at medals.") }
     }
-    PixelButton("Practice one event", { go(Athlon.Practice(null)) }, Modifier.fillMaxWidth(), Pixel.InkSoft)
-    PixelButton("Records", { go(Athlon.Records) }, Modifier.fillMaxWidth(), Pixel.InkSoft)
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        Soft(if (run == null) "Three events with one team." else "Finish or give up your festival first.")
+        Pokeathlon.OPENS.firstOrNull { it.second > Pokeathlon.medals(world) }?.let { (event, at) -> Soft("${event.label} opens at $at ${if (at == 1) "medal" else "medals"}.") }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        PixelButton("Practice", { go(Athlon.Practice(null)) }, Modifier.weight(1f), Pixel.InkSoft)
+        PixelButton("Records", { go(Athlon.Records) }, Modifier.weight(1f), Pixel.InkSoft)
+    }
 }
 
 @Composable
@@ -219,8 +221,7 @@ private fun TeamPick(model: AppModel, course: Course, champion: Boolean, go: (At
             changing = true
         } else if (picked.size < Pokeathlon.ENTRANTS) picked.add(id)
     }
-    Column {
-        WorldHead(if (changing || team.size < Pokeathlon.ENTRANTS) "Pick ${Pokeathlon.ENTRANTS}" else if (remembered) "Your team, picked from last time" else "Your team, the strongest three")
+    GroupBox(if (changing || team.size < Pokeathlon.ENTRANTS) "Pick ${Pokeathlon.ENTRANTS}" else if (remembered) "Your team, picked from last time" else "Your team, the strongest three") {
         team.forEach { p ->
             val eats = p.id in fed
             val juice = Pokeathlon.juiced(world, course, p.id)
@@ -239,16 +240,13 @@ private fun TeamPick(model: AppModel, course: Course, champion: Boolean, go: (At
     if (!champion) {
         val (weather, favoured) = Pokeathlon.forecast(seed)
         val rivals = Pokeathlon.rivalsFor(course, seed)
-        Column {
-            WorldHead("Today")
+        GroupBox("Today") {
             FactRow(weather.label, if (favoured != null) "${favoured.name.lowercase().replaceFirstChar { it.uppercase() }} ${weather.note}" else weather.note)
         }
-        Column {
-            WorldHead("Against")
+        GroupBox("Against") {
             FactRow(rivals.joinToString { it.name }, "${rivals.maxBy { it.strength.getValue(course) }.name} is strongest on this course")
         }
-    } else Column {
-        WorldHead("Against")
+    } else GroupBox("Against") {
         FactRow(Pokeathlon.CHAMPION, "No berries help here")
     }
     fun begin(): Boolean = if (champion) model.store.athlonChampion(picked.toList()) else model.store.athlonStart(course, picked.toList(), fed.toSet(), seed)
@@ -273,7 +271,7 @@ private fun TeamPick(model: AppModel, course: Course, champion: Boolean, go: (At
             fed.clear()
             picked.addAll(Pokeathlon.suggest(course, roster, world).map { it.id })
         }, Modifier.fillMaxWidth(), Pixel.InkSoft)
-        Column { best.filterNot { it.id in picked }.take(SHOWN).forEach { p -> Entrant(course, p, false, Pokeathlon.juiced(world, course, p.id), false) { toggle(p.id) } } }
+        if (best.any { it.id !in picked }) GroupBox { best.filterNot { it.id in picked }.take(SHOWN).forEach { p -> Entrant(course, p, false, Pokeathlon.juiced(world, course, p.id), false) { toggle(p.id) } } }
     }
 }
 
@@ -325,8 +323,7 @@ private fun Festival(model: AppModel, go: (Athlon) -> Unit) {
     }
     Soft("${run.course.label} course, event ${run.heats.size + 1} of ${run.events.size}")
     run.heats.lastOrNull()?.let { heat ->
-        Column {
-            WorldHead("${heat.event.label} done")
+        GroupBox("${heat.event.label} done") {
             Standings(heat.total, run.rivals, heat.rivals)
         }
     }
@@ -348,7 +345,7 @@ private fun Festival(model: AppModel, go: (Athlon) -> Unit) {
 @Composable
 private fun Standings(mine: Int, names: List<String>, scores: List<Int>, note: String = "") {
     val rows = (listOf("Your team" to mine) + names.zip(scores)).sortedByDescending { it.second }
-    Column {
+    GroupBox {
         rows.forEachIndexed { i, (name, score) -> FactRow(name, if (name == "Your team") note else "", value = "${PLACES[i]}, $score") }
     }
 }
@@ -364,8 +361,7 @@ private fun Results(model: AppModel, over: Athlon.Over, go: (Athlon) -> Unit) {
     if (over.finish.prize > 0) Text("New team medal, ${over.finish.prize} Poké.", style = MaterialTheme.typography.bodyLarge)
     if (over.finish.book > 0) Text("Medal book reward, ${over.finish.book} Poké.", style = MaterialTheme.typography.bodyLarge)
     if (over.finish.celebi) Text("Celebi came to join you!", style = MaterialTheme.typography.bodyLarge)
-    Column {
-        WorldHead("Medals")
+    GroupBox("Medals") {
         team.forEachIndexed { i, p ->
             val medal = result.medals.getOrElse(i) { 0 }
             FactRow(p.nickname, (if (medal == 0) "No medal" else Pokeathlon.MEDALS[medal - 1]) + ", ${result.scores.getOrElse(i) { 0 }}", lead = { OwnedFace(p) })
@@ -380,20 +376,17 @@ private fun Results(model: AppModel, over: Athlon.Over, go: (Athlon) -> Unit) {
 @Composable
 private fun Records(model: AppModel) {
     val world = model.data.world
-    Column {
-        WorldHead("Courses")
+    GroupBox("Courses") {
         Course.entries.forEach { c ->
             val best = world.athlonProgress.bestCourse[c]
             val next = Pokeathlon.TEAM_MARKS.getOrNull(Pokeathlon.best(world, c))
             FactRow("${c.label} course", medalName(Pokeathlon.best(world, c)) + if (next != null) ". Next medal at $next" else "", value = best?.toString() ?: "")
         }
     }
-    Column {
-        WorldHead("Events")
+    GroupBox("Events") {
         Pokeathlon.playable(world).forEach { e -> FactRow(e.label, value = world.athlonProgress.bestEvent[e]?.toString() ?: "Not played") }
     }
-    Column {
-        WorldHead("Medal book")
+    GroupBox("Medal book") {
         val species = world.athlonProgress.medalSpecies.size
         val next = Pokeathlon.BOOK.firstOrNull { it.first > species }
         FactRow("Species with a medal", if (next != null) "${next.second} Poké at ${next.first}" else "Every reward claimed", value = species.toString())
@@ -406,12 +399,11 @@ private fun Practice(model: AppModel, event: AthlonEvent?, go: (Athlon) -> Unit)
     val team = remember(event) { Pokeathlon.suggest(course, model.data.player.pokemon) }
     if (event == null || team.size < Pokeathlon.ENTRANTS) {
         UpTo { go(Athlon.Courses) }
-        Column {
-            WorldHead("Practice")
+        GroupBox("Practice") {
             val enough = model.data.player.pokemon.size >= Pokeathlon.ENTRANTS
             Pokeathlon.playable(model.data.world).forEach { e -> FactRow(e.label, e.help, chevron = enough, onClick = if (enough) ({ go(Athlon.Practice(e)) }) else null) }
-            Soft(if (enough) "No pay, no berries and no medals." else "Practice needs three Pokémon.")
         }
+        Soft(if (model.data.player.pokemon.size >= Pokeathlon.ENTRANTS) "No pay, no berries and no medals." else "Practice needs three Pokémon.")
         return
     }
     UpTo { go(Athlon.Practice(null)) }

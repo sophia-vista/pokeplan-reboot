@@ -1,5 +1,6 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.FormSetting
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.screens.SwipeRow
@@ -106,11 +107,10 @@ internal fun RemindersPage(model: AppModel, openPokemon: (String) -> Unit) {
             }
         }
         months.forEach { (month, dates) ->
-            LinkColumn {
-                Heading(
-                    if (month == null) "Passed and archived"
-                    else Calendars.monthName(month.second) + if ((month.first - today.year) * 12 + month.second - today.monthNumber < 12) "" else " ${month.first}",
-                )
+            LinkColumn(
+                if (month == null) "Passed and archived"
+                else Calendars.monthName(month.second) + if ((month.first - today.year) * 12 + month.second - today.monthNumber < 12) "" else " ${month.first}",
+            ) {
                 dates.forEach { (d, u) ->
                     val day = u?.day ?: LinkRules.observed(d.month, d.day, d.year ?: today.year)
                     val years = u?.years?.let { n -> if (d.kind == DateKind.BIRTHDAY) "Turns $n" else "${d.kind.label}, $n years" }
@@ -172,7 +172,7 @@ private fun TodoForm(model: AppModel, onDone: () -> Unit) {
                 title, { title = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth().focusRequester(focus), label = "To do", placeholder = "Add something to do", singleLine = true, large = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { add() }),
             )
-            Column {
+            GroupBox {
                 FormSetting("Day", due?.let { app.pokeplan.ui.AppFormats.date(it) }.orEmpty(), editing, { editing = it }) {
                     DateField("Day", due, { due = it }, model.store.today, accent, optional = true)
                 }

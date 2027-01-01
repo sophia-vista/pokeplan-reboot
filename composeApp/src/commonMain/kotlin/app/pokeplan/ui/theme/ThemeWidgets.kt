@@ -283,14 +283,14 @@ fun ListRow(
     highlight: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val shape = DialogueShape
+    val shape = GroupShape
     val source = remember { MutableInteractionSource() }
     val hovering by source.collectIsHoveredAsState()
     Row(
         modifier
             .let { if (onClick != null) it.pressScale(source) else it }
             .fillMaxWidth()
-            .dialogueBox()
+            .groupPlate()
             .clip(shape)
             .let { if (hovering && onClick != null) it.background(Pixel.Blue.copy(alpha = 0.06f)) else it }
             .let {
@@ -336,11 +336,13 @@ fun ToggleRow(label: String, on: Boolean, modifier: Modifier = Modifier, detail:
 @Composable
 fun ChoiceRow(selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, lead: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
     val shape = DialogueShape
+    val fill = if (selected) Pixel.Blue.copy(alpha = 0.10f).compositeOver(Pixel.Panel) else Pixel.Panel
+    val frame = if (LocalInBox.current) Modifier.background(fill, shape) else Modifier.pixelFrame(fill, if (selected) Pixel.Blue else Pixel.Border)
     Row(
         modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = Spacing.Target)
-            .pixelFrame(if (selected) Pixel.Blue.copy(alpha = 0.10f).compositeOver(Pixel.Panel) else Pixel.Panel, if (selected) Pixel.Blue else Pixel.Border)
+            .then(frame)
             .clip(shape)
             .focusRing(shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
@@ -384,7 +386,7 @@ fun Accordion(
         ) {
             // The title keeps its full width; the summary is the part that gives way (an ellipsis) when the text is large.
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelTitle(if (count != null) "$title ($count)" else title, maxLines = 2)
+                Text(if (count != null) "$title ($count)" else title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
                 if (!open && summary != null) Text(summary, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End)
             }
             app.pokeplan.ui.Glyph(if (open) "chevron-up" else "chevron-down", Pixel.Ink, size = 20.dp)

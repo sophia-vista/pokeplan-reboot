@@ -250,4 +250,56 @@ class CookingLibraryTest {
         assertNull(CookingPersonalRules.checkSubstitution(PersonalSubstitution("", " ", alternative = "yogurt")) as? app.pokeplan.kit.Check.Ok)
         assertNull(CookingPersonalRules.checkSubstitution(PersonalSubstitution("", "mayo", alternative = " ")) as? app.pokeplan.kit.Check.Ok)
     }
+
+    private fun soup() = PersonalFramework(
+        "f.soup", "Soup", checkBeforeSlotId = "greens", finalSteps = listOf("Serve."),
+        slots = listOf(
+            PersonalSlot("protein", "Protein", listOf("Protein"), step = "Add the protein."),
+            PersonalSlot("liquid", "Liquid", listOf("Liquid"), step = "Add the liquid."),
+            PersonalSlot("greens", "Greens", listOf("Quick greens"), step = "Add the greens."),
+        ),
+    )
+
+    private val parts = listOf(
+        PersonalComponent("chicken", "Soup chicken", type = "Protein", servings = 2, ingredients = listOf("500 g chicken"), steps = listOf("Brown for 2 minutes."), meat = MeatState.CHICKEN),
+        PersonalComponent("broth", "Broth", type = "Liquid", servings = 4, ingredients = listOf("4 cups water", "1 cube"), batch = listOf("1 cube")),
+        PersonalComponent("cabbage", "Cabbage", type = "Quick greens", servings = 4, ingredients = listOf("2 cups cabbage")),
+    )
+
+    private val picks = mapOf(
+        "protein" to FrameworkSelection(listOf("chicken")), "liquid" to FrameworkSelection(listOf("broth")), "greens" to FrameworkSelection(listOf("cabbage")),
+    )
+
+    @Test fun `a raw protein gets its check before the chosen slot and each part scales from its own servings`() {
+        val built = CookingContent.build(library(), "f.soup", picks, parts, listOf(soup()), servings = 4)
+        val recipe = assertNotNull(built.recipe)
+        assertEquals(listOf("1000 g chicken", "4 cups water", "1 cube", "2 cups cabbage"), recipe.ingredients)
+        assertEquals(listOf("1 cube"), recipe.fixedIngredients)
+        assertEquals(
+            listOf("Brown for 2 minutes.", "Add the liquid.", "Cook until the thickest part of the chicken reaches 74\u00b0C (165\u00b0F).", "Add the greens.", "Serve."),
+            recipe.steps,
+        )
+        assertEquals("1 cube", RecipeRules.scaled(recipe, 8)[2])
+        assertEquals("8 cups water", RecipeRules.scaled(recipe, 8)[1])
+    }
+
+    @Test fun `the check never lands before the raw part it belongs to`() {
+        val early = soup().copy(checkBeforeSlotId = "protein")
+        val steps = assertNotNull(CookingContent.build(library(), "f.soup", picks, parts, listOf(early)).recipe).steps
+        assertTrue(steps.indexOfFirst { "74" in it } > steps.indexOf("Brown for 2 minutes."))
+    }
+
+    @Test fun `a built-in part counted per serving scales and loses the words`() {
+        val lib = library().copy(components = library().components.map { if (it.id == "component.bun") it.copy(ingredients = listOf("1 bun per serving")) else it })
+        val recipe = assertNotNull(CookingContent.build(lib, "framework.burger", mapOf("slot.bun" to FrameworkSelection(listOf("component.bun"))), servings = 3).recipe)
+        assertEquals(listOf("3 bun"), recipe.ingredients)
+    }
+
+    @Test fun `personal parts join built-in slots of the same type`() {
+        val sauce = PersonalComponent("mine", "Gochujang mayo", type = "Sauce")
+        val merged = CookingContent.withPersonal(library(), listOf(sauce))
+        assertTrue("mine" in merged.frameworks.single().slots.first { it.id == "slot.sauce" }.optionIds)
+        assertFalse("mine" in merged.frameworks.single().slots.first { it.id == "slot.bun" }.optionIds)
+        assertEquals(merged, CookingContent.withPersonal(merged, listOf(sauce)))
+    }
 }

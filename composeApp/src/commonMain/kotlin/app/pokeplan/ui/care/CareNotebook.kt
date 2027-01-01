@@ -33,29 +33,31 @@ internal fun NotebookPage(model: AppModel) {
     val pages = (visiting + friends.asReversed()).distinctBy { it.speciesId }
     CareScroll {
         if (pages.isEmpty()) Text("Nobody has visited yet.", style = MaterialTheme.typography.bodyLarge)
-        pages.forEach { page ->
-            val note = data.notebook[page.speciesId]
-            val name = Dex.species(page.speciesId).name
-            Column {
-                Row(
-                    Modifier.fillMaxWidth().padding(vertical = Spacing.S).semantics(mergeDescendants = true) {},
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Sprite(
-                        Dex.form(page.formIdentifier)?.id ?: Dex.defaultForm(page.speciesId).id, false, name,
-                        size = Sizes.SpriteS, cosmetic = CosmeticForms.visitorArtKey(page.speciesId, page.visitorId),
-                    )
-                    Column {
-                        PixelTitle(name)
-                        listOf(
-                            if (page.friend) "Friend" else "Visiting",
-                            "Likes: ${note?.likes?.label()?.lowercase() ?: "?"}",
-                            "Pet spot: ${note?.spot?.label() ?: "?"}",
-                            "Berry: ${note?.berry?.let { Items.name(it) } ?: "?"}",
-                        ).forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
+        else app.pokeplan.ui.theme.GroupBox {
+            pages.forEach { page ->
+                val note = data.notebook[page.speciesId]
+                val name = Dex.species(page.speciesId).name
+                Column {
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = Spacing.S).semantics(mergeDescendants = true) {},
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Sprite(
+                            Dex.form(page.formIdentifier)?.id ?: Dex.defaultForm(page.speciesId).id, false, name,
+                            size = Sizes.SpriteS, cosmetic = CosmeticForms.visitorArtKey(page.speciesId, page.visitorId),
+                        )
+                        Column {
+                            PixelTitle(name)
+                            listOf(
+                                if (page.friend) "Friend" else "Visiting",
+                                "Likes: ${note?.likes?.label()?.lowercase() ?: "?"}",
+                                "Pet spot: ${note?.spot?.label() ?: "?"}",
+                                "Berry: ${note?.berry?.let { Items.name(it) } ?: "?"}",
+                            ).forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
+                        }
                     }
+                    Rule()
                 }
-                Rule()
             }
         }
     }

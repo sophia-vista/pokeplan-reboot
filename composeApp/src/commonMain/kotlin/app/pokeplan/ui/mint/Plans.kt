@@ -316,7 +316,7 @@ private fun PayForm(
             amountShown(amount, defaultMinor, cur, hide), { amount = it }, 16, Modifier.fillMaxWidth(), label = "Amount",
             large = true, prefix = cur, placeholder = if (hide) HIDDEN_AMOUNT else "0.00",
         )
-        Column {
+        GroupBox {
             if (sources.isNotEmpty()) FormSetting("Pay from", sources.firstOrNull { it.id == from }?.name.orEmpty(), line, { line = it }, "Choose") {
                 PixelDropdown(sources.map { it.id }, from, { id -> sources.firstOrNull { it.id == id }?.name ?: "" }, { id -> if (id != null) from = id; line = null }, Modifier.fillMaxWidth(), key = ModuleAccent.MINT.accent, label = "Pay from")
             }
@@ -589,7 +589,7 @@ private fun PurchaseFields(model: AppModel, a: FinancialAccount, startName: Stri
             amount, { amount = it }, 16, Modifier.fillMaxWidth(), label = "Amount",
             large = true, prefix = cur, placeholder = "0.00",
         )
-        Column {
+        GroupBox {
             val expenseCategories = model.mintData.categories.filter { it.kind == CategoryKind.EXPENSE && !it.archived }
             FormSetting("Category", expenseCategories.firstOrNull { it.id == categoryId }?.name ?: "None", line, { line = it }) {
                 PixelDropdown(listOf<String?>(null) + expenseCategories.map { it.id }, categoryId, { id -> expenseCategories.firstOrNull { it.id == id }?.name ?: "None" }, { categoryId = it; line = null }, Modifier.fillMaxWidth(), key = ModuleAccent.MINT.accent, label = "Category")
@@ -628,7 +628,7 @@ internal fun InstallmentTerms(model: AppModel, a: FinancialAccount, t: TermsStat
     val schedule = if (total != null && total > 0 && count != null && fee != null && Installments.checkRequest(a.type, total, count, fee) == app.pokeplan.kit.Check.Ok) Installments.generate(total, count, t.every, firstDue, fee) else null
     var line by remember { mutableStateOf<String?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        Column {
+        GroupBox {
             FormSetting("Installments", t.countText, line, { line = it }) {
                 DigitsField(t.countText, { t.countText = it }, 2, Modifier.fillMaxWidth(), label = "Installments (1 to ${Installments.MAX_COUNT})")
             }

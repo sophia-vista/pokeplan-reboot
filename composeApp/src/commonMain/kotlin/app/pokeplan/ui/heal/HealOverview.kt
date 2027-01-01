@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import androidx.compose.foundation.Canvas
@@ -81,13 +82,9 @@ internal fun WellnessOverview(model: AppModel) {
         )
         BodyLines(model, main)
         val watch = groups.filter { it != ReadingGroup.STEPS }.map(::reading)
-        if (watch.isNotEmpty()) Column {
-            if (!fromWatch) SettingLine("From your watch", "${watch.size} more", { fromWatch = true }, placeholder = "")
-            else {
-                SectionLabel("From your watch")
-                BodyLines(model, watch)
-            }
-        }
+        if (watch.isNotEmpty() && fromWatch) BodyLines(model, watch, "From your watch")
+        GroupBox {
+        if (watch.isNotEmpty() && !fromWatch) SettingLine("From your watch", "${watch.size} more", { fromWatch = true }, placeholder = "")
         SettingLine(
             "Food", data.meals.maxByOrNull { it.atMillis }?.let { "Last ${it.day.short()}" }.orEmpty(),
             { model.healWellnessTab = 5 }, placeholder = "Not logged",
@@ -96,6 +93,7 @@ internal fun WellnessOverview(model: AppModel) {
             "Period", data.periods.maxByOrNull { it.day }?.let { "Started ${it.day.short()}" }.orEmpty(),
             { model.healReadingGroup = null; model.healPeriodOpen = true; model.healWellnessTab = 3 }, placeholder = "Not logged",
         )
+        }
     }
 }
 
@@ -124,10 +122,10 @@ private fun WaterWeek(model: AppModel) {
 }
 
 @Composable
-private fun BodyLines(model: AppModel, lines: List<BodyLine>) {
+private fun BodyLines(model: AppModel, lines: List<BodyLine>, title: String? = null) {
     val data = model.healData
     val today = model.store.today
-    Column {
+    GroupBox(title) {
         lines.forEachIndexed { i, c ->
             if (i > 0) Rule()
             val trend = remember(data, today, c.view, app.pokeplan.ui.AppFormats.fahrenheit) { c.view?.let { HealTrends.of(it, data, today, HealTrends.WINDOW, app.pokeplan.ui.AppFormats.fahrenheit) } }
@@ -142,8 +140,8 @@ private fun BodyLines(model: AppModel, lines: List<BodyLine>) {
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M),
             ) {
                 app.pokeplan.ui.ItemIcon(iconOf(c), description = null)
-                Text(c.title, Modifier.weight(1.4f), style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
-                Column(Modifier.weight(1.4f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                Text(c.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, color = Pixel.Ink)
+                Column(Modifier.weight(1.8f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                     Text(shown, style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
                     if (caption.isNotEmpty()) Text(caption, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
                 }
@@ -177,9 +175,8 @@ internal fun CycleChart(model: AppModel) {
         imported = periods.count { it.source == SourceKind.IMPORTED },
         huawei = periods.count { it.source == SourceKind.IMPORTED && it.provenance?.provider == HealImport.PROVIDER_HUAWEI_SCREEN },
     )
-    OpenSection {
+    OpenSection("Cycle length") {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Cycle length")
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 Text("${cycles[selected].days} days", style = MaterialTheme.typography.headlineMedium, color = Pixel.Ink)
                 Text("Cycle starting ${cycles[selected].start.short()}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

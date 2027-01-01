@@ -231,7 +231,7 @@ private fun BasePage(model: AppModel, section: BaseSection?, openPokemon: (Strin
     else if (supply != null) null
     else if (recipes.guideOverlayId != null || recipes.draft != null) null
     else if (recipe != null) { if (recipes.cooking || recipes.picking || recipes.panel != Panel.LIST) null else ({ RecipeFoot(recipes, recipe) }) }
-    else if (recipes.panel == Panel.LIST && recipes.openRef?.kind == app.pokeplan.base.LibraryHitKind.FRAMEWORK) ({ ReviewFoot(recipes) })
+    else if (recipes.panel == Panel.LIST && recipes.openRef?.kind == app.pokeplan.base.LibraryHitKind.FRAMEWORK && !recipes.addingFramework && recipes.editingFrameworkId == null) ({ ReviewFoot(recipes) })
     else when (section) {
         BaseSection.CHORES -> ({
             PixelButton("Add upkeep", { adding = "upkeep" }, Modifier.weight(1f), Pixel.InkSoft)
@@ -240,7 +240,7 @@ private fun BasePage(model: AppModel, section: BaseSection?, openPokemon: (Strin
         BaseSection.STOCK -> ({ PixelButton("Add item", { adding = "supply" }, Modifier.weight(1f), accent, main = true) })
         BaseSection.BELONGINGS -> ({ PixelButton("Add item", { adding = "item" }, Modifier.weight(1f), accent, main = true) })
         BaseSection.SHOPPING -> ({ ShoppingFoot(model, shopping) })
-        BaseSection.RECIPES -> if (recipes.panel != Panel.LIST || recipes.section != RecipesSection.MY || recipes.openRef != null || recipes.guideOverlayId != null || recipes.addingComponent || recipes.editingComponentId != null || recipes.addingSubstitution || recipes.editingSubstitutionId != null) null else ({
+        BaseSection.RECIPES -> if (recipes.panel != Panel.LIST || recipes.section != RecipesSection.MY || recipes.openRef != null || recipes.guideOverlayId != null || recipes.addingComponent || recipes.editingComponentId != null || recipes.addingFramework || recipes.editingFrameworkId != null || recipes.addingSubstitution || recipes.editingSubstitutionId != null) null else ({
             PixelButton("From a link", recipes::openImport, Modifier.weight(1f), Pixel.InkSoft)
             PixelButton("Browse", recipes::openBrowser, Modifier.weight(1f), Pixel.InkSoft)
             PixelButton("Add recipe", { recipes.panel = Panel.NEW }, Modifier.weight(1f), accent, main = true)
@@ -263,6 +263,8 @@ private fun BasePage(model: AppModel, section: BaseSection?, openPokemon: (Strin
                 adding != null -> adding = null
                 recipes.guideOverlayId != null -> recipes.guideOverlayId = null
                 recipes.addingComponent -> recipes.addingComponent = false
+                recipes.addingFramework -> recipes.addingFramework = false
+                recipes.editingFrameworkId != null -> recipes.editingFrameworkId = null
                 recipes.editingComponentId != null -> recipes.editingComponentId = null
                 recipes.addingSubstitution -> recipes.addingSubstitution = false
                 recipes.editingSubstitutionId != null -> recipes.editingSubstitutionId = null
@@ -303,7 +305,7 @@ private fun BasePage(model: AppModel, section: BaseSection?, openPokemon: (Strin
             }
         }
     }
-    LaunchedEffect(adding, open, recipes.openRef, recipes.draft, recipes.guideOverlayId) { scroll.scrollTo(0) }
+    LaunchedEffect(adding, open, recipes.openRef, recipes.draft, recipes.guideOverlayId, recipes.addingComponent, recipes.editingComponentId, recipes.addingFramework, recipes.editingFrameworkId) { scroll.scrollTo(0) }
 }
 
 @Composable
@@ -593,7 +595,7 @@ internal fun ChoreForm(model: AppModel, initial: Chore?, onDone: () -> Unit, onC
             if (adding && data.chores.isEmpty() && title.isEmpty()) ExampleChips(listOf("Wipe the kitchen counter", "Take out the trash", "Water the plants")) { title = it }
         }
         FormDisclosure("Additional details", more, { more = !more }) {
-            Column {
+            GroupBox {
                 FormSetting("Repeat", repeatText(repeat).ifEmpty { "Does not repeat" }, editing, { editing = it }) {
                     RepeatEditor(repeat) { repeat = it }
                     if (repeat.kind != RepeatKind.ONCE && repeat.weekdays.isEmpty()) ToggleRow("Count from when done", fromDone) { fromDone = it }
@@ -736,18 +738,20 @@ private fun ItemsPage(model: AppModel, onOpen: (String) -> Unit) {
     val assets = data.assets.filter { !it.archived }
     val archivedAssets = data.assets.filter { it.archived }
     if (assets.isEmpty()) PixelTitle("No belongings yet")
-    assets.forEachIndexed { i, a ->
-        if (i > 0) Rule()
-        val warranties = data.warranties.filter { it.assetId == a.id }
-        val states = warranties.map { BaseRules.warrantyState(it, today) }
-        val word = if (WarrantyState.ENDING in states) "Warranty ends soon" else if (WarrantyState.ACTIVE in states || WarrantyState.UNDATED in states) "Covered" else if (states.isNotEmpty()) "Warranty expired" else null
-        androidx.compose.runtime.key(a.id) {
-            app.pokeplan.ui.screens.SwipeRow({ deleteWithUndo(model, a) }, "Delete belonging", model.stillMotion()) {
-                RecordRow(
-                    a.name, listOfNotNull(listOf(a.brand, a.model).filter { it.isNotBlank() }.joinToString(" ").takeIf { it.isNotBlank() }, areaName(data, a.areaId), word).joinToString(", "),
-                    warn = WarrantyState.ENDING in states,
-                    onClick = { onOpen(a.id) }, onClickLabel = "Open",
-                )
+    else GroupBox {
+        assets.forEachIndexed { i, a ->
+            if (i > 0) Rule()
+            val warranties = data.warranties.filter { it.assetId == a.id }
+            val states = warranties.map { BaseRules.warrantyState(it, today) }
+            val word = if (WarrantyState.ENDING in states) "Warranty ends soon" else if (WarrantyState.ACTIVE in states || WarrantyState.UNDATED in states) "Covered" else if (states.isNotEmpty()) "Warranty expired" else null
+            androidx.compose.runtime.key(a.id) {
+                app.pokeplan.ui.screens.SwipeRow({ deleteWithUndo(model, a) }, "Delete belonging", model.stillMotion()) {
+                    RecordRow(
+                        a.name, listOfNotNull(listOf(a.brand, a.model).filter { it.isNotBlank() }.joinToString(" ").takeIf { it.isNotBlank() }, areaName(data, a.areaId), word).joinToString(", "),
+                        warn = WarrantyState.ENDING in states,
+                        onClick = { onOpen(a.id) }, onClickLabel = "Open",
+                    )
+                }
             }
         }
     }
@@ -792,13 +796,13 @@ internal fun SupplyForm(model: AppModel, initial: Supply?, onDone: () -> Unit, o
             PixelField(name, { name = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Supply", placeholder = if (adding) "Add a supply" else null, singleLine = true, large = true, keyboardOptions = wordKeys)
             if (adding && data.supplies.isEmpty() && name.isEmpty()) ExampleChips(listOf("Dish soap", "Light bulbs", "Trash bags")) { name = it }
         }
-        if (adding) Column {
+        if (adding) GroupBox {
             FormSetting("Quantity", quantity, editing, { editing = it }, placeholder = "Unknown") {
                 DecimalField(quantity, { quantity = it }, 12, Modifier.fillMaxWidth(), label = "Quantity, blank if unknown")
             }
         }
         FormDisclosure("Additional details", more, { more = !more }) {
-            Column {
+            GroupBox {
                 FormSetting("Unit", unit.ifEmpty { "None" }, editing, { editing = it }) {
                     PixelDropdown(listOf<String?>(null) + (data.settings.units + unit).filter { it.isNotBlank() }.distinct(), unit.ifEmpty { null }, { it ?: "None" }, { unit = it ?: ""; editing = null }, Modifier.fillMaxWidth(), key = accent, label = "Unit")
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
@@ -965,7 +969,7 @@ internal fun ScheduleForm(model: AppModel, initial: MaintenanceSchedule?, onDone
             if (adding && data.schedules.isEmpty() && title.isEmpty()) ExampleChips(listOf("Change the aircon filter", "Test smoke alarm", "Descale the kettle")) { title = it }
         }
         FormDisclosure("Additional details", more, { more = !more }) {
-            Column {
+            GroupBox {
                 FormSetting(if (adding) "First due" else "Next due", due?.let { app.pokeplan.ui.AppFormats.date(it) }.orEmpty(), editing, { editing = it }) {
                     DateField(if (adding) "First due, optional" else "Next due", due, { due = it }, today, accent, optional = adding)
                 }
@@ -1006,7 +1010,7 @@ internal fun MaintenanceRecordForm(model: AppModel, r: MaintenanceRecord, onDone
         FormGroup {
             PixelField(title, { title = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "What was done", singleLine = true, large = true, keyboardOptions = wordKeys)
         }
-        Column {
+        GroupBox {
             FormSetting("Day", day?.let { app.pokeplan.ui.AppFormats.date(it) }.orEmpty(), editing, { editing = it }) {
                 DateField("Day", day, { day = it }, today, accent, past = true)
             }
@@ -1015,7 +1019,7 @@ internal fun MaintenanceRecordForm(model: AppModel, r: MaintenanceRecord, onDone
             }
         }
         FormDisclosure("Additional details", more, { more = !more }) {
-            Column {
+            GroupBox {
                 FormSetting("Notes", notes, editing, { editing = it }) {
                     PixelField(notes, { notes = it.take(BaseRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Notes, optional", keyboardOptions = sentenceKeys)
                 }
@@ -1056,7 +1060,7 @@ internal fun LogWorkForm(model: AppModel, presetAssetId: String? = null, onDone:
         FormGroup {
             PixelField(title, { title = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "What was done", singleLine = true, large = true, keyboardOptions = wordKeys)
         }
-        Column {
+        GroupBox {
             FormSetting("Day", day?.let { app.pokeplan.ui.AppFormats.date(it) }.orEmpty(), editing, { editing = it }) {
                 DateField("Day", day, { day = it }, today, accent, past = true)
             }
@@ -1065,7 +1069,7 @@ internal fun LogWorkForm(model: AppModel, presetAssetId: String? = null, onDone:
             }
         }
         FormDisclosure("Additional details", more, { more = !more }) {
-            Column {
+            GroupBox {
                 FormSetting("Notes", notes, editing, { editing = it }) {
                     PixelField(notes, { notes = it.take(BaseRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Notes, optional", keyboardOptions = sentenceKeys)
                 }
@@ -1163,13 +1167,13 @@ private fun WarrantyForm(model: AppModel, assetId: String, initial: Warranty?, o
         FormGroup {
             PixelField(provider, { provider = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Provider", singleLine = true, large = true, keyboardOptions = wordKeys)
         }
-        Column {
+        GroupBox {
             FormSetting("Ends", end?.let { app.pokeplan.ui.AppFormats.date(it) }.orEmpty(), editing, { editing = it }) {
                 DateField("Ends, optional", end, { end = it }, today, accent, optional = true)
             }
         }
         FormDisclosure("Additional details", more, { more = !more }) {
-            Column {
+            GroupBox {
                 FormSetting("Coverage", coverage, editing, { editing = it }) {
                     PixelField(coverage, { coverage = it.take(BaseRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Coverage, optional", keyboardOptions = sentenceKeys)
                 }
@@ -1225,7 +1229,7 @@ internal fun AssetForm(model: AppModel, initial: Asset?, onDone: () -> Unit, onC
             if (adding && data.assets.isEmpty() && name.isEmpty()) ExampleChips(listOf("Rice cooker", "Washing machine", "Bike")) { name = it }
         }
         FormDisclosure("Additional details", more, { more = !more }) {
-            Column {
+            GroupBox {
                 FormSetting("Category", category, editing, { editing = it }) {
                     PixelField(category, { category = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Category, optional", singleLine = true, keyboardOptions = sentenceKeys)
                 }

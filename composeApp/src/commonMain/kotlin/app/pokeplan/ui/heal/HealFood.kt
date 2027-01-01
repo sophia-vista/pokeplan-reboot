@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.Sfx
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.screens.rowTap
@@ -211,8 +212,7 @@ private fun FoodDay(model: AppModel, day: LocalDate, onDay: (LocalDate) -> Unit,
         if (entries.isNotEmpty()) Totals(entries)
         MealSlot.entries.forEach { slot ->
             val rows = entries.filter { it.slot == slot }
-            if (rows.isNotEmpty()) Column {
-                PixelTitle(FoodRules.slotLabel(data.settings, slot))
+            if (rows.isNotEmpty()) GroupBox(FoodRules.slotLabel(data.settings, slot)) {
                 rows.forEach { e ->
                     androidx.compose.runtime.key(e.id) {
                         app.pokeplan.ui.screens.SwipeRow({ deleteEntry(model, e) }, "Delete entry", model.stillMotion()) {
@@ -447,8 +447,7 @@ private fun PortionChoice(serving: String, typed: String, onTyped: (String) -> U
 
 @Composable
 private fun Figures(nutrients: Nutrients) {
-    Column {
-        PixelTitle("In this portion")
+    GroupBox("In this portion") {
         Nutrient.entries.forEach { n -> Value(n.label, amount(n, nutrients[n])) }
     }
 }

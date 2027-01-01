@@ -174,7 +174,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                     var editing by remember { mutableStateOf(amountRow.takeIf { full == null }) }
                     var more by remember { mutableStateOf(false) }
                     val day = paidOn ?: defaultReceivedDay(o, today)
-                    Column {
+                    GroupBox {
                         val typed = partial
                         val value = if (typed == null || untouched(typed, hide)) full?.let { mint.show(it, o.bill.currency) }.orEmpty() else entered?.let { mint.show(it, o.bill.currency) } ?: typed
                         FormSetting(amountRow, value, editing, { editing = it }) {
@@ -234,7 +234,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                     DecimalField(amountShown(partial, prefill, o.bill.currency, hide), { partial = it }, 16, Modifier.fillMaxWidth(), label = if (inc) "Amount received" else "Amount paid", large = true, prefix = o.bill.currency, placeholder = if (hide && prefill != null) HIDDEN_AMOUNT else "0.00")
                     var line by remember(key) { mutableStateOf<String?>(null) }
                     val settledOn = paidOn ?: today
-                    Column {
+                    GroupBox {
                         FormSetting(if (inc) "Received on" else "Settled on", if (settledOn == today) "Today" else settledOn.short(), line, { line = it }) {
                             PixelDateField(settledOn, today, ModuleAccent.MINT.accent, { paidOn = it }, presets = listOf("Today" to 0, "Yesterday" to -1), max = today)
                         }
@@ -281,7 +281,7 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                     FormStack(Modifier.padding(bottom = Spacing.S)) {
                         PixelField(editName, { editName = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Name", singleLine = true, large = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
                         var line by remember { mutableStateOf<String?>(null) }
-                        Column {
+                        GroupBox {
                             val shownAmount = typed?.takeUnless { untouched(it, hide) }?.let { if (it.isBlank()) "" else "${b.currency} $it" } ?: b.expectedMinor?.let { mint.show(it, b.currency) }.orEmpty()
                             FormSetting("Amount", shownAmount, line, { line = it }, "Varies") {
                                 DecimalField(
@@ -374,7 +374,7 @@ internal fun MintBillForm(model: AppModel, startIncome: Boolean = false, startFr
     MintTitle(if (incomeNew) "Add income" else "Add bill")
     FormStack {
         EventTitleField(name, "Name") { name = it.take(MintRules.NAME_MAX) }
-        Column {
+        GroupBox {
             FormSetting("Kind", if (incomeNew) "Income expected" else "Bill to pay", editing, { editing = it }) {
                 PixelChoice(listOf(false, true), incomeNew, { if (it == true) "Income expected" else "Bill to pay" }, { if (it != null) { incomeNew = it; if (!it) incomeCategory = null; editing = null } }, key = accent)
             }

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.theme.GroupBox
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -85,6 +86,7 @@ import kotlinx.coroutines.delay
 private const val TICK_MILLIS = 1_000L
 private const val AWAY_SHOWN = 3
 private const val ROOM_WIDE = 160
+private val ROOM_WORDS = Spacing.Target * 3
 private const val ROOM_HIGH = 144
 private const val ROOM_GAP = 8
 private const val FLOOR_WIDE = 336
@@ -283,7 +285,7 @@ private fun Room(state: MaisonState, line: MaisonLine, selected: Boolean, scale:
         ) {
             val name: @Composable () -> Unit = { Text(line.label, style = MaterialTheme.typography.titleSmall, color = Pixel.Ink) }
             val run: @Composable () -> Unit = { Text(words, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft) }
-            if (large) {
+            if (large || wide < ROOM_WORDS) {
                 name()
                 run()
             } else {
@@ -346,7 +348,7 @@ private fun MoreSheet(
     fun go(step: () -> Unit): () -> Unit = { onClose(); step() }
     val at = if (Maison.open(state, line)) line else MaisonLine.SINGLES
     NavSheet("Battle Maison", onClose) {
-        Column {
+        GroupBox {
             FactRow("Team", MaisonLine.entries.filter { Maison.open(state, it) }.joinToString(", ") { it.label }, chevron = true, onClick = go(onTeam))
             FactRow("Build", "Upgrades", value = "${amount(state.bp)} BP", chevron = true, onClick = go(onBuild))
             FactRow("Trophies", "Best ${at.label} run ${maxOf(state.best(at), state.superBest(at))}", chevron = true, onClick = go(onTrophies))

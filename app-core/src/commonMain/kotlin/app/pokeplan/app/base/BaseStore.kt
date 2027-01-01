@@ -28,6 +28,7 @@ import app.pokeplan.base.BaseSettings
 import app.pokeplan.base.CookingNote
 import app.pokeplan.base.CookingPersonalRules
 import app.pokeplan.base.PersonalComponent
+import app.pokeplan.base.PersonalFramework
 import app.pokeplan.base.PersonalSubstitution
 import app.pokeplan.base.MaintenanceRecord
 import app.pokeplan.base.MaintenanceSchedule
@@ -524,7 +525,7 @@ class BaseStore(
     }
 
     fun addCookingComponent(draft: PersonalComponent): Logged<PersonalComponent> {
-        if (data.cookingComponents.size >= CookingPersonalRules.ITEMS_MAX) return Logged(null, "My components is full.")
+        if (data.cookingComponents.size >= CookingPersonalRules.ITEMS_MAX) return Logged(null, "My parts is full.")
         val c = CookingPersonalRules.tidyComponent(draft.copy(id = newId(), createdMillis = nowMillis, updatedMillis = nowMillis))
         (CookingPersonalRules.checkComponent(c) as? Check.Refused)?.let { return Logged(null, it.reason) }
         update { it.copy(cookingComponents = it.cookingComponents + c) }
@@ -532,7 +533,7 @@ class BaseStore(
     }
 
     fun updateCookingComponent(draft: PersonalComponent): Logged<PersonalComponent> {
-        val old = data.cookingComponents.firstOrNull { it.id == draft.id } ?: return Logged(null, "That component is gone.")
+        val old = data.cookingComponents.firstOrNull { it.id == draft.id } ?: return Logged(null, "That part is gone.")
         val c = CookingPersonalRules.tidyComponent(draft.copy(createdMillis = old.createdMillis, updatedMillis = nowMillis))
         (CookingPersonalRules.checkComponent(c) as? Check.Refused)?.let { return Logged(null, it.reason) }
         update { d -> d.copy(cookingComponents = d.cookingComponents.map { if (it.id == c.id) c else it }) }
@@ -543,6 +544,31 @@ class BaseStore(
         d.copy(
             cookingComponents = d.cookingComponents.filterNot { it.id == id },
             cookingSubstitutions = d.cookingSubstitutions.map { if (id in it.targetIds) it.copy(targetIds = it.targetIds - id) else it },
+            cookingNotes = d.cookingNotes.filterNot { it.targetId == id },
+            cookingFavorites = d.cookingFavorites - id,
+        )
+    }
+
+    fun saveCookingFramework(draft: PersonalFramework): Logged<PersonalFramework> {
+        val old = data.cookingFrameworks.firstOrNull { it.id == draft.id }
+        if (old == null && draft.id.isNotEmpty()) return Logged(null, "That framework is gone.")
+        if (old == null && data.cookingFrameworks.size >= CookingPersonalRules.ITEMS_MAX) return Logged(null, "My frameworks is full.")
+        val ids = draft.slots.associate { it.id to if (it.id.startsWith("new:")) newId() else it.id }
+        val f = CookingPersonalRules.tidyFramework(
+            draft.copy(
+                id = old?.id ?: newId(), createdMillis = old?.createdMillis ?: nowMillis, updatedMillis = nowMillis,
+                slots = draft.slots.map { it.copy(id = ids.getValue(it.id)) },
+                checkBeforeSlotId = ids[draft.checkBeforeSlotId].orEmpty(),
+            ),
+        )
+        (CookingPersonalRules.checkFramework(f) as? Check.Refused)?.let { return Logged(null, it.reason) }
+        update { d -> d.copy(cookingFrameworks = if (old == null) d.cookingFrameworks + f else d.cookingFrameworks.map { if (it.id == f.id) f else it }) }
+        return Logged(f)
+    }
+
+    fun deleteCookingFramework(id: String) = update { d ->
+        d.copy(
+            cookingFrameworks = d.cookingFrameworks.filterNot { it.id == id },
             cookingNotes = d.cookingNotes.filterNot { it.targetId == id },
             cookingFavorites = d.cookingFavorites - id,
         )
@@ -675,7 +701,7 @@ object BaseExport {
         BaseKinds.SUPPLIES to listOf("supplies", "adjustments", "restock", "basket"),
         BaseKinds.ASSETS to listOf("assets", "schedules", "maintenance", "warranties"),
         BaseKinds.PLOTS to listOf("plots"),
-        BaseKinds.RECIPES to listOf("recipes", "cookingComponents", "cookingSubstitutions", "cookingNotes", "cookingFavorites"),
+        BaseKinds.RECIPES to listOf("recipes", "cookingComponents", "cookingSubstitutions", "cookingNotes", "cookingFavorites", "cookingFrameworks"),
     )
 
     fun json(data: BaseData, kinds: Set<BaseKinds>, photos: Map<String, String> = emptyMap()): String {
@@ -695,6 +721,6 @@ object BaseExport {
             assets = emptyList(), schedules = emptyList(), maintenance = emptyList(), warranties = emptyList(),
         )
         BaseKinds.PLOTS -> d.copy(plots = emptyList())
-        BaseKinds.RECIPES -> d.copy(recipes = emptyList(), cookingComponents = emptyList(), cookingSubstitutions = emptyList(), cookingNotes = emptyList(), cookingFavorites = emptyList())
+        BaseKinds.RECIPES -> d.copy(recipes = emptyList(), cookingComponents = emptyList(), cookingSubstitutions = emptyList(), cookingNotes = emptyList(), cookingFavorites = emptyList(), cookingFrameworks = emptyList())
     }
 }

@@ -56,6 +56,8 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.Spacing
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 
 internal enum class RecipesSection(val label: String) { MY("My Recipes"), EXPLORE("Explore"), LEARN("Learn") }
 
@@ -64,13 +66,9 @@ internal data class LibraryRef(val kind: LibraryHitKind, val id: String)
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun RecipesMainTabs(state: RecipesState, accentColor: androidx.compose.ui.graphics.Color) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        RecipesSection.entries.forEach { s ->
-            ChoiceChip(s.label, state.section == s, {
-                state.section = s
-                state.openRef = null
-            }, key = accentColor)
-        }
+    app.pokeplan.ui.screens.ModuleTabs(RecipesSection.entries.map { it.label }, state.section.ordinal, accentColor) {
+        state.section = RecipesSection.entries[it]
+        state.openRef = null
     }
 }
 
@@ -130,14 +128,30 @@ internal fun CookingLibraryContent(
     onOpenGuide: (String) -> Unit, onOpenRelated: (String) -> Unit,
 ) {
     val ref = state.openRef
+    val merged = remember(library, model.baseData.cookingComponents, model.baseData.cookingFrameworks) {
+        CookingContent.withPersonal(library, model.baseData.cookingComponents, model.baseData.cookingFrameworks)
+    }
     if (ref != null) {
         when (ref.kind) {
-            LibraryHitKind.FRAMEWORK -> library.frameworks.firstOrNull { it.id == ref.id }?.let {
-                FrameworkDetail(model, library, state, it, onOpenGuide)
+            LibraryHitKind.FRAMEWORK -> merged.frameworks.firstOrNull { it.id == ref.id }?.let {
+                FrameworkDetail(model, merged, state, it, onOpenGuide)
             } ?: MissingEntry("This framework is no longer in the library.", { state.openRef = null })
             LibraryHitKind.COMPONENT -> library.components.firstOrNull { it.id == ref.id }?.let {
-                ComponentDetailPage(model, library, it, onBack = { state.openRef = null }, onOpenGuide = onOpenGuide, onOpenRelated = onOpenRelated)
-            } ?: MissingEntry("This component is no longer in the library.", { state.openRef = null })
+                ComponentDetailPage(model, library, it, onBack = { state.openRef = null }, onOpenGuide = onOpenGuide, onOpenRelated = onOpenRelated) { part ->
+                    val meat = when {
+                        part.tipIds.plus(part.steps.flatMap { step -> step.tipIds }).any { id -> id == "tip.chicken-doneness" } -> app.pokeplan.base.MeatState.CHICKEN
+                        part.tipIds.plus(part.steps.flatMap { step -> step.tipIds }).any { id -> id == "tip.beef-doneness" } -> app.pokeplan.base.MeatState.GROUND_BEEF
+                        else -> app.pokeplan.base.MeatState.COOKED
+                    }
+                    val copy = model.base.addCookingComponent(
+                        PersonalComponent(
+                            "", part.title, part.summary, ingredients = part.ingredients, steps = part.steps.map { s -> s.text },
+                            type = app.pokeplan.base.CookingTypes.of(part.role), meat = meat,
+                        ),
+                    ).record
+                    if (copy != null) state.editingComponentId = copy.id
+                }
+            } ?: MissingEntry("This part is no longer in the library.", { state.openRef = null })
             LibraryHitKind.GUIDE -> library.guides.firstOrNull { it.id == ref.id }?.let {
                 GuideDetailPage(model, library, it, onBack = { state.openRef = null }, onOpenGuide = onOpenRelated)
             } ?: MissingEntry("This guide is no longer in the library.", { state.openRef = null })
@@ -146,7 +160,7 @@ internal fun CookingLibraryContent(
             } ?: MissingEntry("This substitution is no longer in the library.", { state.openRef = null })
             LibraryHitKind.PERSONAL_COMPONENT -> model.baseData.cookingComponents.firstOrNull { it.id == ref.id }?.let {
                 PersonalComponentDetail(model, library, state, it, onOpenGuide, onOpenRelated)
-            } ?: MissingEntry("That component is gone.", { state.openRef = null })
+            } ?: MissingEntry("That part is gone.", { state.openRef = null })
             LibraryHitKind.PERSONAL_SUBSTITUTION -> model.baseData.cookingSubstitutions.firstOrNull { it.id == ref.id }?.let {
                 PersonalSubstitutionDetail(model, library, state, it, onOpenGuide, onOpenRelated)
             } ?: MissingEntry("That substitution is gone.", { state.openRef = null })
@@ -174,7 +188,7 @@ private fun componentGroup(role: String): String = when (role) {
     "Vegetable" -> "Vegetables"
     "Sauce" -> "Sauces and dressings"
     "Topping" -> "Toppings"
-    else -> role.ifBlank { "Other components" }
+    else -> role.ifBlank { "Other parts" }
 }
 
 private fun guideGroup(kind: GuideKind): String = when (kind) {
@@ -197,13 +211,31 @@ private fun ExploreList(model: AppModel, library: CookingLibrary, state: Recipes
     val groups = library.components.groupBy { componentGroup(it.role) }
     val groupOrder = COMPONENT_GROUP_ORDER.filter { it in groups } + groups.keys.filter { it !in COMPONENT_GROUP_ORDER }
     FormStack(Modifier.padding(bottom = Spacing.S)) {
-        FormGroup(title = "Frameworks") {
+        FormGroup(title = "My kitchen") {
+            data.cookingFrameworks.forEach { f ->
+                RecordRow(f.name, "${f.slots.size} slots", onClick = { open(LibraryHitKind.FRAMEWORK, f.id) }, onClickLabel = "Open ${f.name}")
+                Rule()
+            }
+            data.cookingComponents.forEach { c ->
+                val meat = if (c.meat == app.pokeplan.base.MeatState.COOKED) "" else "needs cooking"
+                RecordRow(c.name, listOf(c.type.ifBlank { "Part" }, meat).filter { it.isNotBlank() }.joinToString(", "), onClick = { open(LibraryHitKind.PERSONAL_COMPONENT, c.id) }, onClickLabel = "Open ${c.name}")
+                Rule()
+            }
+            data.cookingSubstitutions.forEach { s ->
+                RecordRow("${s.ingredient} to ${s.alternative}", s.changes.ifBlank { "My substitution" }, onClick = { open(LibraryHitKind.PERSONAL_SUBSTITUTION, s.id) }, onClickLabel = "Open ${s.ingredient} substitution")
+                Rule()
+            }
+            PixelButton("New part", { state.addingComponent = true }, Modifier.fillMaxWidth(), accent, compact = true, main = true)
+            PixelButton("New framework", { state.addingFramework = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+            PixelButton("New substitution", { state.addingSubstitution = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        }
+        FormGroup(title = "Starter frameworks") {
             library.frameworks.forEachIndexed { i, f ->
                 if (i > 0) Rule()
                 RecordRow(f.title, f.summary, onClick = { open(LibraryHitKind.FRAMEWORK, f.id) }, onClickLabel = "Open ${f.title}")
             }
         }
-        FormGroup(title = "Reusable components") {
+        FormGroup(title = "Starter parts") {
             groupOrder.forEachIndexed { index, group ->
                 if (index > 0) Rule()
                 val items = groups[group].orEmpty()
@@ -231,24 +263,12 @@ private fun ExploreList(model: AppModel, library: CookingLibrary, state: Recipes
                 RecordRow(title, "Saved in My kitchen", onClick = { openRelatedFromList(library, data, state, id) }, onClickLabel = "Open $title")
             }
         }
-        FormGroup(title = "My kitchen") {
-            PixelButton("New component", { state.addingComponent = true }, Modifier.fillMaxWidth(), accent, compact = true)
-            PixelButton("New substitution", { state.addingSubstitution = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-            data.cookingComponents.forEachIndexed { i, c ->
-                Rule()
-                RecordRow(c.name, c.summary.ifBlank { "My component" }, onClick = { open(LibraryHitKind.PERSONAL_COMPONENT, c.id) }, onClickLabel = "Open ${c.name}")
-            }
-            data.cookingSubstitutions.forEachIndexed { _, s ->
-                Rule()
-                RecordRow("${s.ingredient} to ${s.alternative}", s.changes.ifBlank { "My substitution" }, onClick = { open(LibraryHitKind.PERSONAL_SUBSTITUTION, s.id) }, onClickLabel = "Open ${s.ingredient} substitution")
-            }
-        }
     }
 }
 
 private fun openRelatedFromList(library: CookingLibrary, data: BaseData, state: RecipesState, id: String) {
     val kind = when {
-        library.frameworks.any { it.id == id } -> LibraryHitKind.FRAMEWORK
+        library.frameworks.any { it.id == id } || data.cookingFrameworks.any { it.id == id } -> LibraryHitKind.FRAMEWORK
         library.components.any { it.id == id } -> LibraryHitKind.COMPONENT
         library.guides.any { it.id == id } -> LibraryHitKind.GUIDE
         library.substitutions.any { it.id == id } -> LibraryHitKind.SUBSTITUTION
@@ -267,6 +287,7 @@ private fun libraryTitle(library: CookingLibrary, data: BaseData, id: String): S
         ?: library.substitutions.firstOrNull { it.id == id }?.let { "${it.ingredient} substitutes" }
         ?: data.cookingComponents.firstOrNull { it.id == id }?.name
         ?: data.cookingSubstitutions.firstOrNull { it.id == id }?.let { "${it.ingredient} to ${it.alternative}" }
+        ?: data.cookingFrameworks.firstOrNull { it.id == id }?.name
 
 @Composable
 private fun LearnList(model: AppModel, library: CookingLibrary, state: RecipesState) {
@@ -299,8 +320,9 @@ private fun FrameworkDetail(
     val selectionFor: (String) -> FrameworkSelection = { slotId ->
         state.builderSelections[slotId] ?: FrameworkSelection(slots.first { it.id == slotId }.defaultOptionIds)
     }
-    val result = remember(library, framework, state.builderSelections, data.cookingComponents) {
-        CookingContent.build(library, framework.id, slots.associate { it.id to selectionFor(it.id) }, data.cookingComponents)
+    val servings = state.builderServings
+    val result = remember(library, framework, state.builderSelections, servings) {
+        CookingContent.build(library, framework.id, slots.associate { it.id to selectionFor(it.id) }, servings = servings)
     }
     androidx.compose.runtime.DisposableEffect(state, result.recipe) {
         state.builderRecipe = result.recipe
@@ -312,15 +334,20 @@ private fun FrameworkDetail(
             PixelButton(if (framework.id in data.cookingFavorites) "Unfavorite" else "Favorite", { model.base.toggleCookingFavorite(framework.id) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         FormHeadline(framework.title)
-        Text(firstSentence(framework.summary), style = MaterialTheme.typography.bodyLarge)
+        if (framework.summary.isNotBlank()) Text(firstSentence(framework.summary), style = MaterialTheme.typography.bodyLarge)
+        if (framework.personal) PixelButton("Edit framework", { state.editingFrameworkId = framework.id }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+            PixelButton("-", { state.builderServings = servings - 1 }, Modifier.weight(1f).semantics { contentDescription = "One serving less" }, Pixel.InkSoft, enabled = servings > 1, compact = true)
+            Text("$servings servings", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+            PixelButton("+", { state.builderServings = servings + 1 }, Modifier.weight(1f).semantics { contentDescription = "One serving more" }, Pixel.InkSoft, enabled = servings < RecipeRules.SERVINGS_MAX, compact = true)
+        }
         app.pokeplan.ui.theme.GroupBox {
             slots.forEachIndexed { index, slot ->
                 if (index > 0) Rule()
                 val sel = selectionFor(slot.id)
-                val options = slot.optionIds.mapNotNull { id -> library.components.firstOrNull { it.id == id }?.let { it.id to it.title } } +
-                    data.cookingComponents.filter { slot.id in it.slotIds }.map { it.id to it.name }
+                val options = slot.optionIds.mapNotNull { id -> library.components.firstOrNull { it.id == id }?.let { it.id to it.title } }
                 val names = options.filter { it.first in sel.optionIds }.map { it.second } + sel.custom.filter(String::isNotBlank)
-                val title = "${index + 1}. ${slot.title} · " + if (slot.required) "required" else "optional"
+                val title = "${index + 1}. ${slot.title}, " + if (slot.required) "required" else "optional"
                 FormDisclosure(title, slot.id in state.expandedSlots, {
                     if (!state.expandedSlots.add(slot.id)) state.expandedSlots.remove(slot.id)
                 }, detail = names.joinToString().ifBlank { if (slot.required) "Choose an option" else "Skipped" }) {
@@ -333,6 +360,9 @@ private fun FrameworkDetail(
             Text("Choose something for: $missing.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning)
         }
         result.problems.forEach { problem -> Text(problem, style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) }
+        result.checks.forEach { SafetyNote("Added to the steps: $it") }
+        if (result.stepsStateAmounts) Text("Some steps state amounts. Check them for $servings servings.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning)
+        if (framework.personal) Text("Untested combination. Check taste and timing.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning)
         PixelButton("Reset choices", { state.resetChoices(slots.map { it.id }.toSet()) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         LearningLinks(library, framework.tipIds, framework.guideIds, onOpenGuide)
         NoteEditor(model, framework.id, data.cookingNotes)
@@ -385,8 +415,8 @@ private fun SlotChoices(
             }
         }
         sel.optionIds.forEach { id ->
-            val builtIn = library.components.firstOrNull { it.id == id && id in slot.optionIds }
-            val mine = data.cookingComponents.firstOrNull { it.id == id && slot.id in it.slotIds }
+            val builtIn = library.components.firstOrNull { it.id == id && !it.personal && id in slot.optionIds }
+            val mine = data.cookingComponents.firstOrNull { it.id == id && id in slot.optionIds }
             if (builtIn != null) key(id) {
                 var open by remember { mutableStateOf(false) }
                 val detail = listOf(builtIn.summary, builtIn.yield).filter(String::isNotBlank).joinToString(" ")
@@ -435,7 +465,7 @@ private fun ComponentInfo(library: CookingLibrary, data: BaseData, component: Pe
 @Composable
 private fun ComponentDetailPage(
     model: AppModel, library: CookingLibrary, component: Component,
-    onBack: () -> Unit, onOpenGuide: (String) -> Unit, onOpenRelated: (String) -> Unit,
+    onBack: () -> Unit, onOpenGuide: (String) -> Unit, onOpenRelated: (String) -> Unit, onDuplicate: (Component) -> Unit,
 ) {
     val data = model.baseData
     FormStack(Modifier.padding(bottom = Spacing.S)) {
@@ -452,7 +482,7 @@ private fun ComponentDetailPage(
         if (component.steps.isNotEmpty()) FormGroup(title = "Method") { component.steps.forEach { StepLearning(library, it, onOpenGuide) } }
         val subs = CookingContent.substitutionsFor(library, component.id)
         val personalSubs = CookingContent.personalSubstitutionsFor(data.cookingSubstitutions, component.id)
-        if (subs.isNotEmpty() || personalSubs.isNotEmpty()) FormGroup(title = "Substitutions for this component") {
+        if (subs.isNotEmpty() || personalSubs.isNotEmpty()) FormGroup(title = "Substitutions for this part") {
             subs.forEach { s ->
                 key(s.id) {
                     var open by remember(s.id) { mutableStateOf(false) }
@@ -467,6 +497,7 @@ private fun ComponentDetailPage(
             }
         }
         if (component.tipIds.isNotEmpty() || component.guideIds.isNotEmpty()) FormGroup(title = "Guidance") { LearningLinks(library, component.tipIds, component.guideIds, onOpenGuide) }
+        PixelButton("Duplicate to edit", { onDuplicate(component) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         NoteEditor(model, component.id, data.cookingNotes)
         RelatedList(library, component.id, onOpenRelated)
     }
@@ -488,7 +519,7 @@ private fun PersonalComponentDetail(
         if (component.ingredients.isNotEmpty()) FormGroup(title = "Ingredients") { IngredientLines(component.ingredients) }
         if (component.steps.isNotEmpty()) FormGroup(title = "Method") { component.steps.forEach { Text(it, style = MaterialTheme.typography.bodyLarge) } }
         val personalSubs = CookingContent.personalSubstitutionsFor(data.cookingSubstitutions, component.id)
-        if (personalSubs.isNotEmpty()) FormGroup(title = "Substitutions for this component") {
+        if (personalSubs.isNotEmpty()) FormGroup(title = "Substitutions for this part") {
             personalSubs.forEach { s -> key(s.id) { PersonalSubstitutionBody(s) } }
         }
         NoteEditor(model, component.id, data.cookingNotes)
@@ -498,7 +529,7 @@ private fun PersonalComponentDetail(
                 val before = model.baseData
                 model.base.deleteCookingComponent(component.id)
                 state.openRef = null
-                model.offerUndo("Deleted: component", model.base.undoTo(before))
+                model.offerUndo("Deleted: part", model.base.undoTo(before))
             }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
     }
@@ -764,55 +795,6 @@ private fun NoteEditor(model: AppModel, targetId: String, notes: List<CookingNot
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun PersonalComponentForm(model: AppModel, library: CookingLibrary, start: PersonalComponent?, onSaved: (String) -> Unit, onCancel: () -> Unit) {
-    val data = model.baseData
-    var name by remember(start?.id) { mutableStateOf(start?.name.orEmpty()) }
-    var summary by remember(start?.id) { mutableStateOf(start?.summary.orEmpty()) }
-    var slotIds by remember(start?.id) { mutableStateOf(start?.slotIds.orEmpty()) }
-    var ingredients by remember(start?.id) { mutableStateOf(start?.ingredients.orEmpty().joinToString("\n")) }
-    var steps by remember(start?.id) { mutableStateOf(start?.steps.orEmpty().joinToString("\n")) }
-    var message by remember { mutableStateOf<String?>(null) }
-    FormStack(Modifier.padding(bottom = Spacing.S)) {
-        FormHeadline(if (start == null) "New component" else "Edit component")
-        FormGroup {
-            PixelField(name, { name = it.take(RecipeRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Component name", singleLine = true)
-            PixelField(summary, { summary = it.take(BaseRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Summary, optional", minLines = 2, long = true)
-        }
-        FormGroup(title = "Works in") {
-            Text("Choose the framework slots where this component can be picked.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                library.frameworks.forEach { f ->
-                    f.slots.forEach { slot ->
-                        val id = slot.id
-                        ChoiceChip("${f.title}: ${slot.title}", id in slotIds, {
-                            slotIds = if (id in slotIds) slotIds - id else slotIds + id
-                        }, key = accent)
-                    }
-                }
-            }
-        }
-        FormGroup {
-            PixelField(ingredients, { ingredients = it }, Modifier.fillMaxWidth(), label = "Ingredients, one per line", minLines = 3, long = true)
-            PixelField(steps, { steps = it }, Modifier.fillMaxWidth(), label = "Steps, one per line", minLines = 3, long = true)
-        }
-        message?.let { Report(model, it, NoticeTone.WARNING) }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelButton("Cancel", onCancel, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            PixelButton(if (start == null) "Add component" else "Save", {
-                val draft = (start ?: PersonalComponent("", "")).copy(
-                    name = name, summary = summary, slotIds = slotIds,
-                    ingredients = CookingPersonalRules.ingredientLines(ingredients), steps = CookingPersonalRules.stepLines(steps),
-                )
-                val out = if (start == null) model.base.addCookingComponent(draft) else model.base.updateCookingComponent(draft)
-                val saved = out.record
-                if (saved == null) message = model.warned(out.refused ?: "Could not save. Try again.") else { model.saved(); onSaved(saved.id) }
-            }, Modifier.weight(1f), accent, enabled = name.isNotBlank(), compact = true, main = true)
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
 internal fun PersonalSubstitutionForm(model: AppModel, library: CookingLibrary, start: PersonalSubstitution?, onSaved: (String) -> Unit, onCancel: () -> Unit) {
     val data = model.baseData
     var ingredient by remember(start?.id) { mutableStateOf(start?.ingredient.orEmpty()) }
@@ -831,7 +813,7 @@ internal fun PersonalSubstitutionForm(model: AppModel, library: CookingLibrary, 
             PixelField(amount, { amount = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Starting amount, optional", singleLine = true)
             PixelField(use, { use = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Where it works, optional", singleLine = true)
         }
-        FormGroup(title = "Show on these components") {
+        FormGroup(title = "Show on these parts") {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 library.components.forEach { c ->
                     ChoiceChip(c.title, c.id in targetIds, { targetIds = if (c.id in targetIds) targetIds - c.id else targetIds + c.id }, key = accent)

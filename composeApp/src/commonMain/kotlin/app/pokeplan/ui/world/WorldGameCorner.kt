@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.ui.pagePortraitSize
 import androidx.compose.foundation.Canvas
@@ -117,7 +118,7 @@ internal fun WorldGameCornerView(model: AppModel, onBack: () -> Unit) {
             if (open == null) {
                 if (team != null && place != null) FactRow("Helps", value = "${team.title}, ${place.name}", chevron = out.size > 1, onClick = if (out.size > 1) ({ teamId = out[(out.indexOf(team) + 1) % out.size].id }) else null)
                 else Text("No team is out, so a round is just for fun. A round shortens a trip by 3 to 18 minutes.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                Column {
+                GroupBox {
                     Game.entries.forEach { g -> val best = world.gameBest[g.name.lowercase()] ?: 0; FactRow(g.title, if (g == Game.FLIP && best > 0) "Best $best points" else g.short, lead = { Portrait(Dex.defaultForm(g.face).id, false, "", size = pagePortraitSize()) }, chevron = true) { seed = model.store.nowMillis; game = g } }
                 }
             } else {

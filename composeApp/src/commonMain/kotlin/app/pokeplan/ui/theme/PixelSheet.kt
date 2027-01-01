@@ -95,7 +95,7 @@ fun PixelSheet(onClose: () -> Unit, content: @Composable ColumnScope.(grip: Modi
     val away = with(LocalDensity.current) { DRAG_AWAY.toPx() }
     val drag = rememberDraggableState { by -> sheet.dragged = (sheet.dragged + by).coerceAtLeast(0f) }
     val grip = Modifier.draggable(drag, Orientation.Vertical, enabled = !gone, onDragStopped = { if (sheet.dragged > away) close() else sheet.dragged = 0f })
-    Dialog(close, DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(close, DialogProperties(usePlatformDefaultWidth = false)) { androidx.compose.runtime.CompositionLocalProvider(LocalInBox provides false) {
         Box(
             Modifier.fillMaxSize().pixelDim { if (gone) 1f - leaving.progress else if (opening.moving) opening.progress else 1f }
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = "Close", onClick = close)
@@ -117,5 +117,5 @@ fun PixelSheet(onClose: () -> Unit, content: @Composable ColumnScope.(grip: Modi
                 content(grip, close)
             }
         }
-    }
+    } }
 }

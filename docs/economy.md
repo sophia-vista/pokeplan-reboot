@@ -241,7 +241,7 @@ From 70 up to 255. Petting gives 2, a focus session 3, everything else 1. A Pok√
 | Max Lair | 24 hours, power 300, again after 7 days |
 | Invitation | every 7 days |
 | WORLD quest again | every 5 more clears; Ultra Megalopolis and Area Zero choice every 10th |
-| Shiny chance | 2% + 8% for each meeting since the last shiny |
+| Shiny chance | 2% + 8% for each meeting since the last shiny. WORLD quests and Guardians: 1% + 1% each, certain on the 50th |
 
 None of these pays Pok√©, items or experience.
 

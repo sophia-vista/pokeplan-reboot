@@ -1,5 +1,6 @@
 package app.pokeplan.ui.heal
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.Headline
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.ui.AppFormats
@@ -101,7 +102,6 @@ import app.pokeplan.ui.theme.PixelField
 import androidx.compose.ui.unit.dp
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.ScreenHeader
-import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.pageFrame
 import app.pokeplan.ui.theme.ToggleRow
@@ -346,7 +346,7 @@ private fun ActivityView(model: AppModel) {
         if (adding) {
             OpenSection {
                 FormStack {
-                    Column {
+                    GroupBox {
                         if (savedTemplates.isNotEmpty()) FormSetting("Template", savedTemplates.firstOrNull { it.id == templateId }?.name ?: "None", editing, { editing = it }) {
                             PixelDropdown(
                                 listOf<app.pokeplan.heal.WorkoutTemplate?>(null) + savedTemplates, savedTemplates.firstOrNull { it.id == templateId }, { it?.name ?: "None" },
@@ -362,7 +362,7 @@ private fun ActivityView(model: AppModel) {
                         }
                     }
                     FormDisclosure("Additional details", more, { more = !more }) {
-                        Column {
+                        GroupBox {
                             FormSetting("It ended", endedAt?.let { momentText(it) } ?: "Now", editing, { editing = it }) {
                                 PixelMomentField(endedAt ?: model.store.nowMillis, { endedAt = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "It ended")
                             }
@@ -390,21 +390,17 @@ private fun ActivityView(model: AppModel) {
         val longer = remember(model.healData, today) { HealTrends.of(TrendView.ACTIVITY, model.healData, today, HealTrends.WINDOW) != null }
         if (longer) Accordion("Longer view") { MetricChart(model, TrendView.ACTIVITY) }
         if (all.isEmpty()) EmptyState("Nothing logged yet.", icon = HealSection.ACTIVITY.icon)
-        else Column {
-            var month: Pair<Int, Int>? = null
-            all.take(shown).forEach { a ->
-                val of = a.day.year to a.day.month.ordinal
-                if (of != month) {
-                    month = of
-                    SectionLabel(AppFormats.month(a.day) + if (a.day.year == today.year) "" else " ${a.day.year}")
-                } else Rule()
+        else all.take(shown).groupBy { it.day.year to it.day.month.ordinal }.values.forEach { month ->
+            val first = month.first().day
+            GroupBox(AppFormats.month(first) + if (first.year == today.year) "" else " ${first.year}") { month.forEachIndexed { i, a ->
+                if (i > 0) Rule()
                 androidx.compose.runtime.key(a.id) {
                     app.pokeplan.ui.screens.SwipeRow({ deleteActivityRecord(model, a); if (open == a.id) open = null }, "Delete activity", model.stillMotion()) {
                         ActivityRow(model, a) { open = if (open == a.id) null else a.id }
                     }
                 }
                 if (open == a.id) ActivityOptions(model, a) { open = null }
-            }
+            } }
         }
         if (all.size > shown) ShowOlder { shown += PAGE }
         HealPokemon(model, app.pokeplan.core.life.PokemonMethod.POKE_RADAR, app.pokeplan.core.life.PokemonMethod.SAFARI_ZONE)
@@ -438,8 +434,7 @@ private const val AGAIN_KEYS = 3
 
 @Composable
 private fun TemplateList(model: AppModel) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        SectionLabel("Templates")
+    GroupBox("Templates") {
         model.healData.workoutTemplates.forEach { t ->
             fun delete() {
                 val before = model.healData
@@ -543,7 +538,7 @@ private fun ActivityOptions(model: AppModel, a: ActivityRecord, onDone: () -> Un
     Column(Modifier.padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         if (editing) {
             var line by remember(a.id) { mutableStateOf<String?>(null) }
-            Column {
+            GroupBox {
                 FormSetting("Activity", type.label, line, { line = it }) {
                     PixelDropdown(ActivityType.entries.toList(), type, { it?.label ?: "" }, { t -> if (t != null) type = t; line = null }, Modifier.fillMaxWidth(), label = "Activity")
                 }
@@ -647,7 +642,7 @@ private fun HydrationView(model: AppModel) {
                     }
                     FormDisclosure("Additional details", timing, { timing = !timing; if (!timing) { day = today; time = null } }) {
                         var line by remember { mutableStateOf<String?>(null) }
-                        Column {
+                        GroupBox {
                             FormSetting("Day", when (day) { today -> "Today"; LocalDate.fromEpochDays(today.toEpochDays() - 1) -> "Yesterday"; else -> day.short() }, line, { line = it }) {
                                 PixelDatePicker(day, today, ModuleAccent.HEAL.accent, { day = it })
                             }
@@ -671,8 +666,8 @@ private fun HydrationView(model: AppModel) {
             PixelTitle((if (day == today) "Today " else "${day.short()} ") + (target?.let { "${litres(drunk)} of ${litres(it)} L" } ?: "${litres(drunk)} L"))
             target?.let { PixelBar((drunk.toFloat() / it).coerceIn(0f, 1f), color = Pixel.Tone, label = null) }
         }
-        Column {
-            if (drinks.isEmpty()) Text("No drinks logged", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        if (drinks.isEmpty()) Text("No drinks logged", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        else app.pokeplan.ui.theme.GroupBox {
             var openDrink by remember { mutableStateOf<String?>(null) }
             drinks.forEach { d ->
                 androidx.compose.runtime.key(d.id) { DrinkRow(model, d, openDrink == d.id) { openDrink = if (openDrink == d.id) null else d.id } }
@@ -741,7 +736,7 @@ private fun DrinkRow(model: AppModel, d: HydrationEntry, open: Boolean, onToggle
     if (open && editing) Column(Modifier.padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         var line by remember(d.id) { mutableStateOf<String?>(null) }
         DigitsField(ml, { ml = it }, 4, Modifier.fillMaxWidth(), label = "Amount (ml)", large = true)
-        Column {
+        GroupBox {
             FormSetting("What was it?", name.ifBlank { "Water" }, line, { line = it }) {
                 PixelField(name, { name = it.take(60) }, Modifier.fillMaxWidth(), label = "What was it?", singleLine = true)
             }
@@ -788,7 +783,7 @@ private fun SleepView(model: AppModel) {
             OpenSection {
                 FormStack {
                     FormGroup {
-                        Column {
+                        GroupBox {
                             FormSetting("Fell asleep", momentText(asleep), editing, { editing = it }) {
                                 PixelMomentField(asleep, { asleep = it }, nowMillis, ModuleAccent.HEAL.accent, label = "Fell asleep", dayPresets = listOf("Today" to 0, "Yesterday" to -1))
                             }
@@ -867,7 +862,7 @@ private fun NightRow(model: AppModel, s: SleepRecord, nap: Boolean, open: Boolea
     if (open && !editing) RowKeys({ editing = true }, ::delete)
     if (open && editing) Column(Modifier.padding(bottom = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         var line by remember(s.id) { mutableStateOf<String?>(null) }
-        Column {
+        GroupBox {
             FormSetting("Fell asleep", momentText(asleep), line, { line = it }) {
                 PixelMomentField(asleep, { asleep = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "Fell asleep")
             }
@@ -963,7 +958,7 @@ private fun BodyView(model: AppModel) {
                         if (type.units.size > 1) type.units.forEach { u -> TabButton(u, u == unit, { unit = u }) }
                         else if (type.units.first().isNotEmpty()) Text(type.units.first(), style = MaterialTheme.typography.bodyLarge)
                     }
-                    Column {
+                    GroupBox {
                         FormSetting("Measure", type.label, editing, { editing = it }) {
                             PixelChoice(MeasureType.entries.toList(), type, { it?.label ?: "" }, { t -> if (t != null) pick(t); editing = null }, label = "What did you measure?", key = ModuleAccent.HEAL.accent)
                         }
@@ -1106,7 +1101,7 @@ private fun MeasurementRow(model: AppModel, m: Measurement, open: Boolean, onTog
             if (m.type.units.size > 1) m.type.units.forEach { u -> TabButton(u, u == unit, { unit = u }) }
         }
         var line by remember(m.id) { mutableStateOf<String?>(null) }
-        Column {
+        GroupBox {
             FormSetting("When", momentText(at), line, { line = it }) {
                 PixelMomentField(at, { at = it }, model.store.nowMillis, ModuleAccent.HEAL.accent, label = "When")
             }
@@ -1161,8 +1156,7 @@ private fun MedicationView(model: AppModel, query: String, onQuery: (String) -> 
         val toggle = { key: String -> open = if (open == key) null else key }
         @Composable
         fun options(m: Medication, key: String) { if (open == key) MedicationOptions(model, m, { editing = m.id; open = null }, { message = it }) }
-        if (due.isNotEmpty()) Column {
-            PixelTitle("Medicines today")
+        if (due.isNotEmpty()) app.pokeplan.ui.theme.GroupBox("Medicines today") {
             due.groupBy { dayPart(it.second) }.values.forEach { rows ->
                 rows.forEach { (m, time) ->
                     val key = "due:${m.id}:$time"
@@ -1199,7 +1193,7 @@ private fun MedicationView(model: AppModel, query: String, onQuery: (String) -> 
                 Rule()
             }
         }
-        if (medications.isNotEmpty()) Column {
+        if (medications.isNotEmpty()) app.pokeplan.ui.theme.GroupBox {
             app.pokeplan.ui.screens.SettingLine("All medicines", if (medications.size == 1) "1 medicine" else "${medications.size} medicines", { listed = !listed }, placeholder = "")
             if (listed || query.isNotBlank()) medications.forEach { m ->
                 val key = "all:${m.id}"
@@ -1384,7 +1378,7 @@ private fun MedicationForm(model: AppModel, editing: Medication?, onDone: () -> 
             FormGroup {
                 PixelField(name, { name = it.take(HealRules.MEDICATION_NAME_MAX) }, Modifier.fillMaxWidth(), label = "Name", singleLine = true, large = true)
             }
-            Column {
+            GroupBox {
                 FormSetting("Times", times.joinToString(", ") { clockText(it) }, line, { line = it }) {
                     times.forEach { time ->
                         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -1401,7 +1395,7 @@ private fun MedicationForm(model: AppModel, editing: Medication?, onDone: () -> 
                 if (times.isNotEmpty()) ToggleRow("Remind me", remind) { remind = it }
             }
             FormDisclosure("Additional details", more, { more = !more }) {
-                Column {
+                GroupBox {
                     FormSetting("Strength", strength, line, { line = it }) {
                         PixelField(strength, { strength = it.take(HealRules.MEDICATION_STRENGTH_MAX) }, Modifier.fillMaxWidth(), label = "Strength", singleLine = true)
                     }

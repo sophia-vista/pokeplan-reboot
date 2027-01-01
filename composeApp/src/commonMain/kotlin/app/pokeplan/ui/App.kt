@@ -1090,7 +1090,7 @@ private fun AppModel.applyTargetNamed(name: String) {
 
 private const val ENTRANCE_MS = 220
 private val EXPANDED_WIDTH = 840.dp
-private val CONTENT_MAX_WIDTH = 640.dp
+internal val CONTENT_MAX_WIDTH = 640.dp
 
 @Composable
 internal fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launches: Flow<AppLaunch>?) {

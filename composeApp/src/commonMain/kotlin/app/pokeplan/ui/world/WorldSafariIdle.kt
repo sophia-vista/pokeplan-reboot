@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.theme.GroupBox
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -91,9 +92,9 @@ internal fun AlbumSheet(park: SafariPark, onClose: () -> Unit) = NavSheet("Album
     SheetBody {
         Text("${park.album.size} of ${SafariKeepsake.entries.size} found", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         if (park.album.isEmpty()) Text("Couriers and visitors bring keepsakes", style = MaterialTheme.typography.bodyLarge)
-        SafariKeepsake.entries.filter { it in park.album }.forEach { keepsake ->
+        if (park.album.isNotEmpty()) GroupBox { SafariKeepsake.entries.filter { it in park.album }.forEach { keepsake ->
             FactRow(keepsake.label, "From ${Dex.species(park.album.getValue(keepsake)).name}", lead = { ItemIcon(keepsake.item, size = Sizes.IconL, description = null) })
-        }
+        } }
     }
 }
 
@@ -103,8 +104,8 @@ internal fun GuideSheet(park: SafariPark, onClose: () -> Unit) = NavSheet("Field
         val species = SafariFamilies.guideSpecies
         val found = species.count { it in park.discovered }
         Text("$found of ${species.size} sightings", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        species.forEach { id ->
+        GroupBox { species.forEach { id ->
             FactRow(Dex.species(id).name, if (id in park.discovered) "Seen in your park" else "Not seen yet")
-        }
+        } }
     }
 }

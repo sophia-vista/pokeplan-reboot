@@ -1,5 +1,6 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.focusAction
 import androidx.compose.foundation.layout.Arrangement
@@ -46,7 +47,6 @@ import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.defaultMinSize
@@ -83,7 +83,7 @@ internal fun BagView(model: AppModel, openPokemon: (String) -> Unit) {
     if (categories.size > 1) BagTabs(categories, current, { groups.getValue(it).first().key }) { tab = it.bagLabel() }
     else SectionLabel(current.bagLabel())
     if (current == ItemCategory.LURE || current == categories.first()) ActiveLures(model, player.lures)
-    TextBox {
+    GroupBox {
         Column {
             groups.getValue(current).forEachIndexed { index, (id, n) ->
                 val action = bagAction(store, id)

@@ -168,7 +168,7 @@ private fun PersonLines(model: AppModel, p: Person, onPicture: () -> Unit, onPag
         PixelButton("Add memory", { addingMemory = true }, Modifier.weight(1f), accent, main = true)
     }
 
-    Column(Modifier.fillMaxWidth()) {
+    if (lastMet != null || dates.isNotEmpty() || toDos.isNotEmpty()) GroupBox {
         if (lastMet != null) {
             LinkLine("Last met", "${link.memoryLabel(lastMet)}, ${LinkRules.metShort(data, p.id, today).orEmpty().removePrefix("Met ")}", chevron = false) { openMemory(model, lastMet.id) }
             Rule()
@@ -192,7 +192,7 @@ private fun PersonLines(model: AppModel, p: Person, onPicture: () -> Unit, onPag
         }
     }
 
-    Column(Modifier.fillMaxWidth()) {
+    GroupBox {
         LinkLine("Memories", "${link.memoriesOf(p.id).size}") { onPage(PersonSub.MEMORIES) }
         val photos = link.photosOfPerson(p.id)
         if (photos.isNotEmpty()) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {

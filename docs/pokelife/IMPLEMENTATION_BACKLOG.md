@@ -97,7 +97,7 @@ Old board positions, for the rows that had one: REP-050 T1, REP-033 T2.20, REP-0
 |---|---|---|
 | REP-334 | **Dungeon floors, what is left:** Monster House floors, and lakes on their own. Each dungeon's own floors and the Rescue Base room are built. `MODULES/DEEP_DIVE.md`, "Moves, growth and base" | - |
 | REP-343 | **One way to place a Pokémon in the region games.** `stand` in `WorldGateRun.kt` still takes a point a quarter of the picture's height above the feet. Let it take the feet, and drop that quarter in its callers: Rescue Base, Gate Run, Guild Expedition, Pokéathlon, Join Avenue and Safari Zone. Nothing should look different | - |
-| REP-400 | **The iOS layout on every screen, in the pixel look** (owner, 28 December 2026; `FEATURES/DESIGN_SYSTEM.md`). Built: the shared parts, and Home, Modules, Pokémon and Me. Left, one draft each, and only on the owner's word: widgets; Tasks and the task page (groups in `GroupBox`, finished rows in `FinishingRow`); Mint, Heal and Base; Care, Link, the rest of Plan and GEAR; the last smooth circles in WORLD and the camera | The owner sees each screen first |
+| REP-400 | **The iOS layout on every screen, in the pixel look** (owner, 28 December 2026; `FEATURES/DESIGN_SYSTEM.md`). Built: the shared parts, Home, Modules, Me, the Pokémon pages, every module page (Plan, Base, Heal, Link, Mint, Care, GEAR timers) and the widgets. Left, in a second PR: region games, child pages and forms in groups | The owner sees each screen first |
 | REP-366 | **Guild Expedition, what is left:** foes that swim or fly should cross water, as in the games; look at the balance after real play. `MODULES/DEEP_DIVE.md` | - |
 | REP-281 | **Finish the region games.** Shared prizes and Battle Points are implemented. Campaigns and long goals remain open, including uses for Pelago beans. See `MODULES/REGION_GAMES.md`, "State of each game". | Nothing new before these |
 | REP-370 | **Better trap sounds.** The launcher's trap and status sounds are our own renders of Rescue Team sounds, and that renderer leaves out pitch slides and loses notes. `tools/sprites/render_rescue_sfx.py` plays the same ids the way the game does, from pret/pmd-red, so no ROM is needed. Swap them once the owner has heard them | The owner's yes by ear |
@@ -129,7 +129,7 @@ Old board positions, for the rows that had one: REP-050 T1, REP-033 T2.20, REP-0
 | REP-221 | **Settings, what is left:** one line for each setting on the module pages that still use fields | - |
 | REP-119 | **Quick fill.** Built for four modules. PLAN, LINK and BASE cards pay. Left: a card put off stays put off until tomorrow (a small stored field, approved), and more card types (MINT imports to confirm). CARE and HEAL have no cards | - |
 | REP-038 | **Search across every module.** No private text may leave its module's screen. The today part, the share sheet and the Add task, Focus and Camera tiles are built | A spec first |
-| REP-227 | **The launcher's calendar page:** new drawings. The owner did not pick the one shown | The owner picks from pictures |
+| REP-227 | **The launcher's calendar page:** new look built from `DRAWINGS/calendar-widget.png` | Done |
 
 ## Life modules
 

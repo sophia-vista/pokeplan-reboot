@@ -61,7 +61,7 @@ internal fun CareHistoryView(model: AppModel) {
         PixelIconButton("chevron-right", "Later month", { back-- }, Pixel.InkSoft, enabled = back > 0)
     }
     if (rows.isEmpty()) Text("Nothing this month", style = MaterialTheme.typography.bodyLarge)
-    Column {
+    else app.pokeplan.ui.theme.GroupBox {
         rows.forEach { r ->
             val parts = listOfNotNull(many(r.routines, "routine", "routines"), many(r.breaks, "break", "breaks"), many(r.entries, "entry", "entries"))
                 .ifEmpty { listOf("Check in") }.joinToString(", ")
