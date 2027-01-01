@@ -259,6 +259,7 @@ internal fun LegacySafariView(model: AppModel, onBack: () -> Unit) {
             },
         )
         SafariSheet.ALBUM -> AlbumSheet(park) { sheet = null }
+        SafariSheet.GUIDE -> GuideSheet(park) { sheet = null }
         null -> Unit
     }
 }

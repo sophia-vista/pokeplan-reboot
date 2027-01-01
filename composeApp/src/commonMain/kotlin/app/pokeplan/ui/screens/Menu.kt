@@ -64,6 +64,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.pokeplan.ui.ItemIcon
+import app.pokeplan.ui.theme.CountBadge
 import app.pokeplan.ui.theme.DialogueShape
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelTitle
@@ -116,9 +117,10 @@ fun MenuRows(entries: List<MenuEntry>, tiles: Boolean = false, onOpen: (String) 
     val stacked = LocalDensity.current.fontScale > 1.5f
     Column {
         entries.forEachIndexed { i, e ->
-            if (i > 0) GroupLine((if (tiles) Sizes.TileM else Sizes.Icon) + Spacing.M)
-            if (e.group != null && e.group != entries.getOrNull(i - 1)?.group) {
-                Text(e.group, Modifier.fillMaxWidth().padding(top = Spacing.M, bottom = Spacing.S).semantics { heading() }, style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
+            val newGroup = e.group != null && e.group != entries.getOrNull(i - 1)?.group
+            if (i > 0 && !newGroup) GroupLine((if (tiles) Sizes.TileM else Sizes.Icon) + Spacing.M)
+            if (newGroup) {
+                Text(e.group.orEmpty(), Modifier.fillMaxWidth().padding(top = Spacing.M, bottom = Spacing.S).semantics { heading() }, style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
                 GroupLine()
             }
             Row(
@@ -134,9 +136,7 @@ fun MenuRows(entries: List<MenuEntry>, tiles: Boolean = false, onOpen: (String) 
                     if (e.detail.isNotEmpty()) Text(e.detail, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = if (stacked) 4 else if (large) 2 else 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     if (stacked && e.count.isNotEmpty()) Text(e.count, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 }
-                if (e.badge > 0) Box(Modifier.size(22.dp).background(Pixel.Red, DialogueShape), contentAlignment = Alignment.Center) {
-                    Text("${e.badge}", style = MaterialTheme.typography.labelMedium, color = Color.White)
-                }
+                if (e.badge > 0) CountBadge(e.badge)
                 if (!stacked && e.count.isNotEmpty()) Text(e.count, style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
                 app.pokeplan.ui.Glyph("chevron-right", Pixel.InkSoft, size = Spacing.L)
             }
@@ -172,11 +172,7 @@ private fun MenuCard(entry: MenuEntry, modifier: Modifier, wide: Boolean = false
             picture()
             PixelTitle(entry.title, maxLines = 2)
         }
-        if (entry.badge > 0) {
-            Box(Modifier.align(Alignment.TopEnd).size(26.dp).background(Pixel.Red, DialogueShape), contentAlignment = Alignment.Center) {
-                Text("${entry.badge}", style = MaterialTheme.typography.labelMedium, color = Color.White)
-            }
-        }
+        if (entry.badge > 0) CountBadge(entry.badge, Modifier.align(Alignment.TopEnd))
     }
 }
 

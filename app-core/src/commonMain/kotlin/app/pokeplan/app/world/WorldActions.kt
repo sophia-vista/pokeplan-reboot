@@ -28,6 +28,7 @@ import app.pokeplan.world.SafariBooks
 import app.pokeplan.world.SafariLive
 import app.pokeplan.world.SafariIdle
 import app.pokeplan.world.SafariPark
+import app.pokeplan.world.SafariReport
 import app.pokeplan.world.Underground
 import app.pokeplan.world.settle
 import app.pokeplan.world.RescueState
@@ -298,7 +299,8 @@ fun GameStore.safariCamp(change: (SafariPark) -> SafariPark) {
             plot to family
         }.toMap()
         val residents = after.plots.values.mapNotNull { it.resident }.toSet()
-        d.copy(world = world.copy(safari = after, safariFamilies = placed, safariSpareFamilies = held - residents))
+        val live = world.safariLive?.let { if (placed.isEmpty() && it.open) it.copy(open = false, arrivalMillis = 0) else it }
+        d.copy(world = world.copy(safari = SafariFamilies.record(after, placed), safariFamilies = placed, safariSpareFamilies = held - residents, safariLive = live))
     }
 }
 
@@ -336,12 +338,16 @@ fun GameStore.safariConvert(): Boolean {
     val date = today.toEpochDays().toLong()
     return commit { d ->
         if (d.world.safariFamilies != null) {
-            val world = if (d.world.safariLive == null) d.world.copy(safariLive = SafariLive()) else d.world
+            val oldLive = (d.world.safariLive ?: SafariLive()).migrated()
+            val (park, live) = legacyMigration(d.world.safari, oldLive, now)
+            val world = d.world.copy(safari = SafariFamilies.record(park, d.world.safariFamilies.orEmpty()), safariLive = live)
             return@commit d.copy(world = world) to true
         }
         val day = d.world.safariDay
-        val conversion = SafariFamilies.convert(SafariIdle.settle(d.world.safari, now), day, week, date) ?: return@commit d to false
-        val world = d.world.copy(safari = conversion.park, safariDay = conversion.day, safariFamilies = conversion.families, safariLive = SafariLive())
+        val (legacyPark, legacy) = SafariIdle.reconcile(d.world.safari, now)
+        val conversion = SafariFamilies.convert(legacyPark, day, week, date) ?: return@commit d to false
+        val report = if (legacy > 0) SafariReport(earned = legacy) else null
+        val world = d.world.copy(safari = conversion.park, safariDay = conversion.day, safariFamilies = conversion.families, safariLive = SafariLive(settledAt = now, lastReport = report))
         val books = conversion.day?.books.takeIf { day != null && day.books == null }
         safariAward(d.copy(world = world), books) to true
     }

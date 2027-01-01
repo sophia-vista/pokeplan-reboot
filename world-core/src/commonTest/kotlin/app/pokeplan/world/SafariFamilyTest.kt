@@ -43,7 +43,7 @@ class SafariFamilyTest {
     fun conversionWithoutAnOpenDayPreservesThePark() {
         val park = SafariPark(seed = 7)
         val converted = assertNotNull(SafariFamilies.convert(park, null, 700, 701))
-        assertEquals(park, converted.park)
+        assertEquals(park.copy(discovered = setOf(SafariResident.NIDORAN_M.species, SafariResident.DODUO.species)), converted.park)
         assertNull(converted.day)
         assertEquals(setOf(0, 3), converted.families.keys)
     }

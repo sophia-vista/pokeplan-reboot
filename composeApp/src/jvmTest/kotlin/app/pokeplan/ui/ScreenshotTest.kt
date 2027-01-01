@@ -33,8 +33,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.ImageComposeScene
+import androidx.compose.ui.InternalComposeUiApi
+import androidx.compose.ui.LocalSystemTheme
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.SystemTheme
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.Arrangement
@@ -119,14 +123,20 @@ import app.pokeplan.app.world.rescueSave
 import app.pokeplan.app.world.avenueCamp
 import app.pokeplan.app.world.avenueSave
 import app.pokeplan.world.stockUpAll
+import app.pokeplan.app.world.safariAdvance
 import app.pokeplan.app.world.safariCamp
+import app.pokeplan.app.world.safariConvert
+import app.pokeplan.app.world.safariDesignate
+import app.pokeplan.app.world.safariGates
+import app.pokeplan.app.world.safariPass
 import app.pokeplan.app.world.safariSave
+import app.pokeplan.app.world.safariSettleAway
 import app.pokeplan.app.setPlanLead
 import app.pokeplan.app.transferMany
 import app.pokeplan.app.slotGuardian
 import org.junit.Rule
 
-@OptIn(ExperimentalComposeUiApi::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+@OptIn(ExperimentalComposeUiApi::class, InternalComposeUiApi::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class ScreenshotTest {
     @get:Rule val uiThread = UiThread()
     /** The scene's clock as an `interact` block may advance it: it renders its own frames from here and leaves the new time behind. */
@@ -144,8 +154,9 @@ class ScreenshotTest {
     private fun render(name: String, frames: Int = 60, fontScale: Float = 1f, height: Int = 1080, width: Int = 540, density: Float = 1.5f, minBytes: Int = 5_000, timer: kotlinx.coroutines.test.TestDispatcher? = null, advanceDelays: Boolean = false, verify: (ImageComposeScene) -> Unit = {}, interact: (ImageComposeScene) -> Unit = {}, content: @Composable () -> Unit) {
         if (name in ScreenshotCompare.GOLDEN) warmImages(width, height, Density(density, fontScale), frames, content)
         val scale = Density(density, fontScale)
-        val scene = if (timer == null) ImageComposeScene(width = width, height = height, density = scale) { content() }
-        else ImageComposeScene(width = width, height = height, density = scale, coroutineContext = timer) { content() }
+        val shown = @Composable { CompositionLocalProvider(LocalSystemTheme provides SystemTheme.Light) { content() } }
+        val scene = if (timer == null) ImageComposeScene(width = width, height = height, density = scale) { shown() }
+        else ImageComposeScene(width = width, height = height, density = scale, coroutineContext = timer) { shown() }
         try {
             var nanos = 0L
             repeat(frames) {
@@ -182,7 +193,7 @@ class ScreenshotTest {
     }
 
     private fun warmImages(width: Int, height: Int, density: Density, frames: Int, content: @Composable () -> Unit) {
-        val scene = ImageComposeScene(width = width, height = height, density = density) { content() }
+        val scene = ImageComposeScene(width = width, height = height, density = density) { CompositionLocalProvider(LocalSystemTheme provides SystemTheme.Light) { content() } }
         try {
             repeat(frames) { scene.render(it * 50_000_000L).close(); Thread.sleep(20) }
         } finally {
@@ -336,6 +347,41 @@ class ScreenshotTest {
                                 app.pokeplan.ui.screens.NavButton(t.label, t.icon, selected = i == 2, onClick = {}, modifier = Modifier.weight(1f))
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun menuBadgesAndSwitches() {
+        val counts = listOf(1, 12, 123)
+        for (dark in listOf(false, true)) for (width in listOf(360, 600)) {
+            render("menu-controls-$width-$dark", width = width, height = 360, density = 1f, fontScale = 1.3f,
+                frames = 12, minBytes = 1000, verify = { scene ->
+                    fun descendants(node: SemanticsNode): List<SemanticsNode> = listOf(node) + node.children.flatMap(::descendants)
+                    val nodes = scene.semanticsOwners.flatMap { descendants(it.unmergedRootSemanticsNode) }
+                    fun text(value: String) = nodes.single { it.config.getOrNull(SemanticsProperties.Text)?.singleOrNull()?.text == value }
+                    for (count in counts) {
+                        val badge = text("$count")
+                        val layouts = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+                        badge.config[androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult].action!!.invoke(layouts)
+                        val layout = layouts.single()
+                        val bounds = badge.boundsInRoot
+                        assertTrue(layout.getLineEnd(0) == count.toString().length && layout.getLineRight(0) <= bounds.width && layout.getLineBottom(0) <= bounds.height, "Clipped badge: $count")
+                        assertTrue(text("Tasks $count").boundsInRoot.right < bounds.left, "Overlapping badge: $count")
+                    }
+                    val switches = nodes.filter { SemanticsProperties.ToggleableState in it.config }.sortedBy { it.boundsInRoot.top }
+                    assertTrue(switches.size == 2 && switches.first().boundsInRoot.height == 48f)
+                    assertTrue(switches.first().boundsInRoot.bottom == switches.last().boundsInRoot.top)
+                }) {
+                PixelTheme(dark) {
+                    Column(Modifier.fillMaxSize().background(Pixel.Paper).padding(Spacing.Page)) {
+                        app.pokeplan.ui.screens.MenuList(counts.map {
+                            app.pokeplan.ui.screens.MenuEntry("$it", "oaks-letter", "Tasks $it", badge = it)
+                        }) {}
+                        app.pokeplan.ui.screens.SettingSwitch("Vibration", true) {}
+                        app.pokeplan.ui.screens.SettingSwitch("Reduce motion", false, "Also stops the moving floors") {}
                     }
                 }
             }
@@ -1250,22 +1296,53 @@ class ScreenshotTest {
 
     @Test
     fun worldSafariContinuous() {
-        val store = started()
-        val model = AppModel(store)
-        render("safari-live-interaction", height = 1100, frames = 50, interact = { scene ->
-            fun tap(x: Float, y: Float) {
-                val at = androidx.compose.ui.geometry.Offset(x, y)
+        for (dark in listOf(true, false)) {
+            val overview = AppModel(started())
+            render("safari-flow-overview-${if (dark) "dark" else "light"}", height = 1500, frames = 50) {
+                PixelTheme(dark) {
+                    Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                        app.pokeplan.ui.world.SafariView(overview, {})
+                    }
+                }
+            }
+            val store = started()
+            store.safariConvert()
+            store.safariPass(true)
+            store.safariGates(true)
+            assertTrue(store.data.world.safariLive?.open == true)
+            render("safari-flow-guide-${if (dark) "dark" else "light"}", frames = 50) {
+                PixelTheme(dark) {
+                    app.pokeplan.ui.world.GuideSheet(store.data.world.safari) {}
+                }
+            }
+            val model = AppModel(store)
+            render("safari-flow-habitat-${if (dark) "dark" else "light"}", height = 1600, frames = 50, interact = { scene ->
+                val at = androidx.compose.ui.geometry.Offset(120f, 180f)
                 scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at)
                 scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at)
                 repeat(16) { frameNanos += 50_000_000; scene.render(frameNanos).close(); Thread.sleep(20) }
+            }) {
+                PixelTheme(dark) {
+                    Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                        app.pokeplan.ui.world.SafariView(model, {})
+                    }
+                }
             }
-            tap(270f, 775f)
-            assertTrue(store.data.world.safariLive?.open == true)
-            tap(120f, 180f)
-        }) {
+        }
+        val away = started()
+        away.safariConvert()
+        away.safariGates(true)
+        away.safariPass(true)
+        away.safariAdvance(5 * 60_000L, active = true)
+        away.safariDesignate(0, 1, true)
+        clock.millis += 2 * 3_600_000L
+        away.safariSettleAway()
+        assertTrue(away.data.world.safariLive?.lastReport != null)
+        val awayModel = AppModel(away)
+        render("safari-flow-report-dark", height = 1900, frames = 50) {
             PixelTheme(true) {
                 Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
-                    app.pokeplan.ui.world.SafariView(model, {})
+                    app.pokeplan.ui.world.SafariView(awayModel, {})
                 }
             }
         }

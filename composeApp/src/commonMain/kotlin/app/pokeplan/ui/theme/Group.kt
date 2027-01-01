@@ -47,7 +47,7 @@ fun GroupBox(
             Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = color)
             if (trail != null) Text(trail, style = MaterialTheme.typography.titleSmall)
         }
-        Column(Modifier.fillMaxWidth().groupPlate().padding(horizontal = Spacing.L, vertical = Spacing.Tight), content = content)
+        Column(Modifier.fillMaxWidth().groupPlate().padding(horizontal = Spacing.L, vertical = Spacing.S), content = content)
         if (footer != null) Text(footer, Modifier.padding(top = Spacing.S), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
 }

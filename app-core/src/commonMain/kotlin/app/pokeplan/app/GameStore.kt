@@ -2,6 +2,7 @@ package app.pokeplan.app
 
 import kotlinx.datetime.Instant
 import app.pokeplan.app.world.FindColours
+import app.pokeplan.app.world.safariSettleAway
 import app.pokeplan.plan.Countdown
 import app.pokeplan.kit.Periods
 import app.pokeplan.core.dex.Dex
@@ -289,6 +290,9 @@ class GameStore(
         settleGifts()
         settleMarks()
         tickFocus()
+        val safari = data.world.safariLive
+        val now = nowMillis
+        if (data.world.safariFamilies != null && (safari == null || safari.settledAt == 0L || now - safari.settledAt >= 60_000L)) safariSettleAway()
     }
 
     val weekStart: LocalDate
