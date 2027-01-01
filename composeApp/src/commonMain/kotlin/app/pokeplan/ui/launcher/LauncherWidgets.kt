@@ -1,5 +1,10 @@
 package app.pokeplan.ui.launcher
 
+import androidx.compose.ui.semantics.selected
+import app.pokeplan.ui.theme.focusRing
+import app.pokeplan.ui.theme.ModuleAccent
+import app.pokeplan.ui.theme.PixelShape
+import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.titleCased
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
@@ -277,6 +282,17 @@ internal fun hasDot(day: LocalDate, events: List<PlanEvent>, device: List<Calend
     events.any { it.marksDay && it.isOn(day) } || device.any { !(it.allDay && it.dailyOrWeekly) && it.isOn(day) } || open.any { it.planned == day || it.due?.date == day }
 
 @Composable
+private fun MonthArrow(glyph: String, label: String, onClick: () -> Unit) {
+    val ui = app.pokeplan.ui.LocalUiSound.current
+    Box(
+        Modifier.size(Spacing.Target).focusRing(PixelShape, Color.White)
+            .clickable(role = Role.Button) { ui(app.pokeplan.ui.Sfx.CURSOR); onClick() }
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { app.pokeplan.ui.Glyph(glyph, Color.White, size = 24.dp) }
+}
+
+@Composable
 private fun CalendarWidget(env: WidgetEnv, state: TodayState, size: WidgetSize) {
     val model = env.model
     val pixel = env.pixel
@@ -284,21 +300,20 @@ private fun CalendarWidget(env: WidgetEnv, state: TodayState, size: WidgetSize) 
     val density = LocalDensity.current.density
     val open = model.data.tasks.filter { it.state == TaskState.OPEN }
     fun busy(d: LocalDate) = hasDot(d, model.data.events, state.device, open)
-    PmdBox(pixel, grouped = true, modifier = Modifier.fillMaxWidth()) {
+    PmdBox(pixel, Modifier.fillMaxWidth(), tone = PmdTone.PLAN) {
         Column(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                PmdMenuLine("Prev", pixel, Modifier.weight(1f).semantics { contentDescription = "Previous month" }, center = true) { state.month = state.month.plus(DatePeriod(months = -1)) }
-                Box(Modifier.weight(2f), contentAlignment = Alignment.Center) { PmdText("${state.month.month.titleCased.take(3)} ${state.month.year}", pixel) }
-                PmdMenuLine("Next", pixel, Modifier.weight(1f).semantics { contentDescription = "Next month" }, center = true) { state.month = state.month.plus(DatePeriod(months = 1)) }
+                MonthArrow("chevron-left", "Previous month") { state.month = state.month.plus(DatePeriod(months = -1)) }
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { PmdText("${state.month.month.titleCased.take(3)} ${state.month.year}", pixel) }
+                MonthArrow("chevron-right", "Next month") { state.month = state.month.plus(DatePeriod(months = 1)) }
             }
-            PmdRule(pixel)
             Row(Modifier.fillMaxWidth().padding(top = Spacing.S)) {
                 weekDays(env.model.data.settings.weekStart).forEach { Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { PmdText(it.titleCased.take(2), pixel, alpha = 0.7f) } }
             }
             val lead = weekDays(env.model.data.settings.weekStart).indexOf(state.month.dayOfWeek)
             val days = (0 until 42).map { state.month.plus(DatePeriod(days = it - lead)) }
             val all = days.chunked(7).filter { w -> w.any { it.month == state.month.month } }
-            val room = (LocalCells.current.h * WidgetGrid.ROW_DP - 104).coerceAtLeast(24)
+            val room = (LocalCells.current.h * WidgetGrid.ROW_DP - 112).coerceAtLeast(24)
             val fit = maxOf(1, room / 24)
             val shown = minOf(all.size, fit, if (size == WidgetSize.SMALL) 1 else all.size)
             val centre = all.indexOfFirst { state.day in it }.coerceAtLeast(0)
@@ -311,13 +326,18 @@ private fun CalendarWidget(env: WidgetEnv, state: TodayState, size: WidgetSize) 
                         val inMonth = d.month == state.month.month
                         Box(
                             Modifier.weight(1f).height(rowHeight)
-                                .background(if (d == today) Color.White else if (d == state.day) Color.White.copy(alpha = 0.22f) else Color.Transparent)
                                 .clickable(role = Role.Button, onClickLabel = "Show ${app.pokeplan.ui.AppFormats.dayMonth(d)}") { state.day = d; if (!inMonth) state.month = LocalDate(d.year, d.month, 1) }
-                                .semantics { contentDescription = app.pokeplan.ui.AppFormats.dayMonth(d) + if (busy(d)) ", has plans" else "" },
+                                .semantics { contentDescription = app.pokeplan.ui.AppFormats.dayMonth(d) + if (busy(d)) ", has plans" else ""; selected = d == state.day },
                             contentAlignment = Alignment.Center,
                         ) {
-                            PmdText(d.day.toString(), pixel, alpha = if (inMonth) 1f else 0.4f, onLight = d == today)
-                            if (busy(d)) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = (2 * pixel / density).dp).size((2 * pixel / density).dp).background(if (d == today) Pixel.Red else Pixel.Yellow))
+                            val mark = when (d) {
+                                today -> Modifier.background(Color.White, PixelShape)
+                                state.day -> Modifier.border(Sizes.Line, ModuleAccent.PLAN.bright, PixelShape)
+                                else -> Modifier
+                            }
+                            Box(Modifier.fillMaxSize().padding(horizontal = Spacing.XS).then(mark))
+                            PmdText(d.day.toString(), if (d == today && rowHeight >= 40.dp) pixel + 1 else pixel, Modifier.padding(bottom = (3 * pixel / density).dp), alpha = if (inMonth) 1f else 0.4f, onLight = d == today)
+                            if (busy(d)) Box(Modifier.align(Alignment.BottomCenter).padding(bottom = (pixel / density).dp).size((2 * pixel / density).dp).background(if (d == today) Pixel.Outline else Color.White))
                         }
                     }
                 }

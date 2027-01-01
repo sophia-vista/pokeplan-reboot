@@ -75,6 +75,7 @@ internal object PmdPalette {
 
 internal enum class PmdTone(val edge: Color, val band: Color, val deep: Color) {
     BLUE(PmdPalette.Edge, PmdPalette.Band, PmdPalette.Deep),
+    PLAN(androidx.compose.ui.graphics.lerp(app.pokeplan.ui.theme.ModuleAccent.PLAN.bright, Color.White, 0.5f), app.pokeplan.ui.theme.ModuleAccent.PLAN.bright, app.pokeplan.ui.theme.ModuleAccent.PLAN.header),
 }
 
 @Composable

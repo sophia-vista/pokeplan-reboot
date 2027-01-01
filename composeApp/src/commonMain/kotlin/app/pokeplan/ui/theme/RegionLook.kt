@@ -3,7 +3,7 @@ package app.pokeplan.ui.theme
 import androidx.compose.ui.graphics.Color
 import app.pokeplan.app.BuddyScene
 
-enum class ModuleAccent(val header: Color, private val bright: Color) {
+enum class ModuleAccent(val header: Color, val bright: Color) {
     GEAR(Color(0xFFB83A4B), Color(0xFFF0707F)),
     PLAN(Color(0xFFB35309), Color(0xFFEE9040)),
     MINT(Color(0xFF8A6700), Color(0xFFD4A82A)),
