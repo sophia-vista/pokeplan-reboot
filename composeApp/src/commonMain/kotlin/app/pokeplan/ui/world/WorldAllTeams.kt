@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.theme.GroupBox
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -50,8 +51,7 @@ internal fun WorldAllTeamsView(model: AppModel) {
     PixelButton("Fill empty teams", { store.worldFillTeams() }, Modifier.fillMaxWidth(), Pixel.InkSoft, enabled = teams.any { it.expedition == null && it.members.isEmpty() })
     jobs.forEach { job ->
         val slots = world.slots(job)
-        Text("${job.pill}, ${slots.count { it.expedition != null }} of ${slots.size} out", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
-        Column {
+        GroupBox("${job.pill}, ${slots.count { it.expedition != null }} of ${slots.size} out") {
             slots.forEach { team -> key(team.id) { TeamRow(model, team, team.members.mapNotNull { id -> roster.firstOrNull { it.id == id } }, now) } }
         }
     }

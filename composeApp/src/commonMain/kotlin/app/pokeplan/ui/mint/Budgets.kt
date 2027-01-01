@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.FormSetting
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.screens.kept
@@ -146,7 +147,7 @@ internal fun BudgetsView(model: AppModel) {
                         )
                         FormDivider()
                         var line by remember(b.id) { mutableStateOf<String?>(null) }
-                        Column {
+                        GroupBox {
                             FormSetting("Period", newPeriod.label, line, { line = it }) {
                                 PixelChoice(BudgetPeriod.entries.toList(), newPeriod, { it?.label ?: "" }, { if (it != null) { newPeriod = it; line = null } }, label = "Period", key = accent)
                             }
@@ -210,7 +211,7 @@ internal fun BudgetsView(model: AppModel) {
                         FormStack {
                             PixelField(editTargetName, { editTargetName = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Target name", singleLine = true, large = true)
                             var line by remember(target.id) { mutableStateOf<String?>(null) }
-                            Column {
+                            GroupBox {
                                 val typed = editTargetAmount
                                 val shownAmount = typed?.takeUnless { untouched(it, data.settings.hideValues) }?.let { if (it.isBlank()) "" else "${target.currency} $it" } ?: mint.show(target.targetMinor, target.currency)
                                 FormSetting("Target amount", shownAmount, line, { line = it }) {
@@ -306,7 +307,7 @@ internal fun MintBudgetForm(model: AppModel, onClose: () -> Unit) {
         DecimalField(amount, { amount = it }, 16, Modifier.fillMaxWidth(), label = "Planned amount", large = true, prefix = currency, placeholder = if (usualPick != null) HIDDEN_AMOUNT else "0.00")
         val usual = remember(categoryId, data.transactions) { mint.suggestedBudget(categoryId, currency) }
         if (usual > 0) PixelButton("Use " + mint.show(usual, currency) + ", the usual month", { if (data.settings.hideValues) { usualPick = usual; amount = "" } else amount = Money.plain(usual, currency) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-        Column {
+        GroupBox {
             val categories = data.categories.filter { it.kind == CategoryKind.EXPENSE && !it.archived }
             FormSetting("Category", categories.firstOrNull { it.id == categoryId }?.name ?: "Everything", editing, { editing = it }) {
                 PixelDropdown(listOf<String?>(null) + categories.map { it.id }, categoryId, { id -> categories.firstOrNull { it.id == id }?.name ?: "Everything" }, { categoryId = it; amount = ""; usualPick = null; editing = null }, Modifier.fillMaxWidth(), key = accent)
@@ -347,7 +348,7 @@ internal fun MintTargetForm(model: AppModel, onClose: () -> Unit) {
     MintTitle("Add savings target")
     FormStack {
         EventTitleField(name, "Name") { name = it.take(MintRules.NAME_MAX) }
-        Column {
+        GroupBox {
             FormSetting("Target amount", if (amount.isBlank()) "" else "$currency $amount", editing, { editing = it }) {
                 DecimalField(amount, { amount = it }, 16, Modifier.fillMaxWidth(), label = "Target amount", large = true, prefix = currency, placeholder = "0.00")
             }

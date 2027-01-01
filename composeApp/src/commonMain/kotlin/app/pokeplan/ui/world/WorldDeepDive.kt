@@ -1,5 +1,8 @@
 package app.pokeplan.ui.world
 
+import androidx.compose.foundation.layout.defaultMinSize
+import app.pokeplan.ui.screens.Rule
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.launcher.floorImage
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -589,41 +592,43 @@ private fun DiveCamp(progress: DiveProgress, onDive: () -> Unit, onChange: ((Div
         var opened by remember { mutableStateOf<CampSection?>(null) }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
             CampSection.entries.forEach { section ->
-                PixelButton("${section.title}  ${if (opened == section) "-" else "+"}", { opened = if (opened == section) null else section }, Modifier.weight(1f), color = if (opened == section) Pixel.Blue else Pixel.InkSoft, compact = true)
+                PixelButton("${section.title}  ${if (opened == section) "-" else "+"}", { opened = if (opened == section) null else section }, Modifier.weight(1f), color = if (opened == section) Module.WORLD.look.accent else Pixel.InkSoft, compact = true)
             }
         }
         if (opened == CampSection.PARTNERS) {
             Text("Offered on your next expedition.", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
-            DiveStarters.partners.forEach { species ->
+            GroupBox { DiveStarters.partners.forEach { species ->
                 val joined = species in progress.unlocked
                 GamePokemonRow(Dex.defaultForm(species).id, false, Dex.species(species).name, if (joined) "Joined" else "${DiveStarters.PRICE} treasure", picked = joined) {
                     onChange { DiveStarters.unlock(it, species) }
                 }
-            }
+            } }
         }
         if (opened == CampSection.SKILLS) Text("${DeepDive.SKILLS_ON} skills at once", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
         CampSection.entries.forEach { section ->
-            if (section == CampSection.UPGRADES && opened == section) DiveUpgrade.entries.forEach { upgrade ->
+            if (section == CampSection.UPGRADES && opened == section) GroupBox { DiveUpgrade.entries.forEachIndexed { i, upgrade ->
+            if (i > 0) Rule()
             val price = DeepDive.price(progress, upgrade)
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).padding(vertical = Spacing.S), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("${upgrade.title}, ${DeepDive.rank(progress, upgrade)} of ${upgrade.most}", style = MaterialTheme.typography.bodyLarge)
                     Text(upgrade.does, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
                 }
                 if (price != null) PixelButton("Buy $price", { onChange { DeepDive.buy(it, upgrade) } }, color = if (progress.treasure >= price) Module.WORLD.look.accent else Pixel.InkSoft, compact = true)
             }
-        }
+        } }
             val active = DeepDive.active(progress)
-            if (section == CampSection.SKILLS && opened == section) DiveSkill.entries.forEach { skill ->
+            if (section == CampSection.SKILLS && opened == section) GroupBox { DiveSkill.entries.forEachIndexed { i, skill ->
+            if (i > 0) Rule()
             val known = progress.iq >= skill.iq
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).padding(vertical = Spacing.S), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text(skill.title, style = MaterialTheme.typography.bodyLarge)
                     Text(if (known) skill.does else "Needs IQ ${skill.iq}", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
                 }
                 if (known) PixelButton(if (skill in active) "On" else "Off", { onChange { DeepDive.toggle(it, skill) } }, color = if (skill in active) Module.WORLD.look.accent else Pixel.InkSoft, compact = true)
             }
-        }
+        } }
         }
     }
 }

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.overlayRoom
@@ -349,9 +350,8 @@ internal fun LegendsCard(model: AppModel, layer: WorldLayer) {
     val quests = Legends.of(layer)
     if (quests.isEmpty()) return
     val world = model.data.world
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text("Legendary quests", style = MaterialTheme.typography.titleSmall)
+    GroupBox("Legendary quests") {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             quests.forEach { q ->
                 val done = world.hasLegend(q.id)
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
@@ -397,8 +397,8 @@ internal fun missionGoal(model: AppModel, m: app.pokeplan.world.MissionDef, p: a
 
 @Composable
 private fun JobCard(title: String, icon: (@Composable () -> Unit)?, reward: app.pokeplan.world.MissionDef, value: String, about: @Composable () -> Unit, actions: @Composable () -> Unit) {
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    GroupBox {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 icon?.invoke()
                 Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
@@ -417,14 +417,14 @@ private fun DailyOffers(model: AppModel) {
     val world = model.data.world
     val day = (store.nowMillis + store.utcOffsetMillis).floorDiv(86_400_000L)
     val room = world.missions.size < Missions.MAX_ACTIVE
-    FieldLabel("Today's board")
+    WorldHead("Today's board")
     val offers = world.offers.mapNotNull { id -> Missions.byId(id)?.let { id to it } }
     offers.forEach { (id, m) -> OfferRow(m, room) { store.worldAcceptMission(id) } }
     if (world.offers.isEmpty()) Text("Every offer is taken. New ones come tomorrow.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     else PixelButton("New offer for one", { store.worldRedrawOffer() }, Modifier.fillMaxWidth(), Pixel.InkSoft, enabled = day > world.redrawDay)
     val chains = app.pokeplan.world.Chains.next(world)
     if (chains.isNotEmpty()) {
-        FieldLabel("Chains")
+        WorldHead("Chains")
         chains.forEach { m -> OfferRow(m, room) { store.worldAcceptMission(m.id) } }
     }
     Text("${world.missions.size} of ${Missions.MAX_ACTIVE} jobs held", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -492,7 +492,7 @@ private fun WorldMissionsView(model: AppModel) {
     app.pokeplan.ui.screens.PageTabs(BoardTab.entries, tab, { it.label }) { tab = it }
     if (tab == BoardTab.MINE) SectionGroup {
         val ready = world.missions.count { it.done }
-        if (ready > 0) PixelButton("Claim all $ready finished", { if (store.worldClaimAll() > 0) model.confirmFeel(Sfx.CONFIRM) }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true)
+        if (ready > 0) PixelButton(if (ready == 1) "Claim 1 finished" else "Claim all $ready finished", { if (store.worldClaimAll() > 0) model.confirmFeel(Sfx.CONFIRM) }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, main = true)
         if (world.missions.isEmpty()) Text("No job taken.", style = MaterialTheme.typography.bodyMedium)
         world.missions.mapNotNull { p -> Missions.byId(p.id)?.let { p to it } }.forEach { (p, m) ->
             JobCard(
@@ -550,8 +550,8 @@ private fun WorldMissionsView(model: AppModel) {
 @Composable
 private fun WorldSkillsView(model: AppModel) {
     val world = model.data.world
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    GroupBox {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             WorldSkill.entries.forEachIndexed { i, skill ->
                 if (i > 0) Rule()
                 val xp = world.skillXp[skill.name] ?: 0
@@ -599,7 +599,7 @@ private fun WorldTownView(model: AppModel) {
         fun next(f: Facility) = world.facilityLevel(f).let { level -> "Level $level of ${Facility.MAX_LEVEL}" + if (level < Facility.MAX_LEVEL) ", next ${f.cost(level)} Poké" else "" }
         @Composable
         fun place(title: String, detail: String, icon: String, onClick: () -> Unit) = FactRow(title, detail, lead = { ItemIcon(icon, size = Sizes.Icon, description = null) }, chevron = true, onClick = onClick)
-        Column {
+        GroupBox {
             FactRow("Kecleon", "${app.pokeplan.world.KecleonShop.shelf(model.store.shopDay).size} new things today", lead = { Portrait(Dex.defaultForm(Keepers.KECLEON).id, false, "", size = pagePortraitSize()) }, chevron = true, onClick = shop)
             place("Café", if (world.brewUntil > clock) "A brew is running, ${duration(world.brewUntil - clock)} left" else "A brew for the road", "soothe-bell") { page = TownPage.CAFE }
             place("Swap Shop", "Three berries for one", "amulet-coin") { page = TownPage.SWAP }
@@ -625,8 +625,8 @@ private fun WorldTownView(model: AppModel) {
     ShopVoice(Keepers.SPINDA, "Spinda", cafeMessage)
     val clock = model.worldNow.takeIf { it > 0 } ?: model.store.nowMillis
     val brewing = world.brewUntil > clock
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    GroupBox {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("A brew for the road", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                 FxBurst("steam", steam, 56.dp, play = play)
@@ -651,9 +651,8 @@ private fun WorldTownView(model: AppModel) {
     var swapTo by remember { mutableStateOf(app.pokeplan.world.SwapShop.flavors[1]) }
     var swapMessage by remember { mutableStateOf(ShopLines.SWAP_WELCOME) }
     ShopVoice(Keepers.CROAGUNK, "Croagunk", swapMessage)
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text("Berry swap", style = MaterialTheme.typography.titleSmall)
+    GroupBox("Berry swap") {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             val flavors = app.pokeplan.world.SwapShop.flavors
             val need = app.pokeplan.world.SwapShop.GIVE
             val held: (String) -> Int = { f -> model.data.player.inventory[Items.berry(f)] ?: 0 }
@@ -671,8 +670,8 @@ private fun WorldTownView(model: AppModel) {
         }
         TownPage.DOJO -> SectionGroup {
             WorldBanner("makuhita-dojo", "Makuhita's Dojo", "${model.data.player.coins} Poké to spend", height = 150.dp)
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    GroupBox {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             var hit by remember { mutableStateOf(0) }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Training", Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
@@ -703,7 +702,7 @@ private fun WorldTeamsView(model: AppModel) {
     if (explore) ChoicesCard(model)
 
     val outTeams = world.slots(job).filter { it.expedition != null }
-    if (outTeams.isNotEmpty()) Column {
+    if (outTeams.isNotEmpty()) GroupBox {
         outTeams.forEach { team ->
             val trip = team.expedition ?: return@forEach
             val dungeon = app.pokeplan.world.Pursuits.place(world, trip.dungeonId) ?: return@forEach
@@ -739,7 +738,7 @@ private fun TeamsLinks(model: AppModel) {
     val choosable = pursuitLock(job, world) == null && world.slots(job).any { it.expedition == null } &&
         (job != app.pokeplan.world.Pursuit.GATHER || app.pokeplan.world.Gathering.sites(world).isNotEmpty())
     var regions by remember { mutableStateOf(false) }
-    Column {
+    GroupBox {
         if (choosable) FactRow("Region", value = selected.label, chevron = true) { regions = true }
         FactRow("All teams", chevron = true) { model.worldSection = WorldSection.ALL_TEAMS }
     }
@@ -804,7 +803,7 @@ private fun SendList(model: AppModel) {
     val explore = job == app.pokeplan.world.Pursuit.EXPLORE
     val layer = sendLayers(world, job == app.pokeplan.world.Pursuit.BATTLE).let { all -> model.worldLayer.takeIf { it in all } ?: all.first() }
     Heading("Send a team")
-    if (job == app.pokeplan.world.Pursuit.BATTLE) {
+    if (job == app.pokeplan.world.Pursuit.BATTLE) GroupBox {
         val tower = app.pokeplan.world.Tower
         val floor = app.pokeplan.world.Battling.wins(world, tower.ladder) + 1
         val prizeAt = ((maxOf(world.ladderBest[tower.ID] ?: 0, floor - 1) / tower.PRIZE_EVERY) + 1) * tower.PRIZE_EVERY
@@ -823,15 +822,13 @@ private fun SendList(model: AppModel) {
             .groupBy({ it.first }, { it.second })
         val (openPlaces, locked) = Dungeons.of(layer).partition { app.pokeplan.world.WorldGuide.lockReasons(world, it).isEmpty() }
         val missing = remember(model.data.player, world.finds) { model.data.worldMissing() }
-        Column {
+        if (openPlaces.isNotEmpty()) GroupBox {
             openPlaces.forEach { d ->
                 val trial = trials[d.id]?.let { names -> ", Evolution Trial: ${names.distinct().take(3).joinToString(", ")}" }.orEmpty()
                 FactRow(d.name, "${d.floors} floors, ${d.needs.label} rank$trial", value = missing.at(d).size.let { if (it == 0) "" else "$it missing" }, chevron = true, onClick = { open(d.id) })
             }
         }
-        if (locked.isNotEmpty()) Column {
-            Heading("Opens later")
-            Text("You have ${world.xp} Exploration XP.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        if (locked.isNotEmpty()) GroupBox("Opens later", footer = "You have ${world.xp} Exploration XP.") {
             locked.forEach { d ->
                 val ranked = world.rank < d.needs
                 FactRow(
@@ -846,7 +843,7 @@ private fun SendList(model: AppModel) {
     val places = app.pokeplan.world.Pursuits.places(world, job).filter {
         if (job == app.pokeplan.world.Pursuit.GATHER) it.def.layer == layer else it.def.id != app.pokeplan.world.Tower.ID && app.pokeplan.world.Ladders.byId(it.def.id)?.layer == layer
     }
-    Column {
+    if (places.isNotEmpty()) GroupBox {
         places.forEach { pl ->
             val beaten = if (job == app.pokeplan.world.Pursuit.BATTLE) ", ${pl.done} of ${pl.total} beaten" else if (pl.done > 0) ", deepest ${pl.done}" else ""
             FactRow(pl.def.name, pl.lock ?: (pl.note + beaten), chevron = pl.lock == null, onClick = if (pl.lock == null) ({ open(pl.def.id) }) else null)
@@ -854,15 +851,15 @@ private fun SendList(model: AppModel) {
     }
     if (places.isEmpty()) {
         val sites = app.pokeplan.world.Gathering.sites(world)
-        Text(
+        app.pokeplan.ui.screens.EmptyState(
             when {
                 job != app.pokeplan.world.Pursuit.GATHER -> "No ladder is open yet."
-                sites.isEmpty() -> "Nothing is cleared yet. Clear a dungeon on the Explore pill first; a place you have cleared becomes a gathering site."
+                sites.isEmpty() -> "Clear a dungeon to gather there."
                 else -> "No dungeon in ${layer.label} is cleared yet. Cleared in: ${sites.map { it.layer.label }.distinct().joinToString(", ")}."
             },
-            style = MaterialTheme.typography.bodyMedium,
+            icon = "explorer-kit",
+            action = if (job == app.pokeplan.world.Pursuit.GATHER && sites.isEmpty()) "Go to Explore" to { model.worldPursuit = app.pokeplan.world.Pursuit.EXPLORE } else null,
         )
-        if (job == app.pokeplan.world.Pursuit.GATHER && sites.isEmpty()) PixelButton("Go to Explore", { model.worldPursuit = app.pokeplan.world.Pursuit.EXPLORE }, Modifier.fillMaxWidth(), Module.WORLD.look.accent, compact = true)
     }
 }
 
@@ -941,9 +938,9 @@ private fun WorldBagView(model: AppModel, openPokemon: (String) -> Unit) {
         )
     }
     val worldLog = model.data.rewardLog.filter { it.source.startsWith("World") }.takeLast(4).reversed()
-    if (world.finds.isEmpty() && world.treasure.isEmpty() && worldLog.isEmpty()) Text("Nothing waiting", style = MaterialTheme.typography.titleSmall)
-    if (world.finds.isNotEmpty()) TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    if (world.finds.isEmpty() && world.treasure.isEmpty() && worldLog.isEmpty()) app.pokeplan.ui.screens.EmptyState("Nothing waiting", icon = "explorer-kit", action = "Open map" to { model.worldSection = WorldSection.EXPLORE })
+    if (world.finds.isNotEmpty()) GroupBox {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             world.finds.forEachIndexed { i, f ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     val form = f.formIdentifier?.let { Dex.form(it) } ?: Dex.defaultForm(f.speciesId)
@@ -957,7 +954,7 @@ private fun WorldBagView(model: AppModel, openPokemon: (String) -> Unit) {
             }
         }
     }
-    if (world.treasure.isNotEmpty()) Column {
+    if (world.treasure.isNotEmpty()) GroupBox {
         world.treasure.entries.sortedBy { it.key }.forEach { (tier, n) ->
             val box = tier.coerceIn(1, 3)
             FactRow(
@@ -1000,8 +997,7 @@ private fun WorldGains(model: AppModel, log: List<app.pokeplan.app.RewardEntry>,
     groups.forEach { (tag, entries) ->
         val rewards = entries.flatMap { e -> e.rewards.map { it to e.source } }.filter { it.first !is app.pokeplan.core.reward.Reward.Hatched }
         if (rewards.isEmpty()) return@forEach
-        Column {
-            Heading(tag.ifEmpty { "Rewards" })
+        GroupBox(tag.ifEmpty { "Rewards" }) {
             val coins = rewards.sumOf { (r, _) -> when (r) { is app.pokeplan.core.reward.Reward.Coins -> r.amount; is app.pokeplan.core.reward.Reward.Poke -> r.amount; else -> 0 } }
             if (coins > 0) GainRow("Poké", app.pokeplan.world.PmdArt.POKE_COIN, coins)
             rewards.mapNotNull { it.first as? app.pokeplan.core.reward.Reward.ItemDrop }.groupBy { it.itemId }
@@ -1049,9 +1045,8 @@ private fun NotebookCard(model: AppModel) {
     val owned = remember(model.data.player.pokemon) { model.data.player.pokemon.map { it.speciesId }.toSet() }
     val layers = app.pokeplan.world.WorldLayer.entries.filter { app.pokeplan.world.Notebook.species(it).isNotEmpty() }
     var layer by remember { mutableStateOf(layers.first()) }
-    FieldLabel("Notebook")
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    GroupBox("Notebook") {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelDropdown(
                 layers, layer,
                 { l -> if (l == null) "" else app.pokeplan.world.Notebook.progress(l, world).let { (met, all) -> "${l.label} $met/$all" } },
@@ -1123,12 +1118,12 @@ private fun ResearchPage(model: AppModel) {
     val world = model.data.world
     val store = model.store
     SectionGroup {
-    FieldLabel("Research: ${world.discovered.size} species discovered")
-    Research.steps.forEach { step ->
+    GroupBox("Research: ${world.discovered.size} species discovered") { Research.steps.forEachIndexed { i, step ->
+        if (i > 0) Rule()
         val reached = world.discovered.size >= step.species
         val claimed = step.species in world.researchClaimed
-        TextBox {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        Box {
+            Row(Modifier.fillMaxWidth().padding(vertical = Spacing.S), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 Column(Modifier.weight(1f)) {
                     Text("${step.species} species", style = MaterialTheme.typography.bodyLarge)
                     Text(buildString { append("${step.poke} Poké"); step.itemId?.let { append(", ${Items.name(it)} x${step.count}") } }, style = MaterialTheme.typography.bodyMedium)
@@ -1137,7 +1132,7 @@ private fun ResearchPage(model: AppModel) {
                 else PixelButton("Collect", { if (store.worldClaimResearch(step.species)) model.confirmFeel(Sfx.RESEARCH_DONE) }, color = Module.WORLD.look.accent, enabled = reached, compact = true)
             }
         }
-    }
+    } }
     }
     NotebookCard(model)
 }
@@ -1147,8 +1142,8 @@ private fun ResearchPage(model: AppModel) {
 private fun ExpeditionLogPage(world: WorldData) {
     if (world.journal.isEmpty()) { Text("Nothing yet.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft); return }
     var kind by remember { mutableStateOf<String?>(null) }
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+    GroupBox {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelDropdown(
                 listOf<String?>(null) + JournalLine.KINDS.filter { k -> world.journal.any { it.kind == k } }, kind,
                 { k -> if (k == null) "All" else journalKindLabel(k) }, { kind = it }, Modifier.fillMaxWidth(),
@@ -1168,8 +1163,7 @@ private val GUARDIAN_FACES = mapOf("sky-tower" to 384, "temporal-tower" to 483)
 private fun RecordsPage(model: AppModel) {
     val world = model.data.world
     fun times(n: Int) = if (n == 1) "1 time" else "$n times"
-    Column {
-        WorldHead("Guardians")
+    GroupBox("Guardians") {
         Dungeons.all.filter { it.guardian }.forEach { d ->
             val cleared = world.clears[d.id] ?: 0
             FactRow(
@@ -1177,7 +1171,8 @@ private fun RecordsPage(model: AppModel) {
                 lead = { (Legends.of(d.layer).firstOrNull { it.dungeonId == d.id }?.speciesId ?: GUARDIAN_FACES[d.id])?.let { Portrait(app.pokeplan.core.dex.Dex.defaultForm(it).id, false, d.name, size = pagePortraitSize()) } },
             )
         }
-        WorldHead("Raids")
+    }
+    GroupBox("Raids") {
         val raided = WorldLayer.entries.filter { it.id in world.raidsWon }
         if (raided.isEmpty()) FactRow("No raid won yet", "Raid dens are in Town.")
         raided.forEach { layer ->
@@ -1186,21 +1181,24 @@ private fun RecordsPage(model: AppModel) {
             val wins = world.raidWins[layer.id] ?: 1
             FactRow(name, "${layer.label} den", value = if (wins == 1) "1 win" else "$wins wins", lead = { Portrait(app.pokeplan.core.dex.Dex.defaultForm(den.speciesId).id, false, name, size = pagePortraitSize()) })
         }
-        WorldHead("Shows and games")
+    }
+    GroupBox("Shows and games") {
         val ribbons = ContestKind.entries.filter { Contests.rank(world, it) > 0 }
         FactRow(
             "Contest ribbons", if (ribbons.isEmpty()) "None yet" else ribbons.joinToString(". ") { "${it.label}: ${Contests.RANKS[Contests.rank(world, it) - 1]}" },
             value = "${ContestKind.entries.sumOf { Contests.rank(world, it) }} of ${ContestKind.entries.size * Contests.RANKS.size}",
         )
         FactRow("Pokéathlon", "Courses with a medal", value = "${world.courseMedals.size} of ${app.pokeplan.world.Course.entries.size}")
-        if (world.photos.isNotEmpty()) {
-            WorldHead("Photos")
+    }
+    if (world.photos.isNotEmpty()) {
+        GroupBox("Photos") {
             world.photos.sorted().forEach { id ->
                 val name = app.pokeplan.core.dex.Dex.species(id).name
                 FactRow(name, "Taken on a photo job", lead = { Portrait(app.pokeplan.core.dex.Dex.defaultForm(id).id, false, name, size = pagePortraitSize()) })
             }
         }
-        WorldHead("Jobs and dungeons")
+    }
+    GroupBox("Jobs and dungeons") {
         FactRow("Jobs done", "Claimed on the mission board", value = "${maxOf(world.jobsDone, world.missionsDone.size)}")
         val entered = Dungeons.all.filter { (world.deepest[it.id] ?: 0) > 0 || (world.clears[it.id] ?: 0) > 0 }
         FactRow("Dungeons cleared", if (entered.isEmpty()) "No dungeon entered yet" else "Times each one was cleared", value = "${world.clears.values.sum()}")
@@ -1248,8 +1246,7 @@ private fun WorldJournalView(model: AppModel) {
         PixelBar((world.discovered.size.toFloat() / next.species).coerceIn(0f, 1f), Modifier.fillMaxWidth(), Module.WORLD.look.accent, label = "${world.discovered.size} of ${next.species} species")
     }
     Diary(model)
-    Column {
-        Heading("Look back")
+    GroupBox("Look back") {
         val moments = app.pokeplan.world.WorldMoments.reached(world).size
         FactRow("Story", "$moments ${if (moments == 1) "scene" else "scenes"} to watch again", chevron = true) { page = JournalPage.STORY }
         FactRow("Records", "Guardians, raids, ribbons and dungeons", chevron = true) { page = JournalPage.RECORDS }
@@ -1266,8 +1263,7 @@ private fun Diary(model: AppModel) {
     val offset = model.store.utcOffsetMillis
     val today = (model.store.nowMillis + offset).floorDiv(DAY_MILLIS)
     journal.takeLast(DIARY_SHOWN).reversed().groupBy { (it.at + offset).floorDiv(DAY_MILLIS) }.forEach { (day, lines) ->
-        Column {
-            Heading(when (today - day) { 0L -> "Today"; 1L -> "Yesterday"; else -> "${today - day} days ago" })
+        GroupBox(when (today - day) { 0L -> "Today"; 1L -> "Yesterday"; else -> "${today - day} days ago" }) {
             lines.forEach { line -> FactRow(line.text, line.place, lead = { ItemIcon(journalIcon(line.kind), size = Sizes.Icon, description = null) }) }
         }
     }
@@ -1291,22 +1287,22 @@ private fun WorldArchiveView(model: AppModel) {
     val moments = app.pokeplan.world.WorldMoments.reached(world)
     SectionGroup {
     WorldBanner("guild-room", "Story archive", "${moments.size} moments to watch again", sky = Color(0xFF101038), top = true)
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            if (moments.any { it == app.pokeplan.world.WorldMoment.Welcome }) {
-                FieldLabel("The opening")
+    if (moments.any { it == app.pokeplan.world.WorldMoment.Welcome }) GroupBox("The opening") {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 ArchiveRow("Mew's Unofficial Welcome", "How the team began", app.pokeplan.world.WorldMoment.Welcome, model, icon = "town-map")
-            }
-            FieldLabel("Ranks")
-            moments.filterIsInstance<app.pokeplan.world.WorldMoment.RankUp>().forEach { m ->
+        }
+    }
+    val ranks = moments.filterIsInstance<app.pokeplan.world.WorldMoment.RankUp>()
+    if (ranks.isNotEmpty()) GroupBox("Ranks") {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            ranks.forEach { m ->
                 ArchiveRow("Rank: ${m.rank.label}", "Exploration rank", m, model, icon = m.rank.badge)
             }
         }
     }
     val people = app.pokeplan.world.story.StoryCatalog.peopleMet(world.scenesDone)
-    if (people.isNotEmpty()) TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            FieldLabel("People you have met")
+    if (people.isNotEmpty()) GroupBox("People you have met") {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 people.forEach { c ->
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1322,9 +1318,8 @@ private fun WorldArchiveView(model: AppModel) {
     WorldLayer.entries.forEach { layer ->
         val here = moments.filter { (it is app.pokeplan.world.WorldMoment.ChapterOpened && it.layer == layer) || (it is app.pokeplan.world.WorldMoment.LegendJoined && it.quest.layer == layer) }
         if (here.isEmpty()) return@forEach
-        TextBox {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                FieldLabel(layer.label)
+        GroupBox(layer.label) {
+            Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 here.forEach { m ->
                     when (m) {
                         is app.pokeplan.world.WorldMoment.ChapterOpened -> ArchiveRow("Chapter ${m.chapter.number}: ${m.chapter.title}", m.chapter.summary, m, model, icon = "town-map")
@@ -1338,17 +1333,15 @@ private fun WorldArchiveView(model: AppModel) {
     WorldLayer.entries.forEach { layer ->
         val specials = app.pokeplan.world.story.StoryCatalog.specialsOf(layer).filter { world.layerDone(layer) || it.key in world.episodesDone }
         if (specials.isEmpty()) return@forEach
-        TextBox {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                FieldLabel("${layer.label}: after the story")
+        GroupBox("${layer.label}: after the story") {
+            Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 specials.forEach { e -> ArchiveRow(e.title, e.summary, app.pokeplan.world.WorldMoment.SpecialEpisode(layer, e.chapter), model, icon = "town-map") }
             }
         }
     }
     val invitations = app.pokeplan.world.story.StoryCatalog.mythicalEpisodes()
-    if (invitations.isNotEmpty()) TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            FieldLabel("Mythical invitations")
+    if (invitations.isNotEmpty()) GroupBox("Mythical invitations") {
+        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             invitations.forEach { episode ->
                 val recruit = app.pokeplan.world.story.MythicalChapters.recruitFor(episode.key)
                 val watched = episode.key in world.episodesDone

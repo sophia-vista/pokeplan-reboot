@@ -1,5 +1,6 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.FormSetting
 import app.pokeplan.ui.screens.NavSheet
 import app.pokeplan.ui.screens.UpTo
@@ -167,7 +168,7 @@ internal fun AccountsView(model: AppModel) {
             Box(Modifier.weight(1f)) { EventTitleField(name, "Name") { name = it.take(MintRules.NAME_MAX) } }
             PixelButton("?", { typesInfo = true }, Modifier.semantics { contentDescription = "How account types work" }, Pixel.InkSoft, compact = true)
         }
-        Column {
+        GroupBox {
             FormSetting("Type", type.label, editing, { editing = it }) {
                 PixelDropdown(AccountType.entries.toList(), type, { it?.label ?: "" }, { t -> if (t != null) { type = t; editing = null } }, Modifier.fillMaxWidth(), key = accent)
             }
@@ -290,7 +291,7 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
             val limitStored = a.limitMinor.takeIf { it > 0 }
             FormStack {
                 PixelField(name, { name = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Name", singleLine = true, large = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
-                Column {
+                GroupBox {
                     val card5 = Installments.allowedFor(type)
                     FormSetting("Type", type.label, line, { line = it }) {
                         PixelDropdown(accountTypes, type, { it?.label ?: "" }, { t -> if (t != null) { type = t; line = null } }, Modifier.fillMaxWidth(), key = accent, label = "Type")
@@ -338,7 +339,7 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
                         CardColorPicker(card) { card = it }
                         if (model.images != null) ReceiveMoneyEdit(model, a) { refused = it }
                         model.appLauncher?.let { AppPick(it, appPackage) { appPackage = it } }
-                        Column {
+                        GroupBox {
                             FormSetting("Bank or provider", institution, line, { line = it }) {
                                 PixelField(institution, { institution = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Bank or provider", singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
                             }
@@ -433,7 +434,7 @@ private fun QuickBalance(model: AppModel, a: FinancialAccount) {
     val fresh = mint.accountFreshness(a.id)
     val line = buildList {
         fresh?.lastActivity?.let { add("moved " + agoText(it, model.store.today)) }
-        add("checked " + (fresh?.lastChecked?.let { agoText(it, model.store.today) } ?: "never"))
+        add(fresh?.lastChecked?.let { "Checked " + agoText(it, model.store.today) } ?: "Never checked")
     }.joinToString(", ")
     if (open) UpTo { open = false; check = null; note = null }
     if (!open) {

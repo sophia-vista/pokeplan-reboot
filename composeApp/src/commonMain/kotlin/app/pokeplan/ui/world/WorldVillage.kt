@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.theme.GroupBox
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -314,10 +315,10 @@ private fun Recruits(run: VillageRun, post: Int, onPick: (VillageDefender) -> Un
     Text("Who takes post ${post + 1}?", style = MaterialTheme.typography.titleLarge, color = Pixel.Ink)
     val free = Village.placeable(run)
     if (free.isEmpty()) Text("Everyone has a post already.", style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
-    free.forEach { kind ->
+    else GroupBox { free.forEach { kind ->
         val price = if (kind.cost == 0) "Free" else if (run.supplies >= kind.cost) "${kind.cost} supplies" else "Needs ${kind.cost} supplies"
         GamePokemonRow(formOf(run, kind), shinyOf(run, kind), kind.label, "$price, ${kind.knack}") { onPick(kind) }
-    }
+    } }
 }
 
 @Composable

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.link
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.FormHeadline
 import app.pokeplan.ui.screens.FormSetting
 import app.pokeplan.ui.screens.rowTap
@@ -281,7 +282,7 @@ private fun MindForm(model: AppModel, p: Person, onDone: () -> Unit) {
     FormStack {
         FormHeadline("Personality")
         FormGroup(title = "Type tests") {
-            Column {
+            GroupBox {
                 FormSetting("MBTI", mbti ?: "None", editing, { editing = it }) {
                     PixelDropdown(listOf<String?>(null) + ProfileKit.mbtiTypes, mbti, { it ?: "None" }, { mbti = it; editing = null }, Modifier.fillMaxWidth(), key = tint, label = "MBTI")
                 }
@@ -298,7 +299,7 @@ private fun MindForm(model: AppModel, p: Person, onDone: () -> Unit) {
             }
         }
         FormGroup(title = "Love language") {
-            Column {
+            GroupBox {
                 FormSetting("First", love1?.label ?: "None", editing, { editing = it }) {
                     PixelDropdown(listOf<LoveLanguage?>(null) + LoveLanguage.entries, love1, { it?.label ?: "None" }, { love1 = it; editing = null }, Modifier.fillMaxWidth(), key = tint, label = "First")
                 }
@@ -308,7 +309,7 @@ private fun MindForm(model: AppModel, p: Person, onDone: () -> Unit) {
             }
         }
         FormGroup(title = "DISC") {
-            Column {
+            GroupBox {
                 FormSetting("Main", disc1?.label ?: "None", editing, { editing = it }) {
                     PixelDropdown(listOf<Disc?>(null) + Disc.entries, disc1, { it?.label ?: "None" }, { disc1 = it; editing = null }, Modifier.fillMaxWidth(), key = tint, label = "Main")
                 }
@@ -434,7 +435,7 @@ private fun BirthForm(model: AppModel, p: Person, m0: Int?, d0: Int?, y0: Int?, 
     app.pokeplan.ui.screens.UpTo(onDone)
     FormStack {
         FormHeadline("Birth details")
-        Column {
+        GroupBox {
             FormSetting("Date", listOfNotNull(listOfNotNull(month.toIntOrNull()?.takeIf { it in 1..12 }?.let { Calendars.monthName(it, short = true) }, day.takeIf { it.isNotBlank() }).joinToString(" ").takeIf { it.isNotEmpty() }, year.takeIf { it.isNotBlank() }).joinToString(", "), editing, { editing = it }) {
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     PixelDropdown((1..12).toList(), month.toIntOrNull(), { mm -> if (mm == null) "" else Calendars.monthName(mm, short = true) }, { mm -> if (mm != null) month = mm.toString() }, Modifier.weight(1.2f), key = tint, label = "Month")

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.theme.GroupBox
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -136,30 +137,27 @@ private fun SetUp(model: AppModel, state: StadiumState, start: (StadiumTrainee, 
         BookLine("Best", "${state.bestBadges} badges")
         BookLine("Champion Cups", "${state.champions}")
     }
-    Text("Trainee", style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
-    StadiumTrainee.entries.forEach { one ->
+    GroupBox("Trainee") { StadiumTrainee.entries.forEach { one ->
         GamePokemonRow(formOf(one.stages.first()), false, speciesName(one.stages.first()), "Strong in ${one.best.label}", picked = one == trainee) {
             model.tap(Sfx.CURSOR)
             trainee = one
         }
-    }
+    } }
     if (state.graduates.isNotEmpty()) {
-        Text("Mentors, ${mentors.size} of ${Stadium.MENTORS}", style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
-        state.graduates.asReversed().forEach { graduate ->
+        GroupBox("Mentors, ${mentors.size} of ${Stadium.MENTORS}") { state.graduates.asReversed().forEach { graduate ->
             val note = "Grade ${graduate.grade.name}, ${graduate.best.label} +${graduate.grade.mentor}" + (graduate.move?.let { ", ${it.label}" } ?: "")
             GamePokemonRow(formOf(graduate.species), false, speciesName(graduate.species), note, picked = graduate.id in mentors) {
                 model.tap(Sfx.CURSOR)
                 mentors = if (graduate.id in mentors) mentors - graduate.id else (mentors + graduate.id).takeLast(Stadium.MENTORS)
             }
-        }
+        } }
     }
-    Text("Supporters, ${team.size} of ${Stadium.SUPPORTERS}", style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
-    unlocked.forEach { one ->
+    GroupBox("Supporters, ${team.size} of ${Stadium.SUPPORTERS}") { unlocked.forEach { one ->
         GamePokemonRow(formOf(one.species), false, speciesName(one.species), "${one.favourite.label}, teaches ${one.knack.label}", picked = one in team) {
             model.tap(Sfx.CURSOR)
             team = if (one in team) team - one else if (team.size < Stadium.SUPPORTERS) team + one else team
         }
-    }
+    } }
     PixelButton("Start the season", { start(trainee, team, mentors) }, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, enabled = team.size == Stadium.SUPPORTERS, main = true)
 }
 
@@ -204,7 +202,7 @@ private fun Tactics(open: List<StadiumTactic>, picked: StadiumTactic, pick: (Sta
 private fun Training(career: StadiumCareer, train: (StadiumSkill) -> Unit) {
     val spots = Stadium.spots(career)
     val fail = Stadium.failPercent(career)
-    Column {
+    GroupBox {
         StadiumSkill.entries.forEach { skill ->
             val detail = "Train +${Stadium.gain(career, skill)}" + if (fail > 0) ", fails $fail%" else ""
             FactRow("${skill.label} ${career.stat(skill)}", detail, trail = {

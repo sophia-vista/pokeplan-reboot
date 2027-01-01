@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.PixelButton
@@ -75,8 +76,7 @@ internal fun WorldTodayView(model: AppModel, openPokemon: (String) -> Unit) {
         else ModuleLeadStage(model, Module.WORLD, lead ?: model.data.player.buddy, null, openPokemon = openPokemon)
     }
     var report by remember(model.data.world) { mutableStateOf(model.store.worldReport()) }
-    if (digest.needsYou || report != null) Column {
-        Heading("Waiting for you")
+    if (digest.needsYou || report != null) GroupBox("Waiting for you") {
         report?.let { WorldReportRow(model, it) { report = null } }
         if (digest.choices > 0) FactRow(if (digest.choices == 1) "A fork in the path" else "${digest.choices} forks in the path", "A team waits for your choice.", action = "Choose") { teams(Pursuit.EXPLORE) } // copy-ok: game
         if (digest.finds > 0) FactRow(if (digest.finds == 1) "1 Pokémon found" else "${digest.finds} Pokémon found", world.finds.take(3).joinToString { it.name }, action = "Meet") { go(WorldSection.BAG) }
@@ -149,7 +149,7 @@ private fun RankLine(model: AppModel) {
 
 @Composable
 internal fun Heading(text: String) {
-    PixelTitle(text, Modifier.semantics { heading() })
+    WorldHead(text)
 }
 
 internal fun AppModel.openSend(dungeonId: String, from: WorldSection?) {

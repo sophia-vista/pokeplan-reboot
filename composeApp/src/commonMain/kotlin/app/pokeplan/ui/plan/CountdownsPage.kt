@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.FormSetting
 import app.pokeplan.ui.AppFormats
 import app.pokeplan.ui.screens.stillMotion
@@ -160,7 +161,7 @@ private fun CountdownForm(model: AppModel, existing: Countdown?, done: () -> Uni
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
             EventTitleField(title) { title = it }
-            Column {
+            GroupBox {
                 FormSetting("Kind", if (since) "Days since" else "Countdown", editing, { editing = it }) {
                     ModuleTabs(listOf("Countdown", "Days since"), if (since) 1 else 0, ModuleAccent.PLAN.accent) { since = it == 1; editing = null }
                 }

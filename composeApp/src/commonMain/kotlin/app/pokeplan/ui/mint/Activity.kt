@@ -711,7 +711,7 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                     )
                     feeError?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) }
                 }
-                Column {
+                GroupBox {
                     if (canRetype) FormSetting("Kind", kind.label, line, { line = it }) {
                         PixelChoice(mainTypes, kind, { it?.label ?: "" }, { k ->
                             if (k != null && k != kind) {
@@ -758,7 +758,7 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                     }
                 }
                 FormDisclosure("Additional details", moreTx, { moreTx = !moreTx }) {
-                    Column {
+                    GroupBox {
                         val payeeLabel = if (planPurchase) "Purchase name" else "Payee or source"
                         FormSetting(payeeLabel, payee, line, { line = it }) {
                             PixelField(payee, { payee = it.take(MintRules.NAME_MAX * 2) }, Modifier.fillMaxWidth(), label = payeeLabel, singleLine = true)

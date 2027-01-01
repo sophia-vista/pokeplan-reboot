@@ -1,5 +1,7 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.screens.Rule
+import app.pokeplan.ui.theme.GroupBox
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,7 +78,7 @@ internal fun DigCamp(progress: DigProgress, open: DigState?, onDig: () -> Unit, 
         if (open != null) PixelButton("Go on at wall ${open.wall}", onResume, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, main = true)
         if (asking) Confirm("Start over? The wall ${open?.wall} run is left behind. Finds are kept.", "Start over", "Keep it", { asking = false; onDig() }, { asking = false })
         else PixelButton(if (open != null) "Start over at wall 1" else "Start digging", { if (open != null) asking = true else onDig() }, Modifier.fillMaxWidth(), color = if (open != null) Pixel.InkSoft else Module.WORLD.look.accent, main = open == null)
-        Column {
+        GroupBox {
             val done = Museum.exhibits.count { Museum.complete(progress, it) }
             FactRow("Museum", "$done of ${Museum.exhibits.size} skeletons", lead = { DigPicture(DigFind.HELIX, Sizes.IconL) }, chevron = true, onClick = { onOpen(DigPage.MUSEUM) })
             val deep = DeepSeam.open(progress)
@@ -88,8 +90,7 @@ internal fun DigCamp(progress: DigProgress, open: DigState?, onDig: () -> Unit, 
         }
         ModuleTabs(DigTab.entries.map { it.label }, tab.ordinal, Module.WORLD.look.accent) { tab = DigTab.entries[it] }
         when (tab) {
-            DigTab.HELPERS -> Column {
-                Text("${progress.crew.size} of ${Underground.CREW} going", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            DigTab.HELPERS -> GroupBox("${progress.crew.size} of ${Underground.CREW} going") {
                 DigHelper.entries.forEach { helper ->
                     val joined = helper in Underground.joined(progress)
                     val going = helper in progress.crew
@@ -100,7 +101,7 @@ internal fun DigCamp(progress: DigProgress, open: DigState?, onDig: () -> Unit, 
                     )
                 }
             }
-            DigTab.UPGRADES -> Column {
+            DigTab.UPGRADES -> GroupBox {
                 DigTool.entries.filter { it.cost > 0 }.forEach { tool ->
                     FactRow(
                         tool.label, tool.detail, lead = { ToolPicture(tool, Sizes.IconL) },
@@ -108,7 +109,8 @@ internal fun DigCamp(progress: DigProgress, open: DigState?, onDig: () -> Unit, 
                         trail = if (progress.has(tool)) null else ({ PixelButton("Buy ${tool.cost}", { onChange { Underground.buyTool(it, tool) } }, color = Module.WORLD.look.accent, enabled = progress.spheres >= tool.cost, compact = true) }),
                     )
                 }
-                DigUpgrade.entries.forEach { upgrade ->
+                DigUpgrade.entries.forEachIndexed { i, upgrade ->
+                    if (i > 0) Rule()
                     val level = progress.level(upgrade)
                     val price = Underground.price(progress, upgrade)
                     Row(Modifier.padding(vertical = Spacing.S), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {

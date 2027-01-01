@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.theme.GroupBox
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -95,8 +96,7 @@ internal fun PowerSection(model: AppModel, members: List<OwnedPokemon>, favoured
     val bag = model.data.player.inventory
     val wantsOrb = bag[Items.TERA_ORB] == 0 && members.any { it.teraType != null } && members.none { it.heldItem == Items.TERA_ORB }
     if (change == null && !wantsOrb) return
-    Column {
-        Heading("Power")
+    GroupBox("Power") {
         TransformChoice(model, members, favoured, slot)
         if (wantsOrb) FactRow(
             "Tera Orb", "Kecleon, 1,000 Poké. Must be held",
@@ -129,8 +129,7 @@ internal fun WorldCampView(model: AppModel) {
     CampYard(data.world.facilityLevel(Facility.CAMP), around.map { TileWalker(it.shownForm.id, it.isShiny, it.nickname, cosmetic = CosmeticForms.artKey(it)) }, animate = !model.stillMotion())
     val berries = data.player.inventory.counts.entries.filter { it.key.startsWith("berry-") }.sumOf { it.value }
     var big by remember { mutableStateOf(false) }
-    Column {
-        Heading("Cook a meal")
+    GroupBox("Cook a meal") {
         ChoiceRow(!big, { big = false }, lead = { ItemIcon("curry-powder", size = Sizes.IconL, description = null) }) {
             Text("Berry curry, ${Cooking.BERRIES} berries, ${Cooking.MEAL_FLOORS} floors", style = MaterialTheme.typography.bodyMedium)
         }
@@ -150,8 +149,7 @@ internal fun WorldCampView(model: AppModel) {
             )
         }
     }
-    Column {
-        Heading("Picnic")
+    GroupBox("Picnic") {
         Note("${Picnic.BERRIES} berries. Every Pokémon in the party grows friendlier. You have $berries.")
         listOf(PartyIds.PLAN to "Plan", PartyIds.CARE to "Care", PartyIds.HEAL to "Heal", PartyIds.MINT to "Mint", PartyIds.BASE to "Base", PartyIds.LINK to "Link").forEach { (party, name) ->
             val there = data.player.pokemon.filter { it.inParty && it.partyId == party }
@@ -162,8 +160,7 @@ internal fun WorldCampView(model: AppModel) {
             )
         }
     }
-    Column {
-        Heading("Apricorn Balls")
+    GroupBox("Apricorn Balls") {
         val bag = data.player.inventory
         ApricornBall.entries.filter { bag[it.apricorn] > 0 || bag[it.item] > 0 }.forEach { ball ->
             FactRow(
@@ -183,8 +180,7 @@ internal fun WorldLabView(model: AppModel) {
     val bag = model.data.player.inventory
     val held = Items.fossils.keys.filter { bag[it] > 0 }
     var revived by remember { mutableStateOf<OwnedPokemon?>(null) }
-    Column {
-        Heading("Fossils")
+    GroupBox("Fossils") {
         revived?.let { FactRow("${it.nickname} woke up", "It is in your PC.", lead = { OwnedFace(it) }) }
         val pairs = Items.fossilPairs.filterKeys { bag[it.first] > 0 || bag[it.second] > 0 }
         if (held.isEmpty() && pairs.isEmpty()) Note("No fossil yet. The Underground and silver or gold treasure boxes have them.")
@@ -208,10 +204,9 @@ internal fun WorldLabView(model: AppModel) {
                 onClick = { model.store.worldRevivePair(first, second)?.let { revived = it; model.confirmFeel(Sfx.UNLOCK) } },
             )
         }
-        Note("Reviving costs ${Fossils.REVIVE_COST} Poké. No wait.")
     }
-    Column {
-        Heading("Lab")
+    Note("Reviving costs ${Fossils.REVIVE_COST} Poké. No wait.")
+    GroupBox("Lab") {
         FacilityRow(model, Facility.LAB)
     }
 }
@@ -227,8 +222,7 @@ internal fun WorldRaidView(model: AppModel, layer: WorldLayer) {
     val teams = Raids.free(world)
     val members = teams.flatMap { it.members }.mapNotNull { id -> data.player.pokemon.firstOrNull { it.id == id } }
     val power = Raids.power(world, data.player.pokemon, den)
-    Column {
-        Heading(boss)
+    GroupBox(boss) {
         Note("${layer.label} den. Always open. All your free teams fight together.")
         if (run == null) {
             FactRow("Your power", "${teams.size} ${if (teams.size == 1) "team" else "teams"}, ${members.size} Pokémon", value = "$power of ${den.strength}")
@@ -243,7 +237,8 @@ internal fun WorldRaidView(model: AppModel, layer: WorldLayer) {
         Note(if (run.layer == layer.id) "Fighting now, ${duration(left)} left." else "Your teams are at another den, ${duration(left)} left.")
     } else {
         PixelButton("Fight, 1 h", { if (model.store.worldRaid(layer)) model.confirmFeel(Sfx.CONFIRM) }, Modifier.fillMaxWidth(), accent, enabled = teams.isNotEmpty() && power >= den.strength, main = true)
-        if (teams.isEmpty()) Note("Every team is out. Recall one or wait for it to come home.")
+        if (world.teams.none { it.members.isNotEmpty() }) Note("Put Pokémon in a team first.")
+        else if (teams.isEmpty()) Note("Every team is out. Recall one or wait for it to come home.")
     }
     MaxLairView(model)
 }
@@ -256,8 +251,7 @@ private fun MaxLairView(model: AppModel) {
     val power = MaxLair.power(world, data.player.pokemon)
     val run = world.lair
     val back = MaxLair.returnsAt(world) - now
-    Column {
-        Heading("Max Lair")
+    GroupBox("Max Lair") {
         Note("All your free teams go for a day and come back with a choice of three legendary Pokémon.")
         if (run == null && back <= 0) FactRow("Your power", value = "$power of ${SpecialWays.LAIR_POWER}")
     }

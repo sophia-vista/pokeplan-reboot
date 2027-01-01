@@ -1,5 +1,7 @@
 package app.pokeplan.ui.mint
 
+import app.pokeplan.ui.screens.PageTabs
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.Rule
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -45,27 +47,23 @@ internal fun PaydaysAndHolidays(model: AppModel) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelTitle("Paydays and holidays")
             ToggleRow("Count Philippine holidays", settings.builtInHolidays) { mint.setBuiltInHolidays(it) }
-            SectionLabel("Days off")
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                listOf(today.year, today.year + 1).forEach { y -> TabButton("$y", y == year, { year = y }, key = ModuleAccent.MINT.accent) }
-            }
-            Column(Modifier.alpha(if (settings.builtInHolidays) 1f else 0.5f)) {
+            PageTabs(listOf(today.year, today.year + 1), year, { "$it" }) { year = it }
+            GroupBox("Days off", Modifier.alpha(if (settings.builtInHolidays) 1f else 0.5f)) {
                 Payday.holidayList(year, settings).forEachIndexed { i, (day, counted) ->
                     if (i > 0) Rule()
-                    MintLine(onClick = { mint.setHolidayCounted(day, !counted) }, onClickLabel = if (counted) "Stop counting ${day.short()}" else "Count ${day.short()}", trail = {
-                        Text(if (counted) "on" else "off", style = MaterialTheme.typography.titleSmall)
-                    }) { Text(day.short(), style = MaterialTheme.typography.bodyLarge) }
+                    ToggleRow(day.short(), counted) { mint.setHolidayCounted(day, it) }
                 }
             }
             FieldLabel("Add a day off")
             PixelDateField(newOff, today, ModuleAccent.MINT.accent, { newOff = it ?: newOff }, presets = emptyList())
             FormSave("Add", { mint.setDayOff(newOff, true) }, ModuleAccent.MINT.accent, enabled = newOff !in settings.daysOff)
-            settings.daysOff.forEach { d ->
+            if (settings.daysOff.isNotEmpty()) GroupBox("Added") { settings.daysOff.forEachIndexed { i, d ->
+                if (i > 0) Rule()
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
                     Text(d.short() + if (d.year != today.year) " ${d.year}" else "", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
                     PixelIconButton("close", "Remove ${d.short()}", { mint.setDayOff(d, false) }, Pixel.InkSoft)
                 }
-            }
+            } }
         }
     }
 }
