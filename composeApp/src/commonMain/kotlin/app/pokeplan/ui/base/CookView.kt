@@ -55,7 +55,9 @@ internal fun CookView(
             r.steps[step], Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             style = MaterialTheme.typography.titleLarge.longText().copy(lineHeight = MaterialTheme.typography.titleLarge.fontSize * 1.3f), color = Pixel.Ink,
         )
-        if (cue != null) StepGuidance(library, "cook:${r.id}:$step", cue.tipIds, cue.guideIds, onOpenGuide, cue.safety)
+        if (cue != null) androidx.compose.runtime.key(r.id, step) {
+            StepGuidance(library, r.steps[step], cue.tipIds, cue.guideIds, onOpenGuide, cue.safety)
+        }
         StepTimer(model, "${r.id}:$step", RecipeRules.stepMinutes(r.steps[step]), if (useState) state else null)
         Actions {
             PixelButton("Back", { setIndex(step - 1) }, Modifier.weight(1f), Pixel.InkSoft, enabled = step > 0)

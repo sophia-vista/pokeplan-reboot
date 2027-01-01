@@ -10,6 +10,19 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class CookingContentTest {
+    @Test fun `meat steps keep temperatures without guidance and display the limit once`() {
+        val steps = library.components.flatMap { it.steps }.filter { it.tipIds.any { id -> id.endsWith("-doneness") } }
+        assertEquals(5, steps.size)
+        for (step in steps) {
+            val limit = if ("tip.beef-doneness" in step.tipIds) "71°C (160°F)" else "74°C (165°F)"
+            val note = library.tips.single { it.id in step.tipIds && it.safety }.text
+            assertTrue(limit in step.text)
+            assertTrue(limit !in safetyMessage(step.text, note))
+            assertEquals(note, safetyMessage("Turn once.", note))
+            assertEquals("$note Extra warning.", safetyMessage(step.text, "$note Extra warning."))
+        }
+    }
+
     private val library = CookingContent.decode(File("../assets/cooking/library.json").readText())
 
     @Test fun `bundled starter content loads with every relationship valid`() {

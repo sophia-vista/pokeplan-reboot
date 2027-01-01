@@ -96,6 +96,22 @@ internal class RecipesState(shared: String?) {
     var addingSubstitution by mutableStateOf(false)
     var editingSubstitutionId by mutableStateOf<String?>(null)
     var builderSelections by mutableStateOf<Map<String, FrameworkSelection>>(emptyMap())
+    val expandedGroups = androidx.compose.runtime.mutableStateSetOf<String>()
+    val expandedSlots = androidx.compose.runtime.mutableStateSetOf<String>()
+    val customFields = androidx.compose.runtime.mutableStateSetOf<String>()
+    var reviewKey = 0
+    var draft by mutableStateOf<Recipe?>(null)
+    var builderRecipe by mutableStateOf<Recipe?>(null)
+
+    fun toggleCustom(id: String) {
+        if (!customFields.add(id)) customFields.remove(id)
+    }
+
+    fun resetChoices(ids: Set<String>) {
+        builderSelections = builderSelections - ids
+        expandedSlots.removeAll(ids)
+        customFields.removeAll(ids)
+    }
     var cookIndex by mutableStateOf(0)
     var cookRecipeId by mutableStateOf<String?>(null)
     var timerMinutes by mutableStateOf<Map<String, Int>>(emptyMap())
@@ -124,8 +140,7 @@ private val linkKeys = KeyboardOptions(keyboardType = KeyboardType.Uri)
 internal fun RecipesTab(model: AppModel, state: RecipesState, openId: String?, onOpen: (String?) -> Unit) {
     val home = model.base
     val data = model.baseData
-    var draft by remember { mutableStateOf<Recipe?>(null) }
-    var reviewKey by remember { mutableStateOf(0) }
+    var draft by state::draft
     var editId by remember { mutableStateOf<String?>(null) }
     var category by state::category
     var message by state::message
@@ -175,9 +190,10 @@ internal fun RecipesTab(model: AppModel, state: RecipesState, openId: String?, o
         return
     }
     val pending = draft
+    val reviewKey = state.reviewKey
     when {
         pending != null -> {
-            androidx.compose.runtime.key(reviewKey) {
+            androidx.compose.runtime.key(pending) {
                 RecipeEditor(
                     model, pending, isNew = true, draftKey = "review:$reviewKey",
                     onSaved = { saved ->
@@ -256,11 +272,6 @@ internal fun RecipesTab(model: AppModel, state: RecipesState, openId: String?, o
         if (lib != null) {
             CookingLibraryContent(
                 model, lib, state,
-                onOpenRecipe = { message = null; editId = null; onOpen(it) },
-                onReviewRecipe = {
-                    reviewKey += 1
-                    draft = it
-                },
                 onOpenGuide = { state.guideOverlayId = it },
                 onOpenRelated = ::openRelated,
             )

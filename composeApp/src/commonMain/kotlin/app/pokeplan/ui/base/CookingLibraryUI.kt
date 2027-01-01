@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.unit.dp
 import app.pokeplan.ui.Glyph
 import app.pokeplan.base.BaseData
 import app.pokeplan.base.BaseRules
@@ -128,14 +127,13 @@ internal fun CookingSearchResults(
 @Composable
 internal fun CookingLibraryContent(
     model: AppModel, library: CookingLibrary, state: RecipesState,
-    onOpenRecipe: (String) -> Unit, onReviewRecipe: (Recipe) -> Unit,
     onOpenGuide: (String) -> Unit, onOpenRelated: (String) -> Unit,
 ) {
     val ref = state.openRef
     if (ref != null) {
         when (ref.kind) {
             LibraryHitKind.FRAMEWORK -> library.frameworks.firstOrNull { it.id == ref.id }?.let {
-                FrameworkDetail(model, library, state, it, onReviewRecipe, onOpenGuide)
+                FrameworkDetail(model, library, state, it, onOpenGuide)
             } ?: MissingEntry("This framework is no longer in the library.", { state.openRef = null })
             LibraryHitKind.COMPONENT -> library.components.firstOrNull { it.id == ref.id }?.let {
                 ComponentDetailPage(model, library, it, onBack = { state.openRef = null }, onOpenGuide = onOpenGuide, onOpenRelated = onOpenRelated)
@@ -209,8 +207,9 @@ private fun ExploreList(model: AppModel, library: CookingLibrary, state: Recipes
             groupOrder.forEachIndexed { index, group ->
                 if (index > 0) Rule()
                 val items = groups[group].orEmpty()
-                var openGroup by remember(group) { mutableStateOf(false) }
-                FormDisclosure("$group (${items.size})", openGroup, { openGroup = !openGroup }) {
+                FormDisclosure("$group (${items.size})", group in state.expandedGroups, {
+                    if (!state.expandedGroups.add(group)) state.expandedGroups.remove(group)
+                }) {
                     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                         items.forEach { c ->
                             RecordRow(c.title, c.summary, onClick = { open(LibraryHitKind.COMPONENT, c.id) }, onClickLabel = "Open ${c.title}")
@@ -284,82 +283,49 @@ private fun LearnList(model: AppModel, library: CookingLibrary, state: RecipesSt
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ReviewFoot(state: RecipesState) {
+    val recipe = state.builderRecipe
+    PixelButton("Review recipe", { state.reviewKey++; state.draft = recipe }, Modifier.fillMaxWidth(), accent, enabled = recipe != null, main = true)
+}
+
 @Composable
 private fun FrameworkDetail(
     model: AppModel, library: CookingLibrary, state: RecipesState, framework: Framework,
-    onReviewRecipe: (Recipe) -> Unit, onOpenGuide: (String) -> Unit,
+    onOpenGuide: (String) -> Unit,
 ) {
     val data = model.baseData
     val slots = framework.slots
     val selectionFor: (String) -> FrameworkSelection = { slotId ->
         state.builderSelections[slotId] ?: FrameworkSelection(slots.first { it.id == slotId }.defaultOptionIds)
     }
-    val result = CookingContent.build(library, framework.id, slots.associate { it.id to selectionFor(it.id) }, data.cookingComponents)
+    val result = remember(library, framework, state.builderSelections, data.cookingComponents) {
+        CookingContent.build(library, framework.id, slots.associate { it.id to selectionFor(it.id) }, data.cookingComponents)
+    }
+    androidx.compose.runtime.DisposableEffect(state, result.recipe) {
+        state.builderRecipe = result.recipe
+        onDispose { state.builderRecipe = null }
+    }
     FormStack(Modifier.padding(bottom = Spacing.S)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelButton("Back", { state.openRef = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
             PixelButton(if (framework.id in data.cookingFavorites) "Unfavorite" else "Favorite", { model.base.toggleCookingFavorite(framework.id) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         FormHeadline(framework.title)
-        Text(framework.summary, style = MaterialTheme.typography.bodyLarge)
-        PixelButton("Review recipe", { result.recipe?.let(onReviewRecipe) }, Modifier.fillMaxWidth(), accent, enabled = result.recipe != null, main = true)
-        LearningLinks(library, framework.tipIds, framework.guideIds, onOpenGuide)
-        NoteEditor(model, framework.id, data.cookingNotes)
-        slots.forEachIndexed { index, slot ->
-            val sel = selectionFor(slot.id)
-            var showCustom by remember(slot.id) { mutableStateOf(sel.custom.any { it.isNotBlank() }) }
-            val options = slot.optionIds.mapNotNull { id -> library.components.firstOrNull { it.id == id }?.let { it.id to it.title } } +
-                data.cookingComponents.filter { slot.id in it.slotIds }.map { it.id to it.name }
-            FormGroup(title = "${index + 1}. ${slot.title} · " + if (slot.required) "required" else "optional") {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    if (!slot.required) ChoiceChip("Skip", sel.optionIds.isEmpty() && sel.custom.all { it.isBlank() }, {
-                        showCustom = false
-                        state.builderSelections = state.builderSelections + (slot.id to FrameworkSelection())
-                    }, key = accent)
-                    options.forEach { (id, title) ->
-                        val chosen = id in sel.optionIds
-                        ChoiceChip(title, chosen, {
-                            val next = when {
-                                slot.multiple -> if (chosen) sel.optionIds - id else sel.optionIds + id
-                                else -> if (chosen && !slot.required) emptyList() else listOf(id)
-                            }
-                            val custom = if (!slot.multiple && next.isNotEmpty()) emptyList() else sel.custom
-                            if (!slot.multiple && next.isNotEmpty()) showCustom = false
-                            state.builderSelections = state.builderSelections + (slot.id to sel.copy(optionIds = next, custom = custom))
-                        }, key = accent)
-                    }
-                    if (slot.allowCustom) ChoiceChip("Add my own", showCustom, {
-                        if (showCustom) {
-                            showCustom = false
-                            val kept = if (!slot.multiple && sel.optionIds.isEmpty()) slot.defaultOptionIds else sel.optionIds
-                            state.builderSelections = state.builderSelections + (slot.id to sel.copy(optionIds = kept, custom = emptyList()))
-                        } else showCustom = true
-                    }, key = accent)
+        Text(firstSentence(framework.summary), style = MaterialTheme.typography.bodyLarge)
+        app.pokeplan.ui.theme.GroupBox {
+            slots.forEachIndexed { index, slot ->
+                if (index > 0) Rule()
+                val sel = selectionFor(slot.id)
+                val options = slot.optionIds.mapNotNull { id -> library.components.firstOrNull { it.id == id }?.let { it.id to it.title } } +
+                    data.cookingComponents.filter { slot.id in it.slotIds }.map { it.id to it.name }
+                val names = options.filter { it.first in sel.optionIds }.map { it.second } + sel.custom.filter(String::isNotBlank)
+                val title = "${index + 1}. ${slot.title} · " + if (slot.required) "required" else "optional"
+                FormDisclosure(title, slot.id in state.expandedSlots, {
+                    if (!state.expandedSlots.add(slot.id)) state.expandedSlots.remove(slot.id)
+                }, detail = names.joinToString().ifBlank { if (slot.required) "Choose an option" else "Skipped" }) {
+                    SlotChoices(state, slot, sel, options, library, data, onOpenGuide)
                 }
-                if (slot.allowCustom && showCustom) {
-                    PixelField(
-                        sel.custom.joinToString("\n"),
-                        { text ->
-                            val lines = text.lines()
-                            val chosen = if (!slot.multiple && lines.any { it.isNotBlank() }) emptyList() else sel.optionIds
-                            state.builderSelections = state.builderSelections + (slot.id to sel.copy(optionIds = chosen, custom = lines))
-                        },
-                        Modifier.fillMaxWidth(), label = "My own choice, one per line", singleLine = false, minLines = 1,
-                    )
-                    if (sel.custom.any { it.isNotBlank() }) Text("These become ingredient lines with no invented quantity or method. Fill them in on review.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                }
-                sel.optionIds.forEach { id ->
-                    val builtIn = library.components.firstOrNull { it.id == id && id in slot.optionIds }
-                    val mine = data.cookingComponents.firstOrNull { it.id == id && slot.id in it.slotIds }
-                    if (builtIn != null || mine != null) key(id) {
-                        var open by remember(id) { mutableStateOf(false) }
-                        if (builtIn != null) FormDisclosure("Details for ${builtIn.title}", open, { open = !open }, detail = listOfNotNull(builtIn.summary.takeIf { it.isNotBlank() }, builtIn.yield.takeIf { it.isNotBlank() }).joinToString(" ")) {
-                            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) { ComponentInfo(library, data, builtIn, onOpenGuide) }
-                        } else if (mine != null) ComponentInfo(library, data, mine, onOpenGuide)
-                    }
-                }
-                LearningLinks(library, slot.tipIds, slot.guideIds, onOpenGuide)
             }
         }
         if (result.missingSlotIds.isNotEmpty()) {
@@ -367,8 +333,69 @@ private fun FrameworkDetail(
             Text("Choose something for: $missing.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning)
         }
         result.problems.forEach { problem -> Text(problem, style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) }
-        PixelButton("Review recipe", { result.recipe?.let(onReviewRecipe) }, Modifier.fillMaxWidth(), accent, enabled = result.recipe != null, main = true)
-        PixelButton("Reset choices", { state.builderSelections = state.builderSelections - slots.map { it.id }.toSet() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        PixelButton("Reset choices", { state.resetChoices(slots.map { it.id }.toSet()) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        LearningLinks(library, framework.tipIds, framework.guideIds, onOpenGuide)
+        NoteEditor(model, framework.id, data.cookingNotes)
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SlotChoices(
+    state: RecipesState, slot: app.pokeplan.base.FrameworkSlot, sel: FrameworkSelection,
+    options: List<Pair<String, String>>, library: CookingLibrary, data: BaseData, onOpenGuide: (String) -> Unit,
+) {
+    val showCustom = slot.id in state.customFields
+    val hasCustom = sel.custom.any(String::isNotBlank)
+    fun select(value: FrameworkSelection) {
+        state.builderSelections = state.builderSelections + (slot.id to value)
+    }
+    Column(Modifier.padding(vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            if (!slot.required) ChoiceChip("Skip", sel.optionIds.isEmpty() && !hasCustom, {
+                state.customFields.remove(slot.id)
+                select(FrameworkSelection())
+            }, key = accent)
+            options.forEach { (id, title) ->
+                val chosen = id in sel.optionIds
+                ChoiceChip(title, chosen, {
+                    if (slot.multiple) {
+                        select(sel.copy(optionIds = if (chosen) sel.optionIds - id else sel.optionIds + id))
+                    } else {
+                        state.customFields.remove(slot.id)
+                        select(FrameworkSelection(if (chosen && !slot.required) emptyList() else listOf(id)))
+                    }
+                }, key = accent)
+            }
+            if (slot.allowCustom) ChoiceChip(if (hasCustom) "Edit my own" else "Add my own", showCustom, {
+                state.toggleCustom(slot.id)
+            }, key = accent)
+        }
+        if (slot.allowCustom && showCustom) {
+            PixelField(sel.custom.joinToString("\n"), { text ->
+                val chosen = if (!slot.multiple && text.isNotBlank()) emptyList() else sel.optionIds
+                select(FrameworkSelection(chosen, text.lines()))
+            }, Modifier.fillMaxWidth(), label = "My own choice, one per line", singleLine = false, minLines = 1)
+            if (hasCustom) {
+                Text("Add quantities and instructions when you review.", style = MaterialTheme.typography.bodyMedium)
+                PixelButton("Remove my entries", {
+                    state.customFields.remove(slot.id)
+                    select(sel.copy(custom = emptyList()))
+                }, color = Pixel.InkSoft, compact = true)
+            }
+        }
+        sel.optionIds.forEach { id ->
+            val builtIn = library.components.firstOrNull { it.id == id && id in slot.optionIds }
+            val mine = data.cookingComponents.firstOrNull { it.id == id && slot.id in it.slotIds }
+            if (builtIn != null) key(id) {
+                var open by remember { mutableStateOf(false) }
+                val detail = listOf(builtIn.summary, builtIn.yield).filter(String::isNotBlank).joinToString(" ")
+                FormDisclosure("Details for ${builtIn.title}", open, { open = !open }, detail = detail) {
+                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) { ComponentInfo(library, data, builtIn, onOpenGuide) }
+                }
+            } else if (mine != null) ComponentInfo(library, data, mine, onOpenGuide)
+        }
+        LearningLinks(library, slot.tipIds, slot.guideIds, onOpenGuide)
     }
 }
 
@@ -500,7 +527,7 @@ internal fun GuideDetailPage(
                         verticalArrangement = Arrangement.spacedBy(Spacing.S),
                     ) {
                         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                            Glyph("shield", Pixel.Danger, size = 20.dp, description = "Safety limit")
+                            Glyph("shield", Pixel.Danger, size = Spacing.XL, description = "Safety limit")
                             Text(section.heading, style = MaterialTheme.typography.titleMedium, color = Pixel.Danger)
                         }
                         Text(section.body, style = MaterialTheme.typography.bodyLarge)
@@ -642,7 +669,7 @@ internal fun StepGuidance(
     val tips = library?.let { lib -> tipIds.mapNotNull { id -> lib.tips.firstOrNull { it.id == id } } }.orEmpty()
     val safety = storedSafety + tips.filter { it.safety }.filter { tip -> storedSafety.none { it.text == tip.text } }
         .map { RecipeSafety(it.text, it.source, it.reviewed) }
-    safety.forEach { note -> SafetyNote(note.text) }
+    safety.forEach { note -> SafetyNote(safetyMessage(recipeStep, note.text)) }
     if (library == null) return
     val ordinary = tips.filterNot { it.safety }
     val guides = guideIds.mapNotNull { id -> library.guides.firstOrNull { it.id == id } }
@@ -682,13 +709,23 @@ internal fun RecipeContext(library: CookingLibrary?, r: Recipe, data: BaseData, 
     LearningLinks(library, tipIds, guideIds, onOpenGuide)
 }
 
+internal fun safetyMessage(step: String, note: String): String = when {
+    step.endsWith("reaches 74°C (165°F).") &&
+        note == "Safety limit: cook chicken until the thickest part reaches 74°C (165°F). Colour alone is not a reliable guide." ->
+        "Check the thickest part with a food thermometer. Colour alone is not a reliable guide."
+    step.endsWith("the centre reaches 71°C (160°F).") &&
+        note == "Safety limit: cook ground beef patties until the centre reaches 71°C (160°F)." ->
+        "Check the centre of the patty with a food thermometer."
+    else -> note
+}
+
 @Composable
 internal fun SafetyNote(text: String, modifier: Modifier = Modifier) {
     Row(
         modifier.fillMaxWidth().clip(GroupShape).background(Pixel.Danger.copy(alpha = 0.10f).compositeOver(Pixel.Panel)).padding(horizontal = Spacing.M, vertical = Spacing.S),
         horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
     ) {
-        Glyph("shield", Pixel.Danger, size = 20.dp, description = "Safety limit")
+        Glyph("shield", Pixel.Danger, size = Spacing.XL, description = "Safety limit")
         Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
     }
 }
