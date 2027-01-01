@@ -2,6 +2,11 @@ package app.pokeplan.app.world
 
 import app.pokeplan.core.dex.SpeciesInfo
 import app.pokeplan.world.Avenue
+import app.pokeplan.world.BattleShop
+import app.pokeplan.world.KecleonShop
+import app.pokeplan.world.ShopOffer
+import app.pokeplan.world.ShopPrize
+import app.pokeplan.world.award
 import app.pokeplan.world.AvenueAway
 import app.pokeplan.world.AvenueDay
 import app.pokeplan.world.AvenueState
@@ -18,8 +23,12 @@ import app.pokeplan.world.DigSort
 import app.pokeplan.world.DigState
 import app.pokeplan.world.Safari
 import app.pokeplan.world.SafariDay
+import app.pokeplan.world.SafariFamilies
+import app.pokeplan.world.SafariBooks
+import app.pokeplan.world.SafariLive
 import app.pokeplan.world.SafariIdle
 import app.pokeplan.world.SafariPark
+import app.pokeplan.world.SafariReport
 import app.pokeplan.world.Underground
 import app.pokeplan.world.settle
 import app.pokeplan.world.RescueState
@@ -176,7 +185,7 @@ private fun GameStore.worldSettleTrips(): WorldReport? {
     worldClaimLair()
     val kept = data.world.pruned(data.player.pokemon.map { it.id }.toSet())
     if (kept !== data.world) update { it.copy(world = kept) }
-    if (data.world.digProgress.finds.isNotEmpty() && bagFossils(data) != data) update(::bagFossils)
+    if (data.world.digProgress.finds.isNotEmpty() && bagFinds(data) != data) update { bagFinds(it) }
     val before = data.world
     val report = WorldSim.settle(before, data.player.pokemon, nowMillis, data.caughtSpecies)
     val worked = !report.isEmpty || report.memberFloors.isNotEmpty() || report.data.gatherXp != before.gatherXp || report.data.battleXp != before.battleXp ||
@@ -234,27 +243,38 @@ fun GameStore.diveCamp(change: (DiveProgress) -> DiveProgress) {
 }
 
 fun GameStore.digSave(state: DigState): DigState = commit { d ->
-    val ready = bagFossils(d)
-    val stored = ready.world.dig?.takeIf { it.seed == state.seed }
+    val ready = bagFinds(d)
+    val current = ready.world.dig
+    if (current != null && current.seed != state.seed && state.haul.isNotEmpty()) return@commit ready to current
+    val stored = current?.takeIf { it.seed == state.seed }
+    if (stored != null && state.haul.size < stored.paid) return@commit ready to stored
     val owed = if (stored == null) state else state.copy(paid = maxOf(state.paid, stored.paid), bonusPaid = maxOf(state.bonusPaid, stored.bonusPaid))
     val (progress, paid) = Underground.collect(ready.world.digProgress, owed)
-    val kept = bagFossils(ready.copy(world = ready.world.copy(dig = paid, digProgress = progress)))
+    val kept = bagFinds(ready.copy(world = ready.world.copy(dig = paid, digProgress = progress)), ready.world.digProgress)
     if (!DeepSeam.wakes(kept.world.digProgress, paid)) return@commit kept to paid
     val woken = kept.copy(world = kept.world.copy(digProgress = kept.world.digProgress.copy(giant = true)))
     grantIn(woken, DeepSeam.GIANT, GameStore.WORLD_SOURCE, Origin.How.WORLD).first to paid
 }
 
-private fun bagFossils(d: AppData): AppData {
+private fun bagFinds(d: AppData, before: DigProgress = d.world.digProgress): AppData {
     val progress = d.world.digProgress
-    val found = progress.finds.filterKeys { it.sort == DigSort.FOSSIL }
+    val found = progress.finds.filterKeys {
+        it.sort == DigSort.FOSSIL || it.item in Items.evolutionItems || it.item in Items.heldEvolutionItems ||
+            it.item in Items.tradeItems || it.item == Items.EVERSTONE
+    }
     var bag = d.player.inventory
     val bagged = progress.bagged?.toMutableMap() ?: mutableMapOf()
     found.forEach { (find, count) ->
-        val owed = if (progress.bagged == null) 1 else count - (bagged[find] ?: 0)
+        val prior = bagged[find] ?: when {
+            find.sort != DigSort.FOSSIL -> before.finds[find] ?: 0
+            progress.bagged == null -> count - 1
+            else -> 0
+        }
+        val owed = count - prior
         if (owed <= 0) return@forEach
         val (next, overflow) = bag.addCapped(find.item, owed)
         bag = next
-        bagged[find] = (if (progress.bagged == null) count else (bagged[find] ?: 0) + owed) - overflow
+        bagged[find] = count - overflow
     }
     return d.copy(world = d.world.copy(digProgress = progress.copy(bagged = bagged)), player = d.player.copy(inventory = bag))
 }
@@ -265,7 +285,23 @@ fun GameStore.digCamp(change: (DigProgress) -> DigProgress) {
 
 fun GameStore.safariCamp(change: (SafariPark) -> SafariPark) {
     val seed = nowMillis
-    update { d -> d.copy(world = d.world.copy(safari = change(d.world.safari.let { if (it.seed == 0L) it.copy(seed = seed) else it }))) }
+    update { d ->
+        val world = d.world
+        val before = world.safari.let { if (it.seed == 0L) it.copy(seed = seed) else it }
+        val after = change(before)
+        val families = world.safariFamilies
+        if (families == null) return@update d.copy(world = world.copy(safari = after))
+        if (families.keys.any { before.plots[it]?.resident == null }) return@update d
+        val held = world.safariSpareFamilies + families.map { (plot, family) -> before.plots.getValue(plot).resident!! to family }
+        val placed = after.plots.mapNotNull { (plot, home) ->
+            val resident = home.resident ?: return@mapNotNull null
+            val family = held[resident] ?: SafariFamilies.fromPark(after, plot) ?: return@mapNotNull null
+            plot to family
+        }.toMap()
+        val residents = after.plots.values.mapNotNull { it.resident }.toSet()
+        val live = world.safariLive?.let { if (placed.isEmpty() && it.open) it.copy(open = false, arrivalMillis = 0) else it }
+        d.copy(world = world.copy(safari = SafariFamilies.record(after, placed), safariFamilies = placed, safariSpareFamilies = held - residents, safariLive = live))
+    }
 }
 
 fun GameStore.safariIdle(change: (SafariPark, Long) -> SafariPark) {
@@ -281,11 +317,39 @@ fun GameStore.safariSave(day: SafariDay): SafariDay {
         val kept = d.world.safariDay?.takeIf { it.books != null && it.day == day.day } ?: day
         if (kept.books == null && kept.day != d.world.safari.day) return@commit d to kept
         val (park, settled) = Safari.close(SafariIdle.settle(d.world.safari, now), kept, week, date)
-        val prize = settled.books?.prize?.takeIf { kept.books == null }
-        val player = if (prize == null) d.player else d.player.copy(inventory = d.player.inventory.addCapped(prize, 1).first)
-        val after = d.copy(world = d.world.copy(safari = park, safariDay = settled), player = player)
-        val joined = if (kept.books == null && settled.books?.mew == true) grantIn(after, Safari.MEW_SPECIES, SAFARI_EGG_SOURCE, Origin.How.WORLD).first else after
-        joined to settled
+        val after = d.copy(world = d.world.copy(safari = park, safariDay = settled))
+        safariAward(after, settled.books.takeIf { kept.books == null }) to settled
+    }
+}
+
+private fun GameStore.safariAward(data: AppData, books: SafariBooks?): AppData {
+    return safariAward(data, books?.prize, books?.mew == true)
+}
+
+internal fun GameStore.safariAward(data: AppData, prize: String?, mew: Boolean): AppData {
+    val player = if (prize == null) data.player else data.player.copy(inventory = data.player.inventory.addCapped(prize, 1).first.addCapped(Items.berry("sweet"), 3).first)
+    val after = data.copy(player = player)
+    return if (mew) grantIn(after, Safari.MEW_SPECIES, SAFARI_EGG_SOURCE, Origin.How.WORLD).first else after
+}
+
+fun GameStore.safariConvert(): Boolean {
+    val now = nowMillis
+    val week = weekStart.toEpochDays().toLong()
+    val date = today.toEpochDays().toLong()
+    return commit { d ->
+        if (d.world.safariFamilies != null) {
+            val oldLive = (d.world.safariLive ?: SafariLive()).migrated()
+            val (park, live) = legacyMigration(d.world.safari, oldLive, now)
+            val world = d.world.copy(safari = SafariFamilies.record(park, d.world.safariFamilies.orEmpty()), safariLive = live)
+            return@commit d.copy(world = world) to true
+        }
+        val day = d.world.safariDay
+        val (legacyPark, legacy) = SafariIdle.reconcile(d.world.safari, now)
+        val conversion = SafariFamilies.convert(legacyPark, day, week, date) ?: return@commit d to false
+        val report = if (legacy > 0) SafariReport(earned = legacy) else null
+        val world = d.world.copy(safari = conversion.park, safariDay = conversion.day, safariFamilies = conversion.families, safariLive = SafariLive(settledAt = now, lastReport = report))
+        val books = conversion.day?.books.takeIf { day != null && day.books == null }
+        safariAward(d.copy(world = world), books) to true
     }
 }
 
@@ -338,14 +402,17 @@ private fun GameStore.maisonApply(away: Boolean, edit: (MaisonState) -> MaisonSt
     val now = nowMillis
     return commit { d ->
         val started = d.world.maison.let { if (it.seed == 0L) Maison.start(now, now) else it }
-        val next = edit(Maison.settle(started, now, away))
+        val settled = Maison.settle(started, now, away)
+        val next = edit(settled)
         if (next == d.world.maison) return@commit d to next
         val due = Maison.diancieDue(next)
         val kept = if (due) next.copy(diancie = true) else next
-        val saved = d.copy(world = d.world.copy(maison = kept))
+        val duel = next.duel?.takeIf { it.won && !it.practice && next.duelWins > started.duelWins }
+        val bp = (next.defencesWon - started.defencesWon).coerceAtLeast(0) * BattleShop.MAISON_WIN +
+            if (duel == null) 0 else BattleShop.CHALLENGER_WIN
+        val saved = d.copy(world = d.world.copy(maison = kept, battlePoints = d.world.battlePoints + bp))
         val owed = if (due) grantIn(saved, Maison.DIANCIE, MAISON_SOURCE, Origin.How.WORLD).first else saved
-        val duel = next.duel
-        if (duel == null || next.duelWins <= started.duelWins) return@commit owed to kept
+        if (duel == null) return@commit owed to kept
         val paid = owed.copy(player = owed.player.copy(inventory = owed.player.inventory.addCapped(duel.prize, 1).first))
         val recruit = MaisonChallenge.recruit(started, duel.challenger)
         (if (recruit == null) paid else gameGrant(paid, recruit, "maison-challenger", Origin.How.CHALLENGER)) to kept
@@ -366,7 +433,11 @@ fun GameStore.rescueSave(state: RescueState): RescueState {
     val kept = state.copy(arrivals = emptyList())
     return commit { d ->
         val after = state.arrivals.fold(d) { at, species -> gameGrant(at, species, "rescue-base", Origin.How.RESCUE_BASE) }
-        after.copy(world = after.world.copy(rescue = kept)) to kept
+        val bonus = kept.best > 10 && d.world.rescue.best <= 10 && "rescue:10" !in after.world.milestonesPaid
+        val world = after.world.copy(rescue = kept)
+        if (!bonus) after.copy(world = world) to kept
+        else after.copy(world = world.copy(milestonesPaid = world.milestonesPaid + "rescue:10"),
+            player = after.player.copy(inventory = after.player.inventory.addCapped(Items.berry("sweet"), 3).first)) to kept
     }
 }
 
@@ -758,14 +829,36 @@ fun GameStore.worldBrew(): Boolean {
 
 val GameStore.shopDay: Long get() = (nowMillis + utcOffsetMillis).floorDiv(86_400_000L)
 
-fun GameStore.worldBuy(itemId: String): Boolean {
-    val offer = app.pokeplan.world.KecleonShop.offer(shopDay, itemId) ?: return false
-    if (data.player.coins < offer.price) return false
-    update { d ->
-        val (bag, extra) = d.player.inventory.addCapped(offer.itemId, offer.count)
-        d.copy(player = d.player.copy(coins = d.player.coins - offer.price + extra, inventory = bag))
+enum class Payment { POKE, BP, PRIZE }
+
+fun AppData.canBuy(offer: ShopOffer, payment: Payment): Boolean {
+    if (!BattleShop.unlocked(world, offer.itemId) || player.inventory.addCapped(offer.itemId, offer.count).second != 0) return false
+    return when (payment) {
+        Payment.POKE -> player.coins >= offer.price
+        Payment.BP -> world.battlePoints >= offer.price
+        Payment.PRIZE -> world.prizes.any { (prize, n) -> n > 0 && offer.itemId in prize.items }
     }
-    return true
+}
+
+fun GameStore.worldBuy(itemId: String, payment: Payment = Payment.POKE): Boolean = commit { d ->
+    val world = d.world
+    val player = d.player
+    val offer = when (payment) {
+        Payment.POKE -> KecleonShop.offer(shopDay, itemId)
+        Payment.BP -> BattleShop.stock.firstOrNull { it.itemId == itemId }
+        Payment.PRIZE -> BattleShop.choices(world).firstOrNull { it.itemId == itemId }
+    } ?: return@commit d to false
+    if (!d.canBuy(offer, payment)) return@commit d to false
+    val bought = d.copy(player = player.copy(inventory = player.inventory.add(itemId, offer.count)))
+    when (payment) {
+        Payment.POKE -> bought.copy(player = bought.player.copy(coins = player.coins - offer.price))
+        Payment.BP -> bought.copy(world = world.copy(battlePoints = world.battlePoints - offer.price))
+        Payment.PRIZE -> {
+            val prize = world.prizes.keys.first { itemId in it.items }
+            val left = world.prizes.getValue(prize) - 1
+            bought.copy(world = world.copy(prizes = if (left == 0) world.prizes - prize else world.prizes + (prize to left)))
+        }
+    } to true
 }
 
 fun GameStore.worldSell(itemId: String): Boolean {
@@ -803,7 +896,8 @@ fun GameStore.worldOpenTreasure(tier: Int): Map<String, Int> {
     repeat(1 + tier) { add(Items.berry(listOf("sweet", "dry", "sour", "spicy", "bitter").random(random)), 1) }
     if (tier >= 2 && random.nextInt(100) < (if (tier >= 3) 35 else 15)) add(Items.RARE_CANDY, 1)
     if (tier >= 2 && random.nextInt(100) < (if (tier >= 3) 10 else 3)) {
-        val missing = Items.megaStones.filter { (data.player.inventory[it]) == 0 }
+        val held = data.player.pokemon.mapNotNullTo(mutableSetOf()) { it.heldItem }
+        val missing = Items.megaStones.filter { data.player.inventory[it] == 0 && it !in held }
         add((missing.ifEmpty { Items.megaStones }).random(random), 1)
     }
     app.pokeplan.world.Fossils.fromBox(tier, { data.player.inventory[it] }, random).forEach { add(it, 1) }
@@ -916,7 +1010,9 @@ fun GameStore.worldContestPlay(choice: Int): Pair<app.pokeplan.world.ContestShow
     val event = if (next.festival) "world:festival:${next.season}" else "world:contest:${next.kind.name}:${next.entrantId}:${next.rank}"
     val ref = if (next.festival) "contest:festival" else "contest:${next.kind.name}"
     worldPay("World: contest", event, ref, "contest") { d ->
-        val awarded = done(d.copy(world = app.pokeplan.world.Contests.awarded(d.world, next)))
+        val bag = d.player.inventory.addCapped(Items.berry(next.kind.flavor), 3).first.addCapped(Items.NATURE_MINT, 1).first
+        val awarded = done(d.copy(world = app.pokeplan.world.Contests.awarded(d.world, next).award(ShopPrize.VITAMIN),
+            player = d.player.copy(inventory = bag)))
         if (next.festival || next.rank != app.pokeplan.world.Contests.RANKS.lastIndex) awarded
         else SpecialFinds.add(awarded, SpecialWay.CONTEST, listOf(SpecialWays.contest))
     }
@@ -996,7 +1092,11 @@ fun GameStore.athlonHeat(performance: Double, energy: List<Double>? = null): app
         return null
     }
     worldPay("World: Pokéathlon", "world:athlon:${course.name}:$nowMillis", "athlon:${course.name}", "athlon") { d ->
-        val after = d.copy(world = next)
+        val improved = (next.courseMedals[course.name] ?: 0) > (d.world.courseMedals[course.name] ?: 0)
+        val bag = if (!improved) d.player.inventory else d.player.inventory
+            .addCapped(Items.feathers.entries.first { it.value.label == course.stat }.key, 3).first
+            .addCapped(Items.vitamins.entries.first { it.value.label == course.stat }.key, 1).first
+        val after = d.copy(world = if (finish.celebi) next.award(ShopPrize.POWER) else next, player = d.player.copy(inventory = bag))
         if (finish.celebi) gameGrant(after, CELEBI, "World: Champion's relay", Origin.How.POKEATHLON) else after
     }
     return finish

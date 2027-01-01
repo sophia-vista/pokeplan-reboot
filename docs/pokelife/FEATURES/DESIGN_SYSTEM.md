@@ -30,6 +30,7 @@ One job, one part, in every module, WORLD's games included. Where a job lists se
 |---|---|---|
 | A record or fact in a list | `RecordRow`; in WORLD `FactRow` | A setting |
 | A setting or one value of a form | `SettingLine`; a switch is `ToggleRow` | A record |
+| A count badge on a menu row or card | `CountBadge` | A status word or a value |
 | A list of places | `MenuRows`, `MenuList` | Records |
 | A hand-built row you can tap (tap sound and keyboard ring; `RecordRow` has it) | `Modifier.rowTap` | A key |
 | The line between rows | `Rule`, at the full Border colour; inside a group `GroupLine`, which starts under the words | Space between groups, which is a gap |
@@ -219,6 +220,7 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers. Keys si
 | `Target` | 48 | Smallest touch target, both ways |
 
 - Every scrolling page uses the one page frame: 16 on every side, 16 between boxes. A page never sets its own margins.
+- A `GroupBox` keeps 16 inside sideways and 8 up and down, so its first and last lines never touch the edge, with each row adding its own padding.
 - Space between groups is larger than space inside them.
 - **Keys that do the same kind of job have one height** on every page, and keys in one group line up in equal widths.
 - **Text never touches a frame.** Every box keeps its `BoxX` and `BoxY`.

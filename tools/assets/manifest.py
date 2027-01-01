@@ -80,6 +80,7 @@ SOURCES = {
     'pkhex': ('https://github.com/kwsch/PKHeX @ bfe89c7 (GPL-3 covers the package, not the game art)', *PRIVATE),
     'pokesprite': ('https://github.com/msikma/pokesprite misc/ribbon (master, 23 December 2026, not pinned)', *PRIVATE),
     'pixelarticons': ('https://github.com/halfmage/pixelarticons @ c9ecc2d', 'MIT', 'open-licence'),
+    'cooking-library': ('PokéLife original cooking library, authored in this repository', 'private use only', 'private-use'),
     'fusion-pixel': ('@fontsource package of Fusion Pixel Font 12px Proportional SC', 'SIL OFL 1.1', 'open-licence'),
     'dialogue-font': ('Rip of the game\'s dialogue font', *PRIVATE),
     'owner-rips': ('Owner\'s rips from Explorers of Sky and Rescue Team', *PRIVATE),
@@ -139,6 +140,7 @@ def packaged():
         ('weather', ['*.png', 'ramps.tsv'], 'files/weather'),
         ('fonts', ['*.ttf'], 'font'),
         ('fonts', ['pmd-dialogue.*'], 'files/fonts'),
+        ('cooking', ['*.json'], 'files/cooking'),
     ]
     for folder, patterns, into in plain:
         for path in top(folder, *patterns):
@@ -232,6 +234,8 @@ class Classifier:
         rel = path.relative_to(ASSETS).as_posix()
         folder, inside = rel.split('/', 1)
         stem = path.stem
+        if folder == 'cooking':
+            return 'cooking-content', '-', 'cooking-library', 'PokéLife authors'
         if folder == 'pmd':
             return self.pmd(inside)
         if folder == 'sprites':
@@ -372,7 +376,8 @@ def main():
              '# asset\tid\tfamily\trole\tpokemon\tsource\tcreators\tpath\tsha256\tsize']
     lines += ['\t'.join(('source', key, *SOURCES[key])) for key in sorted(used)]
     lines += ['\t'.join(('asset', *row)) for row in rows]
-    OUT.write_text('\n'.join(lines) + '\n', encoding='utf-8', newline='\n')
+    with OUT.open('w', encoding='utf-8', newline='\n') as out:
+        out.write('\n'.join(lines) + '\n')
 
     rights = collections.Counter(SOURCES[r[4]][2] for r in rows)
     print(len(rows), 'assets;', dict(sorted(rights.items())))

@@ -2,6 +2,8 @@ package app.pokeplan.app
 
 import app.pokeplan.app.storage.MemoryStorage
 import app.pokeplan.app.world.safariCamp
+import app.pokeplan.app.world.safariAdvance
+import app.pokeplan.app.world.safariConvert
 import app.pokeplan.app.world.safariEgg
 import app.pokeplan.app.world.safariNextDay
 import app.pokeplan.app.world.safariSave
@@ -14,6 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.datetime.TimeZone
 
 class SafariEggTest {
@@ -29,6 +32,37 @@ class SafariEggTest {
     }
 
     private fun GameStore.owned() = data.player.pokemon.size
+
+    @Test
+    fun continuousParkKeepsTheWeeklyTakeHomeEggLimit() {
+        val s = store().also { it.start("Red", 25) }
+        assertTrue(s.safariConvert())
+        s.safariAdvance(15 * 60_000L, active = true)
+        assertEquals(SafariResident.NIDORAN_M.species, s.safariEgg()?.speciesId)
+        s.safariAdvance(1, active = true)
+        assertNull(s.safariEgg())
+        now += week
+        val reloaded = store()
+        reloaded.safariAdvance(1, active = true)
+        assertNotNull(reloaded.safariEgg())
+        assertNull(reloaded.safariEgg())
+    }
+
+    @Test
+    fun aThreeStarDayAddsBerriesOnceAlongsideThePrize() {
+        val s = store().also { it.start("Red", 25) }
+        val grass = app.pokeplan.world.SafariPlace.TALL_GRASS
+        s.safariCamp { park ->
+            park.copy(plots = mapOf(0 to app.pokeplan.world.SafariPlot(grass, SafariResident.NIDORAN_M),
+                1 to app.pokeplan.world.SafariPlot(grass, SafariResident.NIDORAN_F)), levels = mapOf(grass to 1))
+        }
+        val before = s.data.player.inventory
+        val over = Safari.tick(Safari.open(s.data.world.safari, now), Safari.OPEN_MILLIS).copy(troubles = emptyList())
+        val prize = assertNotNull(s.safariSave(over).books?.prize)
+        s.safariSave(over)
+        assertEquals(before[prize] + 1, s.data.player.inventory[prize])
+        assertEquals(before["berry-sweet"] + 3, s.data.player.inventory["berry-sweet"])
+    }
 
     @Test
     fun aDayPaysOnceHoweverOftenItIsSaved() {

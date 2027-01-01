@@ -2,6 +2,8 @@ package app.pokeplan.app.world
 
 import app.pokeplan.app.GameStore
 import app.pokeplan.world.Avenue
+import app.pokeplan.world.ShopPrize
+import app.pokeplan.world.award
 import app.pokeplan.world.AvenueRegular
 import app.pokeplan.world.AvenueServed
 import app.pokeplan.world.exclusive
@@ -17,6 +19,8 @@ fun GameStore.avenueServe(regular: AvenueRegular): AvenueServed? {
         val (after, served) = Avenue.serve(avenue, regular, date)
         val item = served?.item
         val player = if (item == null) d.player else d.player.copy(inventory = d.player.inventory.addCapped(item, 1).first)
-        d.copy(world = d.world.copy(avenue = after), player = player) to served
+        val world = d.world.copy(avenue = after)
+        val bonus = item != null && after.card(regular).full == 2
+        d.copy(world = if (bonus) world.award(ShopPrize.TRADE) else world, player = player) to served
     }
 }

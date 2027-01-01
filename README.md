@@ -21,7 +21,7 @@ A fun productivity, growth and self-improvement app for Pokémon lovers. Finish 
 | **Launcher** | An optional Android home screen: widget grid, other apps' widgets, a town where your Pokémon walk about, weather, a side panel and an app list. |
 | **Shared** | Home (your buddy), the Pokédex and collection (the National Dex with Mystery Dungeon sprites), the Bag, Pokémon care (candies, friendship, evolution), and Me. |
 
-Rules of the game are written down: [`docs/design.md`](docs/design.md) (the rules the code implements today), [`docs/economy.md`](docs/economy.md) (every reward, sink and cap), [`docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md`](docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md) (how Pokémon are found, raised and collected), [`docs/pokelife/MODULES/WORLD.md`](docs/pokelife/MODULES/WORLD.md) and [`docs/pokelife/FEATURES/STORIES.md`](docs/pokelife/FEATURES/STORIES.md). Every document and what it owns: [`docs/pokelife/README.md`](docs/pokelife/README.md). Open work: [`docs/pokelife/IMPLEMENTATION_BACKLOG.md`](docs/pokelife/IMPLEMENTATION_BACKLOG.md).
+Rules of the game are written down: [`docs/design.md`](docs/design.md) (the rules the code implements today), [`docs/economy.md`](docs/economy.md) (every reward, sink and cap), [`docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md`](docs/pokelife/FEATURES/POKEMON_ECOSYSTEM.md) (how Pokémon are found, raised and collected), [`docs/pokelife/MODULES/WORLD.md`](docs/pokelife/MODULES/WORLD.md) and [`docs/pokelife/FEATURES/STORIES.md`](docs/pokelife/FEATURES/STORIES.md). Every PokéLife rule and its owner: [`docs/pokelife/README.md`](docs/pokelife/README.md). All documentation, grouped: [`docs/README.md`](docs/README.md). Open work: [`docs/pokelife/IMPLEMENTATION_BACKLOG.md`](docs/pokelife/IMPLEMENTATION_BACKLOG.md).
 
 ## How it is built
 
@@ -45,7 +45,7 @@ Needs a JDK 17 to 21; Gradle (9.8) downloads itself. Android also needs an Andro
 
 ```sh
 ./gradlew jvmTest                            # tests
-./gradlew gate --continue                    # every check before a merge: tests, Android tests and the app
+./gradlew gate --continue                    # every check before a merge: affected tests, Android tests and the app
 ./gradlew :composeApp:run                    # desktop
 ./gradlew :androidApp:assembleDebug          # the installed build: APK in androidApp/build/outputs/apk/debug/ (the R8 release build is on hold: 0.373.0 did not open)
 ```

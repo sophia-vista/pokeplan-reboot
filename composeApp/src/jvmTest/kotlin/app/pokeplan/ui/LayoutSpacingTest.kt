@@ -21,22 +21,22 @@ class LayoutSpacingTest {
         val problems = names.indices.flatMap { i ->
             val model = model()
             val target = jumpTargets(model, true)[i]
-            val scene = ImageComposeScene(width = 540, height = 2400, density = Density(1.5f)) {
+            val scene = pumpedScene(width = 540, height = 2400, density = Density(1.5f)) {
                 PixelTheme {
                     CompositionLocalProvider(app.pokeplan.ui.plan.LocalTaskLists provides model.data.lists, LocalUiSound provides {}) {
                         MainShell(model, true, Place.HOME, null)
                     }
                 }
             }
-            var nanos = 0L
-            fun settle() = repeat(20) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(10) }
-            settle()
-            target.go()
-            if (target.area != "Tools") model.tabRequest = Tab.MODULES
-            settle()
-            val found = crowdedKeys(scene, 1.5f).map { "${names[i]}: $it" }
-            scene.close()
-            found
+            try {
+                var nanos = settleScene(scene, 0L, 20)
+                target.go()
+                if (target.area != "Tools") model.tabRequest = Tab.MODULES
+                settleScene(scene, nanos, 20)
+                crowdedKeys(scene, 1.5f).map { "${names[i]}: $it" }
+            } finally {
+                scene.close()
+            }
         }
         assertEquals("", problems.joinToString("\n"), "Keys sit closer than 8dp. Use Spacing.S or more around keys.")
     }

@@ -51,12 +51,12 @@ class BackupsPageTest {
         val backups = Backups()
         val store = GameStore(MemoryStorage(), clock).also { it.start("Sophia", 25); it.markRewardsSeen() }
         val model = AppModel(store, backups = backups, files = app.pokeplan.app.platform.FileSaver { _, _ -> "" })
-        val scene = ImageComposeScene(width = 540, height = 2400, density = Density(1.5f, 1f)) {
+        val scene = pumpedScene(width = 540, height = 2400, density = Density(1.5f, 1f)) {
             PixelTheme { Box(Modifier.fillMaxSize()) { MeScreen(model, 8) } }
         }
         try {
             var nanos = 0L
-            fun settle() = repeat(30) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(8) }
+            fun settle() { nanos = settleScene(scene, nanos, 30) }
             fun nodes() = scene.semanticsOwners.flatMap { it.rootSemanticsNode.tree() }
             fun shows(text: String) = nodes().any { text in it.words() }
             fun tap(text: String) {

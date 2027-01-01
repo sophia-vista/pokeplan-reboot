@@ -39,21 +39,14 @@ class HealTablesTest {
         override fun keepAside(text: String) = live.keepAside("heal", text, 1)
     }
 
-    private fun obj(text: String) = Json.parseToJsonElement(text) as JsonObject
+    private fun obj(text: String) = jsonObject(text)
     private fun live(): DataStore = JvmDatabase.open().also { it.live.activate(null, null, 1); it.live.moveHealToTables(2) }
 
-    private fun count(s: DataStore, table: String): Long =
-        s.driver.executeQuery(null, "SELECT count(*) FROM $table", { c -> QueryResult.Value(if (c.next().value) c.getLong(0) else null) }, 0).value ?: 0L
+    private fun count(s: DataStore, table: String): Long = countRows(s, table)
 
-    private fun countWrites(s: DataStore) {
-        s.driver.execute(null, "CREATE TABLE write_log(t TEXT NOT NULL)", 0)
-        for (t in listOf("heal_activity", "heal_hydration", "heal_sleep", "heal_measurement", "heal_goal", "heal_steps", "heal_vital", "heal_medication", "heal_dose", "heal_period", "heal_symptom", "heal_appointment", "heal_note", "heal_food", "heal_saved_meal", "heal_meal", "heal_state")) {
-            s.driver.execute(null, "CREATE TRIGGER log_ins_$t AFTER INSERT ON $t BEGIN INSERT INTO write_log VALUES ('$t'); END", 0)
-            s.driver.execute(null, "CREATE TRIGGER log_del_$t AFTER DELETE ON $t BEGIN INSERT INTO write_log VALUES ('$t'); END", 0)
-        }
-    }
+    private fun countWrites(s: DataStore) = logWrites(s, listOf("heal_activity", "heal_hydration", "heal_sleep", "heal_measurement", "heal_goal", "heal_steps", "heal_vital", "heal_medication", "heal_dose", "heal_period", "heal_symptom", "heal_appointment", "heal_note", "heal_food", "heal_saved_meal", "heal_meal", "heal_state"))
 
-    private fun writes(s: DataStore) = count(s, "write_log")
+    private fun writes(s: DataStore) = loggedWrites(s)
 
     private val clock = object : Clock { var millis = start; override fun nowMillis() = millis }
     private fun game() = GameStore(MemoryStorage(), clock, TimeZone.UTC, Random(7)).also { it.start("Sophia", 25) }

@@ -90,6 +90,7 @@ import app.pokeplan.ui.screens.HomeScreen
 import app.pokeplan.ui.screens.MeScreen
 import app.pokeplan.ui.screens.Module
 import app.pokeplan.ui.screens.settleMiniQuests
+import app.pokeplan.app.world.safariSettleAway
 import app.pokeplan.ui.screens.LocalReduceMotion
 import app.pokeplan.ui.screens.ModulesScreen
 import app.pokeplan.ui.screens.ScreenSwitch
@@ -1047,6 +1048,7 @@ fun App(
     LaunchedEffect(foreground) {
         if (!foreground) return@LaunchedEffect
         store.refresh()
+        store.safariSettleAway()
         while (true) {
             model.tick()
             delay(500)

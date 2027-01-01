@@ -19,12 +19,13 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
+import app.pokeplan.world.SafariFamilies
 import app.pokeplan.world.SafariCourier
 import app.pokeplan.world.SafariIdle
 import app.pokeplan.world.SafariKeepsake
 import app.pokeplan.world.SafariPark
 
-internal enum class SafariSheet { COURIERS, ALBUM }
+internal enum class SafariSheet { COURIERS, ALBUM, GUIDE }
 
 private const val MINUTE = 60_000L
 
@@ -38,11 +39,11 @@ private fun wait(millis: Long): String {
 }
 
 @Composable
-internal fun SafariAway(park: SafariPark, now: Long, note: String?, onCollect: () -> Unit, onSheet: (SafariSheet) -> Unit) {
+internal fun SafariAway(park: SafariPark, now: Long, note: String?, onCollect: () -> Unit, onSheet: (SafariSheet) -> Unit, continuous: Boolean = false) {
     val takings = SafariIdle.takings(park, now)
     note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Green) }
     if (takings > 0) PixelButton("Collect ${safariMoney(takings)}", onCollect, Modifier.fillMaxWidth(), color = Pixel.Green, compact = true)
-    else if (SafariIdle.room(park) == 0) Text("Play a day to earn more", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    else if (SafariIdle.room(park) == 0) Text(if (continuous) "Welcome more guests to earn more" else "Play a day to earn more", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     val back = SafariCourier.entries.any { SafariIdle.left(park, it, now) == 0L }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         PixelButton(if (back) "Courier is back!" else "Couriers", { onSheet(SafariSheet.COURIERS) }, Modifier.weight(1f), color = if (back) Pixel.Green else Pixel.InkSoft, compact = true)
@@ -92,6 +93,18 @@ internal fun AlbumSheet(park: SafariPark, onClose: () -> Unit) = NavSheet("Album
         if (park.album.isEmpty()) Text("Couriers and visitors bring keepsakes", style = MaterialTheme.typography.bodyLarge)
         SafariKeepsake.entries.filter { it in park.album }.forEach { keepsake ->
             FactRow(keepsake.label, "From ${Dex.species(park.album.getValue(keepsake)).name}", lead = { ItemIcon(keepsake.item, size = Sizes.IconL, description = null) })
+        }
+    }
+}
+
+@Composable
+internal fun GuideSheet(park: SafariPark, onClose: () -> Unit) = NavSheet("Field Guide", onClose) {
+    SheetBody {
+        val species = SafariFamilies.guideSpecies
+        val found = species.count { it in park.discovered }
+        Text("$found of ${species.size} sightings", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        species.forEach { id ->
+            FactRow(Dex.species(id).name, if (id in park.discovered) "Seen in your park" else "Not seen yet")
         }
     }
 }

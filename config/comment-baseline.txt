@@ -18,7 +18,7 @@
 115 composeApp/src/commonMain/kotlin/app/pokeplan/ui/App.kt
 12 composeApp/src/commonMain/kotlin/app/pokeplan/ui/base/Base.kt
 10 composeApp/src/commonMain/kotlin/app/pokeplan/ui/base/BaseLists.kt
-6 composeApp/src/commonMain/kotlin/app/pokeplan/ui/base/BaseRecipes.kt
+5 composeApp/src/commonMain/kotlin/app/pokeplan/ui/base/BaseRecipes.kt
 17 composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/GearCamera.kt
 2 composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/GearCurrency.kt
 3 composeApp/src/commonMain/kotlin/app/pokeplan/ui/gear/GearField.kt

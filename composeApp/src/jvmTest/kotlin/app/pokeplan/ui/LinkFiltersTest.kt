@@ -31,11 +31,11 @@ class LinkFiltersTest {
     fun anUnsetPersonFilterReadsAnyone() {
         val m = AppModel(GameStore(MemoryStorage(), clock).also { it.start("Tester", 25); it.markRewardsSeen() })
         m.link.addPerson("Ana Reyes")
-        val scene = ImageComposeScene(width = 540, height = 1600, density = Density(1.5f, 1f)) {
+        val scene = pumpedScene(width = 540, height = 1600, density = Density(1.5f, 1f)) {
             PixelTheme { Column(Modifier.verticalScroll(rememberScrollState())) { SearchFilters(m, SearchFilter()) {} } }
         }
         var nanos = 0L
-        fun settle() = repeat(30) { scene.render(nanos).close(); nanos += 50_000_000; Thread.sleep(8) }
+        fun settle() { nanos = settleScene(scene, nanos, 30) }
         fun SemanticsNode.tree(): List<SemanticsNode> = listOf(this) + children.flatMap { it.tree() }
         fun nodes() = scene.semanticsOwners.flatMap { it.rootSemanticsNode.tree() }
         fun SemanticsNode.words() = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() + config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }

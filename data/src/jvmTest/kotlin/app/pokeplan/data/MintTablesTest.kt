@@ -42,23 +42,16 @@ class MintTablesTest {
     }
 
     private fun cipher(seed: Int = 1) = AesGcmCipher(javax.crypto.spec.SecretKeySpec(ByteArray(32) { (it * 7 + seed).toByte() }, "AES"))
-    private fun obj(text: String) = Json.parseToJsonElement(text) as JsonObject
+    private fun obj(text: String) = jsonObject(text)
     private fun live(): DataStore = JvmDatabase.open().also { it.mintCipher = cipher() }.also { it.live.activate(null, null, 1); it.live.moveMintToTables(2) }
-
-    private fun count(s: DataStore, table: String): Long =
-        s.driver.executeQuery(null, "SELECT count(*) FROM $table", { c -> QueryResult.Value(if (c.next().value) c.getLong(0) else null) }, 0).value ?: 0L
 
     private val tables = listOf("mint_account", "mint_category", "mint_transaction", "mint_budget", "mint_bill", "mint_bill_payment", "mint_reconciliation", "mint_review")
 
-    private fun countWrites(s: DataStore) {
-        s.driver.execute(null, "CREATE TABLE write_log(t TEXT NOT NULL)", 0)
-        for (t in tables + "mint_state") {
-            s.driver.execute(null, "CREATE TRIGGER log_ins_$t AFTER INSERT ON $t BEGIN INSERT INTO write_log VALUES ('$t'); END", 0)
-            s.driver.execute(null, "CREATE TRIGGER log_del_$t AFTER DELETE ON $t BEGIN INSERT INTO write_log VALUES ('$t'); END", 0)
-        }
-    }
+    private fun count(s: DataStore, table: String): Long = countRows(s, table)
 
-    private fun writes(s: DataStore) = count(s, "write_log")
+    private fun countWrites(s: DataStore) = logWrites(s, tables + "mint_state")
+
+    private fun writes(s: DataStore) = loggedWrites(s)
 
     private val clock = object : Clock { var millis = start; override fun nowMillis() = millis }
     private fun game() = GameStore(MemoryStorage(), clock, TimeZone.UTC, Random(7)).also { it.start("Sophia", 25) }

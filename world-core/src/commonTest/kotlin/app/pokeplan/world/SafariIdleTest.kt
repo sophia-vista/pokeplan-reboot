@@ -86,6 +86,16 @@ class SafariIdleTest {
     }
 
     @Test
+    fun reconcilePaysLegacyWaitingAndRetiresOldTakings() {
+        val (paid, amount) = SafariIdle.reconcile(park, start + 24 * hour)
+        assertEquals(60, amount)
+        assertEquals(160, paid.money)
+        assertTrue(paid.idleRetired)
+        assertEquals(paid, SafariIdle.collect(paid, start + 24 * hour))
+        assertEquals(0, SafariIdle.takings(paid, start + 48 * hour))
+    }
+
+    @Test
     fun lunchOrdersNeedAStallAndACourierAtHome() {
         val stall = park.copy(plots = park.plots + (5 to SafariPlot(SafariPlace.STALL)))
         fun orders(p: SafariPark) = (1L..20L).sumOf { seed -> Safari.open(p, seed).troubles.count { it.job == SafariJob.ORDER } }

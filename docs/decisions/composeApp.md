@@ -32,7 +32,9 @@ The Black/White animation sheets are read only for a form SpriteCollab has no sp
 
 ### ScreenshotTest skipped by jvmTest
 
-`ScreenshotTest` renders every screen (about 12 of the full gate's 15 minutes), so `jvmTest` skips it unless a test is named with `--tests` or `-Pscreenshots` is passed. The release run skips it too. Name the screens a change touches, for example `--tests "*ScreenshotTest.collection*"`.
+`ScreenshotTest` renders every screen (about 12 of the full gate's 15 minutes), so `jvmTest` skips it unless a test is named with `--tests` or `-Pscreenshots` is passed. The release run skips it too. Name the screens a change touches, for example `--tests "*ScreenshotTest.collection*"`. The default tier is `release`; detailed checks run with `-PtestTier=full`.
+
+Compose version values are generated as an `app-version.properties` resource read by `AppVersion`, not as Kotlin source. `packComposeAssets` caches only the static asset outputs excluding `files/changelog.md`, and `prepareComposeChangelog` writes the generated notes alongside them so a new release notes file does not repack every sprite. The Compose Android asset copy task writes under `generated/composeAndroidAssets` instead of `generated/assets`, because the Android asset merger otherwise includes the same 51,000 files twice and exceeds the unit test APK zip entry limit.
 
 ### The UI tests run in three processes
 
@@ -2192,11 +2194,9 @@ In TownBehaviorTest the turn measure is the average heading change per leg in ra
 
 An ordinary walk of 0.7969 pixels a frame at 59.83 fps takes 503 ms over a 24 pixel square, and a run at 2.0 is 2.51 times quicker.
 
-## `composeApp/src/jvmTest/kotlin/app/pokeplan/ui/AnimateToSameValueTest.kt`
+## Animatable.animateTo to its current value
 
-### Animatable.animateTo to its current value
-
-An Animatable animated to the value it already holds (for example `fade.animateTo(1f, tween(160))` before every step) still waits out the whole tween. The launcher town walk (`roamFloor` in Town.kt) once did this and its Pokemon moved tile by tile, so it now sets the fade beside the step and only when the value changes; AnimateToSameValueTest keeps the fact on record.
+An Animatable animated to the value it already holds (for example `fade.animateTo(1f, tween(160))` before every step) still waits out the whole tween. The launcher town walk (`roamFloor` in Town.kt) once did this and its Pokemon moved tile by tile, so it now sets the fade beside the step and only when the value changes.
 
 ## `composeApp/src/jvmTest/kotlin/app/pokeplan/ui/BaselineTest.kt`
 

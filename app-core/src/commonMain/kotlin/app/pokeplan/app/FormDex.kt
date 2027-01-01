@@ -5,7 +5,6 @@ import app.pokeplan.core.dex.FormInfo
 import app.pokeplan.core.dex.FormKind
 import app.pokeplan.core.dex.Gender
 import app.pokeplan.core.pokemon.FormRoutes
-import app.pokeplan.core.pokemon.Items
 import app.pokeplan.core.pokemon.OwnedPokemon
 
 object FormDex {
@@ -15,8 +14,7 @@ object FormDex {
         val all = Dex.formsOf(p.speciesId)
         return listOf(p.form) +
             all.filter { it.kind == FormKind.GENDER && p.gender == Gender.FEMALE } +
-            all.filter { it.kind == FormKind.MEGA && p.heldItem == Items.megaStone(it.identifier) } +
-            listOfNotNull(FormRoutes.heldForm(p))
+            listOfNotNull(FormRoutes.megaForm(p), FormRoutes.heldForm(p))
     }
 
     class Owned(val owned: List<OwnedPokemon>, val caught: Set<Int>, val shiny: Set<Int>, val shinySpecies: Set<Int>)

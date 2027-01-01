@@ -1,8 +1,12 @@
 package app.pokeplan.world
 
 import app.pokeplan.core.dex.PokemonType
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class RescueBaseTest {
@@ -150,7 +154,8 @@ class RescueBaseTest {
 
     @Test
     fun floorsGoOnAndTheRightTypeHitsHarder() {
-        val deep = RescueBase.hit(RescueState(floor = 30, seed = 1), RescueBase.health(30) + RescueBase.health(31))
+        val start = RescueState(floor = 30, seed = 1)
+        val deep = RescueBase.hit(start, RescueBase.health(start) + RescueBase.health(start.copy(floor = 31)))
         assertEquals(32, deep.floor)
         assertEquals(32, deep.best)
         val grass = RescueState(floor = 1, helpers = listOf(RescueHelper(1, RescueJob.BATTLE)), lineup = mapOf(0 to 1))
@@ -193,14 +198,32 @@ class RescueBaseTest {
     }
 
     @Test
+    fun meetAllPaysInOrderAndRespectsChallenges() {
+        val state = RescueState(apples = 130.0)
+        val hired = RescueBase.hireAll(state)
+        assertEquals(2, hired.helpers.size)
+        assertEquals(0.0, hired.apples)
+        assertEquals(hired, RescueBase.hireAll(hired))
+        val solo = RescueBase.hireAll(state.copy(challenge = RescueChallenge.SOLO))
+        assertEquals(1, solo.helpers.size)
+        assertEquals(120.0, solo.apples)
+        val handsOff = RescueBase.hireAll(RescueState(challenge = RescueChallenge.NO_TAP))
+        assertEquals(1, handsOff.helpers.size)
+        assertEquals(0.0, handsOff.apples)
+        assertEquals(10.0, RescueBase.hireAllCost(RescueState(challenge = RescueChallenge.SOLO)))
+        assertEquals(1_333_320.0, RescueBase.hireAllCost(RescueState(challenge = RescueChallenge.NO_TAP)))
+        assertEquals(1_333_330.0, RescueBase.hireAllCost(RescueState()))
+    }
+
+    @Test
     fun aNewTeamOnlyRecruitsPastTheRecordAndRollsStayDear() {
         val team = RescueState(floor = 41, best = 41, rolls = 3, seed = 1)
         var next = RescueBase.restart(team)
         assertEquals(3, next.rolls)
-        repeat(40) { next = RescueBase.hit(next, RescueBase.health(next.floor) - next.damage) }
+        repeat(40) { next = RescueBase.hit(next, RescueBase.health(next) - next.damage) }
         assertEquals(41, next.floor)
         assertTrue(next.arrivals.isEmpty())
-        repeat(20) { next = RescueBase.hit(next, RescueBase.health(next.floor) - next.damage) }
+        repeat(20) { next = RescueBase.hit(next, RescueBase.health(next) - next.damage) }
         assertTrue(next.arrivals.isNotEmpty())
     }
 
@@ -406,5 +429,146 @@ class RescueBaseTest {
         val base = RescueState(helpers = listOf(RescueHelper(50, RescueJob.BATTLE)), lineup = mapOf(0 to 4), floor = 10, lastAt = 1_000, recruited = RescueBase.recruits.toSet())
         val boosted = RescueBase.power(base, 0, RescueBase.powers(base, 0).first())
         assertEquals(boosted, RescueBase.bestTeam(boosted))
+    }
+
+    @Test
+    fun rescueMailIsOptionalFreeToReplaceAndPaysLocalRewards() {
+        val old = Json.decodeFromString(RescueState.serializer(), "{}")
+        assertNull(old.request)
+        assertEquals(0, old.mail)
+        val taken = RescueBase.takeRequest(RescueState(seed = 4, floor = 12))
+        val request = assertNotNull(taken.request)
+        assertTrue(!RescueBase.requestDone(taken, request))
+        assertEquals(1, taken.mail)
+        assertEquals(taken, RescueBase.takeRequest(taken))
+        val replaced = RescueBase.replaceRequest(taken)
+        assertNotEquals(taken.request, replaced.request)
+        assertEquals(2, replaced.mail)
+        assertTrue(!RescueBase.requestDone(replaced, replaced.request!!))
+        val floor = RescueRequest(RescueRequestKind.FLOOR, 12, 30.0, 5.0, 1)
+        val ready = RescueState(floor = 12, request = floor)
+        assertTrue(RescueBase.requestDone(ready, floor))
+        assertEquals(ready.copy(floor = 11), RescueBase.claimRequest(ready.copy(floor = 11)))
+        val paid = RescueBase.claimRequest(ready.copy(apples = 1.0, stones = 2.0, gummis = 3))
+        assertEquals(31.0, paid.apples)
+        assertEquals(7.0, paid.stones)
+        assertEquals(4, paid.gummis)
+        assertNull(paid.request)
+        val boss = RescueRequest(RescueRequestKind.BOSS, 20, 10.0, 20.0, 1)
+        assertTrue(RescueBase.requestDone(RescueState(floor = 21), boss))
+        assertTrue(RescueBase.requestDone(RescueState(floor = 25), boss))
+        assertTrue(!RescueBase.requestDone(RescueState(floor = 20), boss))
+        val foes = RescueRequest(RescueRequestKind.FOES, 4, 10.0, 2.0, 0)
+        assertTrue(RescueBase.requestDone(RescueState(floor = 5), foes))
+        assertTrue(!RescueBase.requestDone(RescueState(floor = 4), foes))
+        val allKinds = (0 until 12).map { RescueBase.newRequest(RescueState(seed = 3, floor = 7, mail = it)).kind }.toSet()
+        assertEquals(RescueRequestKind.entries.toSet(), allKinds)
+        val rewardRequest = RescueBase.newRequest(RescueState(seed = 3, floor = 12, gummis = 0))
+        assertTrue(rewardRequest.apples >= 180.0)
+        assertTrue(rewardRequest.stones >= 12.0)
+        assertTrue(rewardRequest.gummis >= 2)
+        val kept = RescueBase.restart(taken.copy(floor = 31))
+        assertEquals(taken.request, kept.request)
+    }
+
+    @Test
+    fun residentsSitInMatchingUnlockedAreasAndKeepTheirMessages() {
+        val areas = RescueBase.recruits.map { RescueBase.residentArea(it) }.toSet()
+        assertTrue(areas.all { it in RescueBase.areaNames.indices })
+        val grass = RescueBase.residentArea(1)
+        assertEquals(grass, RescueBase.residentArea(906))
+        assertTrue(RescueBase.residentArea(4) != grass)
+        val state = RescueState(recruited = setOf(1, 4, 906))
+        assertEquals(listOf(1, 906), RescueBase.residents(state, grass))
+        assertEquals(listOf(4), RescueBase.residents(state, RescueBase.residentArea(4)))
+        assertTrue(RescueBase.residents(state, grass).all { it in RescueBase.recruits })
+        assertTrue(RescueBase.residentNote(1).isNotBlank())
+        assertEquals(setOf(1, 4, 906), state.copy(areas = 0).recruited)
+    }
+
+    @Test
+    fun monsterHouseIsTougherPaysMoreAndNeverHappensWhileAway() {
+        val base = RescueState(seed = 1, floor = 2, lastAt = 1_000, helpers = listOf(RescueHelper(5, RescueJob.BATTLE)))
+        val floor = (2..200).first { RescueBase.monsterHouse(base, it) }
+        assertTrue(!RescueBase.monsterHouse(base, 10))
+        val at = base.copy(floor = floor)
+        assertEquals(RescueBase.health(floor) * RescueBase.HOUSE_HEALTH, RescueBase.health(at), 1e-9)
+        val houseKill = RescueBase.hit(at, RescueBase.health(at))
+        assertEquals(floor + 1, houseKill.floor)
+        assertEquals(RescueBase.reward(floor) * RescueBase.HOUSE_REWARD, houseKill.stones, 0.001)
+        assertEquals(RescueBase.reward(floor) * RescueBase.HOUSE_APPLES, houseKill.apples, 0.001)
+        assertTrue(RescueBase.gummiTotal(houseKill) >= 1)
+        val away = RescueBase.tick(at, at.lastAt + 3_600_000)
+        assertEquals(floor, away.floor)
+        val seconds = RescueBase.AWAY_RATE * 3_600
+        val kills = kotlin.math.floor(RescueBase.damagePerSecond(at) * seconds / RescueBase.health(floor))
+        assertEquals(RescueBase.applesPerSecond(at) * seconds, away.apples, 0.001)
+        assertEquals(kills * RescueBase.reward(floor), away.stones, 0.001)
+    }
+
+    @Test
+    fun learnAllBuysCheapestFirstNeverOverspendsAndKeepsIqPicks() {
+        val rich = RescueState(points = 5)
+        val bought = RescueBase.learnAll(rich)
+        assertEquals(0, RescueBase.free(bought))
+        assertEquals(
+            mapOf(
+                RescueSkill.GREEN_THUMB to 1, RescueSkill.LONG_NAP to 1, RescueSkill.NIGHT_WATCH to 1,
+                RescueSkill.STRONG_TEAM to 1, RescueSkill.HEAVY_TAP to 1,
+            ),
+            bought.skills,
+        )
+        assertEquals(bought, RescueBase.learnAll(bought))
+        val capped = RescueBase.learnAll(RescueState(points = 40, stars = 1, skills = mapOf(RescueSkill.GREEN_THUMB to 5, RescueSkill.LONG_NAP to 4)))
+        assertTrue(RescueBase.free(capped) >= 0)
+        assertTrue(RescueBase.skill(capped, RescueSkill.GREEN_THUMB) <= RescueSkill.GREEN_THUMB.most)
+        assertTrue(RescueBase.skill(capped, RescueSkill.LONG_NAP) <= RescueSkill.LONG_NAP.most)
+        assertEquals(0, RescueBase.skill(capped, RescueSkill.TEAM_SPIRIT))
+        val picks = mapOf(0 to setOf(RescueIq.ALL_ROUNDER))
+        val withPicks = RescueBase.learnAll(RescueState(points = 20, stars = 2, picks = picks, helpers = listOf(RescueHelper(1))))
+        assertEquals(picks, withPicks.picks)
+        val poor = RescueBase.learnAll(RescueState(points = 2, stars = 0))
+        assertTrue(RescueBase.free(poor) >= 0)
+        assertTrue(RescueBase.learnAll(RescueState(points = 0)) == RescueState(points = 0))
+    }
+
+    @Test
+    fun feedAllDistributesMatchingThenPlainThenUnwantedAndKeepsPicks() {
+        val picks = mapOf(0 to setOf(RescueIq.ALL_ROUNDER))
+        val state = RescueState(
+            helpers = listOf(RescueHelper(1), RescueHelper(1)),
+            lineup = mapOf(0 to 4, 1 to 7),
+            gummis = 2,
+            treats = mapOf(PokemonType.FIRE to 1, PokemonType.WATER to 1, PokemonType.ELECTRIC to 1),
+            picks = picks,
+        )
+        val fed = RescueBase.feedAll(state)
+        assertEquals(0, RescueBase.gummiTotal(fed.state))
+        assertEquals(5, fed.consumed.values.sum())
+        assertEquals(mapOf<PokemonType?, Int>(null to 2, PokemonType.FIRE to 1, PokemonType.WATER to 1, PokemonType.ELECTRIC to 1), fed.consumed)
+        assertEquals(5, RescueBase.iq(fed.state, 0))
+        assertEquals(4, RescueBase.iq(fed.state, 1))
+        assertEquals(mapOf(0 to 5, 1 to 4), fed.iq)
+        assertEquals(picks, fed.state.picks)
+        val onlyMatch = RescueBase.feedAll(RescueState(
+            helpers = listOf(RescueHelper(1), RescueHelper(1)),
+            lineup = mapOf(0 to 4, 1 to 7),
+            gummis = 1,
+            treats = mapOf(PokemonType.WATER to 1),
+        ))
+        assertEquals(1, RescueBase.iq(onlyMatch.state, 0))
+        assertEquals(3, RescueBase.iq(onlyMatch.state, 1))
+        val empty = RescueBase.feedAll(RescueState(recruited = setOf(4), gummis = 2, treats = mapOf(PokemonType.FIRE to 1)))
+        assertEquals(0, empty.consumed.size)
+        assertEquals(3, RescueBase.gummiTotal(empty.state))
+        assertTrue(fed.state.helpers.isNotEmpty())
+    }
+
+    @Test
+    fun themesUseMysteryDungeonNames() {
+        assertEquals(
+            listOf("Tiny Woods", "Stormy Sea", "Magma Cavern", "Mt. Thunder", "Great Canyon", "Sinister Woods", "Buried Relic", "Sky Tower", "Mt. Steel"),
+            RescueFoes.themes.map { it.title },
+        )
     }
 }

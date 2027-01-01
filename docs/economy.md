@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The exact amounts the code uses, under rules version 69 (`RewardRules.VERSION`). The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
+The exact amounts the code uses, under rules version 72 (`RewardRules.VERSION`). The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
 
 **Keep it true.** A change to what an event pays raises the rules version, updates this file and regenerates the golden test in the same pull request. How to do that is in the `game-rules` skill. PLAN's pace comes from `./gradlew :plan-core:simulateEconomy`, and WORLD's from `./gradlew :world-core:simulateWorldEconomy`.
 
@@ -192,7 +192,7 @@ For a focus egg, the day's spotlight type is twice as likely.
 | Shop | Prices in Poké |
 |---|---|
 | Poké Mart | Exp. Candy 5 · Rare Candy 400 · Super Candy 100 · berry 20 |
-| Kecleon Shop, always | Evolution stone 400 · Link Cord 500 · Everstone 300 · 50 Gimmighoul Coins 150 · form item, Plate or memory 1,500 · Mega Stone 2,000 |
+| Kecleon Shop, always | Evolution items including Scroll of Waters 400 · Link Cord and trade or trial held items 500 · Everstone 300 · 50 Gimmighoul Coins 150 · other form item, Plate or memory 1,500 · supported Mega Stone 2,000 · fossil or half 1,000 · Apricorn 100 · type Lure 400, Super and region 600, other Lures 2,000 · held perks at shelf prices |
 | Kecleon Shop, five a day | Trade and held evolution items 500 · vitamin 100 · helpful held item 500 · Shiny Charm 1,500 · Tera Shard 1,000 · Nature Mint 400 · Ability Capsule 600 · Bottle Cap 800 · Ability Patch 2,000 |
 
 | Used | For |
@@ -265,15 +265,15 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 | A gathering haul | Items by rank level, times half the hours the haul takes before power and 6% more each rank of the place, never under one times. Berries; by style and mastery, 1 in 24 a lure, stone, fossil, Pearl, Big Pearl, Stardust or water Pokémon, and 1 in 60 a Nature Mint, Exp. Candy, Z-Crystal, Bottle Cap, Nugget or vitamin. A Farm haul also has 1 in 12 of one apricorn |
 | An errand job (weekly, four of them) | 80 Poké, 40 XP, 2 apricorns |
 | A photo job (every 14 days, six of them) | 60 to 250 Poké, half that in XP, 1 apricorn |
-| The Underground | Spheres for its own upgrades and tools (50 for each museum skeleton), fossils into the Bag with no limit (500 Poké each to revive), and Regigigas once. Every other find stays in its own collection |
-| Kanto's Safari Zone | One egg at most a week, after a resident was happy for 3 park days. It hatches like a 60-minute egg into the first stage of that resident's line. Park money stays in the park. A three-star day puts one evolution stone, vitamin or Nature Mint in the Bag, once a date. A perfect five-star park brings Mew once |
+| The Underground | Spheres for upgrades and tools (50 for each museum skeleton), fossils and halves (500 Poké to revive), newly dug evolution finds and Everstones into the Bag (old dig finds get no new evolution backfill; the historical fossil backfill stays), and Regigigas once. A full stack waits for space |
+| Kanto's Safari Zone | Open gates earn park money for up to 24 hours away. Staff add 2% per stage, carrying fractions forward. Park money stays in the park. Active play only: one weekly take-home egg after 15 minutes of good care (60-minute hatch, first stage), one daily guest prize at four well-cared-for plots (stone, vitamin or Nature Mint and three Sweet Berries), and Mew once at a perfect five-star park |
 | Kalos's special challenger | A pass every 8 hours, up to 3, used only by a win. A Nature Mint, Bottle Cap, Ability Capsule or Mega Stone. The first wins over three challengers bring one Pokémon each |
 | Unova's Join Avenue | Each of three regulars takes one good a date; at 5 stamps a card puts one item in the Bag: an evolution stone, a vitamin or a Nature Mint, by regular. Avenue money stays on the avenue |
-| Kalos's Battle Maison | Diancie once, when the trophy wall is full. BP stays in the Maison. It earns while the app is closed for at most 8 hours |
-| Galar's Stadium League | Nothing. Stats, badges and graduates stay in the stadium |
-| Paldea's Ace Tournament | The first tournament won, once: an Ability Patch in the Bag and a ribbon for each of the player's Pokémon in that final. Replays pay nothing. Battles give no XP and never change a Pokémon |
+| Kalos's Battle Maison | Diancie once, when the trophy wall is full. Local BP stays in the Maison, with up to 8 hours away. Additional shared BP: 1 per defence win, 6 per non-practice challenger win |
+| Galar's Stadium League | 3 BP per side cup, 6 per badge, 14 for the Champion Cup and a Band choice each championship, redeemable after Dusty Bowl floor 9 |
+| Paldea's Ace Tournament | 4 BP per win plus 6 for a championship. First title adds an Ability Patch, a Tera Shard choice and ribbons for owned finalists |
 | Alola's Poké Pelago | An Exp. Candy every 8 hours of Training, Berries, and one Pearl, Stardust, Big Pearl or Nugget every 8 hours, go to the Bag. At most 8 hours wait until collected. Poké Beans stay on the isles |
-| Hisui's Village Defence | Nothing leaves the game: no Poké, XP, eggs or items. Supplies stay in one defence |
+| Hisui's Village Defence | 3 Sour Berries for the first clear of waves 5 and 10 each. Supplies stay in one defence |
 | Treasure sold to Kecleon | Pearl 60, Big Pearl 200, Stardust 120, Nugget 500 |
 | A contest ribbon, per Pokémon and rank | 100, 200, 300, 400. The first of each rank ever also 200, 400, 600, 1,000, and Master an Exp. Candy |
 | Grand Festival, first win of seasons 1 to 5 | 600, 800, 1,000, 1,200, 1,500 Poké |
@@ -284,6 +284,32 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 - **Time away** counts for at most 24 hours. A daily job comes back after a day, a weekly one after 7, a one-time job never. Other jobs wait their own period.
 - **Skills, facilities and abilities** add at most 26% Poké, 13 points of berry chance, 39% more finds, 5 points of treasure chance and 50% XP. The Café brew, dungeon modifiers and legend boosts come on top.
 - **Poké is spent on** the Camp and Research Lab (from 400 and 600, three times more each level, five levels), the Dojo (200 for 60 skill XP), the Lookouts (25,000, 60,000 and 120,000 in each region, 2,460,000 for all twelve), the Kecleon Shop, and in a new or restarted WORLD the regions (10,000 for the first, 10,000 more each time, 550,000 for all ten). There the Poké and XP of a floor are 0.75 of these in the first two regions and rise to these with the tenth opened. The Café takes 3 berries. A curry takes 3 berries (30 floors) or 6 (60 floors), a picnic 4 (+2 friendship for each Pokémon in one party, more for a matching nature), and one apricorn makes one Ball.
+
+## Shared Battle Points (rules 70)
+
+At Kecleon's Battle Shop choose any feather for 2 BP, vitamin for 10, Nature Mint for 25, Power Item, Leftovers or Scope Lens for 30, Ability Capsule for 40, Bottle Cap for 50, Tera Shard for 60, standard Z-Crystal for 80, Ability Patch or additional Dynamax Band for 120. Shared BP starts at zero. Local Maison balances, including pending money, never convert. A full stack blocks a purchase or choice.
+
+Each WORLD ladder and Tower win pays 2 BP. Keep the old first clears and add 3 feathers on odd floors, a vitamin on even ones, a Capsule instead on each fifth, a Bottle Cap on each tenth. Repeat wins retain BP even on a failed climb.
+
+These extras go alongside the existing prizes:
+
+* Each improved Pokéathlon course medal gives 3 matching feathers and a vitamin. First Champion relay victory adds a Power Item choice. Each awarded contest rank or festival gives 3 matching berries, a Mint and a vitamin choice.
+* Safari's three-star prize adds 3 Sweet Berries. Each Avenue regular's second full card adds a trade item choice. Pelago's occupied cave adds an evolution item every 24th settled hour and an extra Z-Crystal choice every 72nd. Each isle grown gives a Z-Crystal choice.
+* Rescue Base gives 3 Sweet Berries once on crossing floor 10 only. Guild Expedition keeps 3 Sweet Berries per first recruiting boss win. PMD supplies stay local.
+
+### Measured battle pace
+
+`simulateWorldEconomy`, rules 70. Previously all four modes paid zero shared BP. Times below are projections from assumed input speed, not timed play sessions. A vitamin costs 10 and a Patch 120.
+
+| Scenario | Simulation result | Vitamin / Patch at average rate |
+|---|---|---|
+| Ace, 1,000 brackets, 75% independent chance per match, 3 minutes per match | 2,356 matches, 445 titles, 9,874 BP | 7 / 86 minutes |
+| Stadium, 60 trained seasons, first event choice, balanced gains, Steady and Dynamax after two turns, 10 seconds per training turn and 45 per battle | 1,808 turns, 452 battles, 392 badges and 38 titles, 2,884 BP | 2.2 / 27 minutes |
+| Kanto ladder, four level 50 members, 8 hours | 88 BP | 55 minutes / 10.9 hours |
+| Tower, same team and time | 94 BP | 51 minutes / 10.2 hours |
+| Maison, 60 fresh rental teams, 8 hours each | 2,340 wins in 2,880 battles, 39 shared BP per team, 22,844 local BP total | 2.1 / 24.6 hours |
+
+Ace at 2 per win plus 6 per title would pay 6,272 BP for those same results. Raising each win to 4 brings a vitamin within one title and a Patch within seven perfect runs. Stadium takes 36 training turns for a title, so two perfect seasons cover a Patch. Passive modes remain useful without demanding a visit. The Maison estimate spans multiple settlements under its existing eight-hour limit.
 
 ## Pace
 

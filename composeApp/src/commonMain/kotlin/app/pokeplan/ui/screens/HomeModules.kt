@@ -87,7 +87,7 @@ private data class ModuleConcern(
     val onOpen: () -> Unit = {},
 )
 
-private val ROW_WORDS = Spacing.Target - Spacing.S + Spacing.M
+private val ROW_WORDS = Spacing.Target + Spacing.M
 private const val SOON_DAYS = 3
 internal const val LINK_DATES_DAYS = 7
 

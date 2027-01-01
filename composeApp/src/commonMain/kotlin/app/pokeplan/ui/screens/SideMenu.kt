@@ -51,7 +51,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.pokeplan.ui.Ease
 import app.pokeplan.ui.Glyph
-import app.pokeplan.ui.theme.DialogueShape
+import app.pokeplan.ui.theme.CountBadge
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.Spacing
 
@@ -156,9 +156,7 @@ private fun SideMenuRow(module: Module, e: MenuEntry, here: Boolean, onOpen: (Me
             val glyph = menuGlyph(module, e.key)
             if (glyph != null) Glyph(glyph, if (here) accent else Pixel.InkSoft) else Box(Modifier.size(24.dp))
             Text(e.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge.let { if (here) it.copy(fontWeight = FontWeight.Bold) else it })
-            if (e.badge > 0) Box(Modifier.size(22.dp).background(Pixel.Red, DialogueShape), contentAlignment = Alignment.Center) {
-                Text("${e.badge}", style = MaterialTheme.typography.labelMedium, color = Color.White)
-            }
+            if (e.badge > 0) CountBadge(e.badge)
             if (e.count.isNotEmpty()) Text(e.count, style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
         }
     }

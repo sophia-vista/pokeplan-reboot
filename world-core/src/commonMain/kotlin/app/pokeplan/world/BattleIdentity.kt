@@ -1,8 +1,6 @@
 package app.pokeplan.world
 
-import app.pokeplan.core.dex.Dex
-import app.pokeplan.core.dex.FormInfo
-import app.pokeplan.core.dex.FormKind
+import app.pokeplan.core.pokemon.FormRoutes.megaForm
 import app.pokeplan.core.dex.MoveCategory
 import app.pokeplan.core.dex.PokemonType
 import app.pokeplan.core.pokemon.HeldItems
@@ -102,9 +100,6 @@ object BattleIdentity {
 
     fun transformation(members: List<OwnedPokemon>, favoured: Set<PokemonType>, pick: String? = null): Transformation? =
         transformations(members, favoured).let { all -> all.firstOrNull { it.key == pick } ?: all.firstOrNull() }
-
-    private fun megaForm(p: OwnedPokemon): FormInfo? =
-        p.heldItem?.takeIf { it.startsWith("mega-stone-") }?.let { item -> Dex.forms.firstOrNull { it.kind == FormKind.MEGA && it.speciesId == p.speciesId && Items.megaStone(it.identifier) == item } }
 
     fun breakdown(p: OwnedPokemon, dungeon: DungeonDef): Breakdown =
         Breakdown(p, p.form.types.any { it in dungeon.favored }, parts(p, dungeon))

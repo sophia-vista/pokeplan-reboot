@@ -4,6 +4,8 @@ import app.pokeplan.app.AppData
 import app.pokeplan.app.GameStore
 import app.pokeplan.core.pokemon.Items
 import app.pokeplan.world.Isle
+import app.pokeplan.world.ShopPrize
+import app.pokeplan.world.award
 import app.pokeplan.world.Pelago
 import app.pokeplan.world.PelagoHaul
 import app.pokeplan.world.PelagoState
@@ -16,31 +18,39 @@ fun GameStore.pelagoSettle(): PelagoState = pelagoAct { it }
 fun GameStore.pelagoAct(edit: (PelagoState) -> PelagoState): PelagoState {
     val now = nowMillis
     return commit { d ->
-        val next = edit(settled(d, now))
-        (if (next == d.world.pelago) d else d.copy(world = d.world.copy(pelago = next))) to next
+        val at = settled(d, now)
+        val next = edit(at.world.pelago)
+        val grown = next.grown - at.world.pelago.grown
+        val world = at.world.copy(pelago = next)
+        at.copy(world = if (grown.isEmpty()) world else world.award(ShopPrize.CRYSTAL, grown.size)) to next
     }
 }
 
 fun GameStore.pelagoCollect(): PelagoHaul {
     val now = nowMillis
     return commit { d ->
-        val state = settled(d, now)
+        val at = settled(d, now)
+        val state = at.world.pelago
         val haul = state.waiting
-        take(d, state.copy(waiting = PelagoHaul()), haul) to haul
+        take(at, state.copy(waiting = PelagoHaul()), haul) to haul
     }
 }
 
 fun GameStore.pelagoPlay(isle: Isle): PelagoHaul {
     val now = nowMillis
     return commit { d ->
-        val (state, gift) = Pelago.play(settled(d, now), isle, berry)
-        take(d, state, gift) to gift
+        val at = settled(d, now)
+        val (state, gift) = Pelago.play(at.world.pelago, isle, berry)
+        take(at, state, gift) to gift
     }
 }
 
-private fun settled(d: AppData, now: Long): PelagoState {
+private fun settled(d: AppData, now: Long): AppData {
     val started = d.world.pelago.let { if (it.seed == 0L) Pelago.start(now, now) else it }
-    return Pelago.settle(started, now, berry)
+    val next = Pelago.settle(started, now, berry)
+    val world = d.world.copy(pelago = next)
+    val crystal = next.clock / 72 > started.clock / 72 && started.on(Isle.CAVE).isNotEmpty()
+    return d.copy(world = if (crystal) world.award(ShopPrize.CRYSTAL) else world)
 }
 
 private fun take(d: AppData, state: PelagoState, haul: PelagoHaul): AppData {

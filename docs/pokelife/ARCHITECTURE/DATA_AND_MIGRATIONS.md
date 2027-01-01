@@ -175,6 +175,8 @@ The shared save opens before the first frame. Module stores open in the backgrou
 | No LINK key, LINK sealed | LINK shows as locked. Nothing is read or stored for it |
 | Another phone's key | The module reads as empty. Its rows are set aside, sealed, at the first write |
 
+**Known privacy gap:** the never-sealed HEAL fallback above describes existing behaviour, not an exception to the sealing rule. It conflicts with the rule that HEAL is never written unsealed and must fail closed without its key. See the [test quality audit](../../test-quality-audit.md) before changing this path; ask the owner before changing sealed HEAL data.
+
 After an old install is sealed, the file is compacted so the clear text does not remain in it, and older daily backups that hold it in clear are deleted. LINK's old `link.json` file, from before the database, is deleted once LINK is sealed. Blocks the phone's storage chip keeps after a delete are out of reach.
 
 ### Backups
