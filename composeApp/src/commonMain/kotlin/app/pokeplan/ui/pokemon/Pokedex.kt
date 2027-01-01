@@ -1,5 +1,6 @@
 package app.pokeplan.ui.pokemon
 
+import app.pokeplan.ui.theme.OnBand
 import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.core.pokemon.OwnedPokemon
@@ -271,22 +272,24 @@ internal fun DexEntryScreen(model: AppModel, rows: List<Pair<Int, SpeciesInfo>>,
             verticalArrangement = Arrangement.spacedBy(Spacing.L),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (state.caught) SceneStage(BuddyScene.of(form.types), 232.dp) {
-                AnimatedSprite(
-                    form.id, shiny, form.name,
-                    Modifier.align(Alignment.TopCenter).padding(top = Spacing.M).quietClickable(onClickLabel = "Hear its cry") { model.cry(id) },
-                    size = 160.dp, animate = !model.stillMotion(), featured = true, scene = true,
-                    cosmetic = dexHeaderLook(model.data.player.pokemon, model.data.player.buddyId, id, form.id, shiny),
-                )
-                Row(Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.M), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    form.types.forEach { TypePlate(it, width = 84.dp) }
+            Box {
+                if (state.caught) SceneStage(BuddyScene.of(form.types), 232.dp) {
+                    AnimatedSprite(
+                        form.id, shiny, form.name,
+                        Modifier.align(Alignment.TopCenter).padding(top = Spacing.M).quietClickable(onClickLabel = "Hear its cry") { model.cry(id) },
+                        size = 160.dp, animate = !model.stillMotion(), featured = true, scene = true,
+                        cosmetic = dexHeaderLook(model.data.player.pokemon, model.data.player.buddyId, id, form.id, shiny),
+                    )
+                    Row(Modifier.align(Alignment.BottomCenter).padding(bottom = Spacing.M), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        form.types.forEach { TypePlate(it, width = 84.dp) }
+                    }
+                } else Stage("bw08", 232.dp) {
+                    Sprite(form.id, false, s.name, Modifier.align(Alignment.Center), size = 160.dp, silhouette = Pixel.Shade, featured = true)
                 }
-            } else Stage("bw08", 232.dp) {
-                Sprite(form.id, false, s.name, Modifier.align(Alignment.Center), size = 160.dp, silhouette = Pixel.Shade, featured = true)
-            }
-            if (at >= 0 && found.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), modifier = Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                PixelIconButton("arrow-left", "Previous", { open(found[at - 1]) }, Pixel.InkSoft, enabled = at > 0)
-                PixelIconButton("arrow-right", "Next", { open(found[at + 1]) }, Pixel.InkSoft, enabled = at < found.size - 1)
+                if (at >= 0 && found.size > 1) OnBand(Color.Black) {
+                    PixelIconButton("arrow-left", "Previous", { open(found[at - 1]) }, enabled = at > 0, modifier = Modifier.align(Alignment.CenterStart).padding(start = Spacing.XS))
+                    PixelIconButton("arrow-right", "Next", { open(found[at + 1]) }, enabled = at < found.size - 1, modifier = Modifier.align(Alignment.CenterEnd).padding(end = Spacing.XS))
+                }
             }
 
             if (state.caught) {
