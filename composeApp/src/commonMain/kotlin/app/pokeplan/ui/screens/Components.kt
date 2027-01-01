@@ -145,7 +145,7 @@ fun EmptyState(
     val focusManager = LocalFocusManager.current
     val action = action ?: addAbove?.let { it to { focusManager.moveFocus(FocusDirection.Up); Unit } }
     val buddy = if (sleeper) LocalBuddy.current else null
-    TextBox {
+    app.pokeplan.ui.theme.ContentGroup {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
             if (buddy != null) AnimatedSprite(buddy.shownForm.id, buddy.isShiny, "", size = Sizes.SpriteS, animate = !LocalReduceMotion.current, ground = 4.dp, action = SpriteAction.SLEEP, actionKey = 1, cosmetic = CosmeticForms.artKey(buddy))
             else if (icon != null) ItemIcon(icon, size = Sizes.IconL, description = null)

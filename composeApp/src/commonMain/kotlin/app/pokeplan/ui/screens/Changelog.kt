@@ -87,7 +87,7 @@ internal fun ChangelogList() {
         }
     }
     val shown = list ?: return
-    Column(Modifier.padding(top = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         if (shown.isEmpty()) Text("No changes to show.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         shown.forEach { release ->
             Accordion("Version ${release.version}", summary = if (release.notes.size == 1) "1 change" else "${release.notes.size} changes") {

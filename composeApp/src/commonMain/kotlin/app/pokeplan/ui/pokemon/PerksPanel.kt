@@ -112,28 +112,26 @@ fun PartyPerksCard(model: AppModel) {
     val sources = store.perkSources
     val buddy = model.data.player.planLead
     var open by remember { mutableStateOf(false) }
-    GroupBox("Party perks") {
-        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            if (!store.sees(Feature.PERKS)) {
-                Text(PERKS_LOCKED, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                return@Column
-            }
-            if (buddy == null && sources.isEmpty()) {
-                Text("Choose a buddy to get its perks.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                return@Column
-            }
-            PerkBucket.entries.filter { totals[it] > 0 }.forEach { b -> PerkRow(b.label(), totals[b], Perks.BUCKET_CAP + Guardians.BUCKET_CAP) }
-            if (totals.keepsFailedEgg) Text("Magic Guard: once a week a failed session of 5 minutes or more still hatches its egg.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Green) // copy-ok: what the perk does
-            PixelButton(if (open) "Hide where they come from" else "Where they come from", { open = !open }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-            if (open) {
-                val byBucket = sources.groupBy { it.bucket }
-                PerkBucket.entries.forEach { bucket ->
-                    val parts = byBucket[bucket] ?: return@forEach
-                    Text("${bucket.label()}: ${bucket.effect()}", style = MaterialTheme.typography.bodyLarge)
-                    parts.forEach { s ->
-                        val whenText = s.condition.label()?.let { ", on $it" } ?: ""
-                        Text("  ${pct(s.percent)} ${s.from} (${s.kind.label()}$whenText)", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                    }
+    app.pokeplan.ui.theme.ContentGroup("Party perks") {
+        if (!store.sees(Feature.PERKS)) {
+            Text(PERKS_LOCKED, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            return@ContentGroup
+        }
+        if (buddy == null && sources.isEmpty()) {
+            Text("Choose a buddy to get its perks.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            return@ContentGroup
+        }
+        PerkBucket.entries.filter { totals[it] > 0 }.forEach { b -> PerkRow(b.label(), totals[b], Perks.BUCKET_CAP + Guardians.BUCKET_CAP) }
+        if (totals.keepsFailedEgg) Text("Magic Guard: once a week a failed session of 5 minutes or more still hatches its egg.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Green) // copy-ok: what the perk does
+        PixelButton(if (open) "Hide where they come from" else "Where they come from", { open = !open }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        if (open) {
+            val byBucket = sources.groupBy { it.bucket }
+            PerkBucket.entries.forEach { bucket ->
+                val parts = byBucket[bucket] ?: return@forEach
+                Text("${bucket.label()}: ${bucket.effect()}", style = MaterialTheme.typography.bodyLarge)
+                parts.forEach { s ->
+                    val whenText = s.condition.label()?.let { ", on $it" } ?: ""
+                    Text("  ${pct(s.percent)} ${s.from} (${s.kind.label()}$whenText)", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 }
             }
         }
@@ -147,29 +145,27 @@ fun CarePerksCard(model: AppModel) {
     val party = player.partyOf(PartyIds.CARE)
     val totals = CarePerks.total(lead, party, model.data.player.guardianOf(app.pokeplan.core.pokemon.PartyIds.CARE), model.data.player.buddy)
     var open by remember { mutableStateOf(false) }
-    GroupBox("Care perks") {
-        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            if (!model.store.sees(Feature.PERKS)) {
-                Text(PERKS_LOCKED, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                return@Column
-            }
-            if (lead == null) {
-                return@Column
-            }
-            val shown = CareBucket.entries.filter { (totals[it] ?: 0.0) > 0 }
-            shown.forEach { b -> PerkRow(b.label, totals[b] ?: 0.0, Perks.BUCKET_CAP) }
-            PixelButton(if (open) "Hide where they come from" else "Where they come from", { open = !open }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-            if (open) {
-                val assists = party.filter { it.id != lead.id }.take(5)
-                CareBucket.entries.forEach { bucket ->
-                    val parts = buildList {
-                        CarePerks.typePerks(lead)[bucket]?.let { add("  ${pct(it)} ${lead.nickname} (lead)") }
-                        assists.forEach { a -> CarePerks.typePerks(a)[bucket]?.let { add("  ${pct(it * Perks.ASSIST_SHARE)} ${a.nickname} (party assist)") } }
-                    }
-                    if (parts.isEmpty()) return@forEach
-                    Text("${bucket.label}: ${bucket.effect}", style = MaterialTheme.typography.bodyLarge)
-                    parts.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
+    app.pokeplan.ui.theme.ContentGroup("Care perks") {
+        if (!model.store.sees(Feature.PERKS)) {
+            Text(PERKS_LOCKED, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            return@ContentGroup
+        }
+        if (lead == null) {
+            return@ContentGroup
+        }
+        val shown = CareBucket.entries.filter { (totals[it] ?: 0.0) > 0 }
+        shown.forEach { b -> PerkRow(b.label, totals[b] ?: 0.0, Perks.BUCKET_CAP) }
+        PixelButton(if (open) "Hide where they come from" else "Where they come from", { open = !open }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        if (open) {
+            val assists = party.filter { it.id != lead.id }.take(5)
+            CareBucket.entries.forEach { bucket ->
+                val parts = buildList {
+                    CarePerks.typePerks(lead)[bucket]?.let { add("  ${pct(it)} ${lead.nickname} (lead)") }
+                    assists.forEach { a -> CarePerks.typePerks(a)[bucket]?.let { add("  ${pct(it * Perks.ASSIST_SHARE)} ${a.nickname} (party assist)") } }
                 }
+                if (parts.isEmpty()) return@forEach
+                Text("${bucket.label}: ${bucket.effect}", style = MaterialTheme.typography.bodyLarge)
+                parts.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
             }
         }
     }
@@ -181,18 +177,16 @@ fun HealPerksCard(model: AppModel) {
     val lead = player.healLead
     val party = player.partyOf(PartyIds.HEAL)
     val totals = HealPerks.total(lead, party, model.data.player.guardianOf(app.pokeplan.core.pokemon.PartyIds.HEAL), model.data.player.buddy)
-    GroupBox("Heal perks") {
-        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            if (!model.store.sees(Feature.PERKS)) {
-                Text(PERKS_LOCKED, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                return@Column
-            }
-            if (lead == null) {
-                return@Column
-            }
-            val shown = HealBucket.entries.filter { (totals[it] ?: 0.0) > 0 }
-            shown.forEach { b -> PerkRow(b.label, totals[b] ?: 0.0, Perks.BUCKET_CAP) }
+    app.pokeplan.ui.theme.ContentGroup("Heal perks", gap = Spacing.S) {
+        if (!model.store.sees(Feature.PERKS)) {
+            Text(PERKS_LOCKED, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            return@ContentGroup
         }
+        if (lead == null) {
+            return@ContentGroup
+        }
+        val shown = HealBucket.entries.filter { (totals[it] ?: 0.0) > 0 }
+        shown.forEach { b -> PerkRow(b.label, totals[b] ?: 0.0, Perks.BUCKET_CAP) }
     }
 }
 
@@ -202,18 +196,16 @@ fun MintPerksCard(model: AppModel) {
     val lead = player.mintLead
     val party = player.partyOf(PartyIds.MINT)
     val totals = MintPerks.total(lead, party, model.data.player.guardianOf(app.pokeplan.core.pokemon.PartyIds.MINT), model.data.player.buddy)
-    GroupBox("Mint perks") {
-        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            if (!model.store.sees(Feature.PERKS)) {
-                Text(PERKS_LOCKED, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                return@Column
-            }
-            if (lead == null) {
-                return@Column
-            }
-            val shown = MintBucket.entries.filter { (totals[it] ?: 0.0) > 0 }
-            shown.forEach { b -> PerkRow(b.label, totals[b] ?: 0.0, Perks.BUCKET_CAP) }
+    app.pokeplan.ui.theme.ContentGroup("Mint perks", gap = Spacing.S) {
+        if (!model.store.sees(Feature.PERKS)) {
+            Text(PERKS_LOCKED, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            return@ContentGroup
         }
+        if (lead == null) {
+            return@ContentGroup
+        }
+        val shown = MintBucket.entries.filter { (totals[it] ?: 0.0) > 0 }
+        shown.forEach { b -> PerkRow(b.label, totals[b] ?: 0.0, Perks.BUCKET_CAP) }
     }
 }
 
@@ -223,18 +215,16 @@ fun BasePerksCard(model: AppModel) {
     val lead = player.baseLead
     val party = player.partyOf(PartyIds.BASE)
     val totals = BasePerks.total(lead, party, model.data.player.guardianOf(app.pokeplan.core.pokemon.PartyIds.BASE), model.data.player.buddy)
-    GroupBox("Base perks") {
-        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            if (!model.store.sees(Feature.PERKS)) {
-                Text(PERKS_LOCKED, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                return@Column
-            }
-            if (lead == null) {
-                return@Column
-            }
-            val shown = BaseBucket.entries.filter { (totals[it] ?: 0.0) > 0 }
-            shown.forEach { b -> PerkRow(b.label, totals[b] ?: 0.0, Perks.BUCKET_CAP) }
+    app.pokeplan.ui.theme.ContentGroup("Base perks", gap = Spacing.S) {
+        if (!model.store.sees(Feature.PERKS)) {
+            Text(PERKS_LOCKED, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            return@ContentGroup
         }
+        if (lead == null) {
+            return@ContentGroup
+        }
+        val shown = BaseBucket.entries.filter { (totals[it] ?: 0.0) > 0 }
+        shown.forEach { b -> PerkRow(b.label, totals[b] ?: 0.0, Perks.BUCKET_CAP) }
     }
 }
 
@@ -244,18 +234,16 @@ fun LinkPerksCard(model: AppModel) {
     val lead = player.linkLead
     val party = player.partyOf(PartyIds.LINK)
     val totals = LinkPerks.total(lead, party, model.data.player.guardianOf(app.pokeplan.core.pokemon.PartyIds.LINK), model.data.player.buddy)
-    GroupBox("Link perks") {
-        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            if (!model.store.sees(Feature.PERKS)) {
-                Text(PERKS_LOCKED, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                return@Column
-            }
-            if (lead == null) {
-                return@Column
-            }
-            val shown = LinkBucket.entries.filter { (totals[it] ?: 0.0) > 0 }
-            shown.forEach { b -> PerkRow(b.label, totals[b] ?: 0.0, Perks.BUCKET_CAP) }
+    app.pokeplan.ui.theme.ContentGroup("Link perks", gap = Spacing.S) {
+        if (!model.store.sees(Feature.PERKS)) {
+            Text(PERKS_LOCKED, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            return@ContentGroup
         }
+        if (lead == null) {
+            return@ContentGroup
+        }
+        val shown = LinkBucket.entries.filter { (totals[it] ?: 0.0) > 0 }
+        shown.forEach { b -> PerkRow(b.label, totals[b] ?: 0.0, Perks.BUCKET_CAP) }
     }
 }
 

@@ -50,45 +50,41 @@ internal fun GrowthView(model: AppModel) {
 
     app.pokeplan.ui.screens.PageTabs(growthRanges, days, { "$it days" }) { days = it }
     Accordion("Where your effort went", startOpen = true) {
-    GroupBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            val lists = model.data.lists
-            val busy = wheel.lists.filter { wheel.score(it) > 0 }.sortedByDescending { wheel.score(it) }
-            fun nameOf(id: String?) = lists.firstOrNull { it.id == id }?.name ?: "No list"
-            fun colorOf(id: String?) = lists.firstOrNull { it.id == id }?.let { Color(it.color) } ?: Pixel.Gray
-            if (busy.isEmpty()) Text("Nothing finished in the last $days days yet.", style = MaterialTheme.typography.bodyLarge) // copy-ok: result
-            busy.forEach { c ->
-                val tasks = wheel.tasksDone[c] ?: 0
-                val minutes = wheel.focusMinutes[c] ?: 0
-                val share = (wheel.share(c) * 100).roundToInt()
-                Column(Modifier.semantics(mergeDescendants = true) {
-                    contentDescription = "${nameOf(c)}: ${plural(tasks, "task")}, $minutes minutes focused, $share percent of your effort"
-                }) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        Text(nameOf(c), Modifier.width(84.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Box(Modifier.weight(1f)) { PixelBar(wheel.share(c).toFloat(), color = colorOf(c)) }
-                        Text("$share%", Modifier.width(44.dp), style = MaterialTheme.typography.bodyMedium)
-                    }
-                    Text("${plural(tasks, "task")}, $minutes min", Modifier.padding(start = 92.dp), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
+    app.pokeplan.ui.theme.ContentGroup(gap = Spacing.S) {
+        val lists = model.data.lists
+        val busy = wheel.lists.filter { wheel.score(it) > 0 }.sortedByDescending { wheel.score(it) }
+        fun nameOf(id: String?) = lists.firstOrNull { it.id == id }?.name ?: "No list"
+        fun colorOf(id: String?) = lists.firstOrNull { it.id == id }?.let { Color(it.color) } ?: Pixel.Gray
+        if (busy.isEmpty()) Text("Nothing finished in the last $days days yet.", style = MaterialTheme.typography.bodyLarge) // copy-ok: result
+        busy.forEach { c ->
+            val tasks = wheel.tasksDone[c] ?: 0
+            val minutes = wheel.focusMinutes[c] ?: 0
+            val share = (wheel.share(c) * 100).roundToInt()
+            Column(Modifier.semantics(mergeDescendants = true) {
+                contentDescription = "${nameOf(c)}: ${plural(tasks, "task")}, $minutes minutes focused, $share percent of your effort"
+            }) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    Text(nameOf(c), Modifier.width(84.dp), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Box(Modifier.weight(1f)) { PixelBar(wheel.share(c).toFloat(), color = colorOf(c)) }
+                    Text("$share%", Modifier.width(44.dp), style = MaterialTheme.typography.bodyMedium)
                 }
+                Text("${plural(tasks, "task")}, $minutes min", Modifier.padding(start = 92.dp), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
             }
         }
     }
     }
     PlanInsights.estimateAccuracy(model.data.tasks)?.let { acc ->
         Accordion("Your estimates") {
-        GroupBox {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                val pct = (acc.averageRatio * 100).roundToInt()
-                Text(
-                    when (acc.bias) {
-                        PlanInsights.Bias.UNDERESTIMATES -> "Tasks take longer: about $pct% of what you guess" // copy-ok: result
-                        PlanInsights.Bias.OVERESTIMATES -> "Tasks take less: about $pct% of what you guess" // copy-ok: result
-                        PlanInsights.Bias.ABOUT_RIGHT -> "Your guesses are about right ($pct% of the estimate)." // copy-ok: result
-                    },
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-            }
+        app.pokeplan.ui.theme.ContentGroup(gap = Spacing.XS) {
+            val pct = (acc.averageRatio * 100).roundToInt()
+            Text(
+                when (acc.bias) {
+                    PlanInsights.Bias.UNDERESTIMATES -> "Tasks take longer: about $pct% of what you guess" // copy-ok: result
+                    PlanInsights.Bias.OVERESTIMATES -> "Tasks take less: about $pct% of what you guess" // copy-ok: result
+                    PlanInsights.Bias.ABOUT_RIGHT -> "Your guesses are about right ($pct% of the estimate)." // copy-ok: result
+                },
+                style = MaterialTheme.typography.bodyLarge,
+            )
         }
     }
     }
@@ -110,21 +106,19 @@ internal fun GrowthView(model: AppModel) {
 private fun WeekBars(
     title: String, weeks: List<PlanInsights.WeekPoint>, value: (PlanInsights.WeekPoint) -> Int, label: (Int) -> String, color: Color,
 ) {
-    GroupBox(title) {
-        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            val max = (weeks.maxOfOrNull(value) ?: 0).coerceAtLeast(1)
-            Row(Modifier.fillMaxWidth().height(130.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
-                weeks.forEachIndexed { i, w ->
-                    val v = value(w)
-                    val week = if (i == weeks.lastIndex) "this week" else "week of ${w.weekStart.dayMonth()}"
-                    Column(
-                        Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = "$title, $week: ${label(v)}" },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Text(label(v), style = MaterialTheme.typography.labelMedium, maxLines = 1)
-                        Box(Modifier.fillMaxWidth().height((80 * v / max + 4).dp).background(color, PixelShape))
-                        Text(if (i == weeks.lastIndex) "now" else w.weekStart.dayMonth(), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft, maxLines = 1)
-                    }
+    app.pokeplan.ui.theme.ContentGroup(title, gap = Spacing.S) {
+        val max = (weeks.maxOfOrNull(value) ?: 0).coerceAtLeast(1)
+        Row(Modifier.fillMaxWidth().height(130.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
+            weeks.forEachIndexed { i, w ->
+                val v = value(w)
+                val week = if (i == weeks.lastIndex) "this week" else "week of ${w.weekStart.dayMonth()}"
+                Column(
+                    Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = "$title, $week: ${label(v)}" },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(label(v), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                    Box(Modifier.fillMaxWidth().height((80 * v / max + 4).dp).background(color, PixelShape))
+                    Text(if (i == weeks.lastIndex) "now" else w.weekStart.dayMonth(), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft, maxLines = 1)
                 }
             }
         }

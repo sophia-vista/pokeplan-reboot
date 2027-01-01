@@ -311,7 +311,7 @@ internal fun RecipesTab(model: AppModel, state: RecipesState, openId: String?, o
     val picked = category?.takeIf { c -> categories.any { it.equals(c, ignoreCase = true) } }
     val shown = recipes.filter { r -> (picked == null || r.category.equals(picked, ignoreCase = true)) && (!state.favoritesOnly || r.favorite) }
     if (recipes.isEmpty()) {
-        PixelTitle("No recipes yet")
+        app.pokeplan.ui.screens.EmptyState("No recipes yet")
         return
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {

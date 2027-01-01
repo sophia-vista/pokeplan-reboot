@@ -94,14 +94,14 @@ internal fun CookingSearchResults(
         return
     }
     FormStack(Modifier.padding(bottom = Spacing.S)) {
-        if (recipes.isNotEmpty()) FormGroup(title = "My Recipes") {
+        if (recipes.isNotEmpty()) app.pokeplan.ui.theme.GroupBox(title = "My Recipes") {
             recipes.forEachIndexed { i, r ->
                 if (i > 0) Rule()
                 RecordRow(r.name, listOf(r.category, RecipeRules.detail(r)).filter { it.isNotBlank() }.joinToString(", "), onClick = { onOpenRecipe(r.id) }, onClickLabel = "Open the recipe")
             }
         }
         val hosted = libraryHits.filter { it.kind != LibraryHitKind.PERSONAL_COMPONENT && it.kind != LibraryHitKind.PERSONAL_SUBSTITUTION }
-        if (hosted.isNotEmpty()) FormGroup(title = "Cooking library") {
+        if (hosted.isNotEmpty()) app.pokeplan.ui.theme.GroupBox(title = "Cooking library") {
             hosted.forEachIndexed { i, hit ->
                 if (i > 0) Rule()
                 RecordRow(hit.title, listOf(hit.kind.label, hit.detail).filter { it.isNotBlank() }.joinToString(", "), onClick = {
@@ -110,7 +110,7 @@ internal fun CookingSearchResults(
                 }, onClickLabel = "Open ${hit.title}")
             }
         }
-        if (personal.isNotEmpty()) FormGroup(title = "My kitchen") {
+        if (personal.isNotEmpty()) app.pokeplan.ui.theme.GroupBox(title = "My kitchen") {
             personal.forEachIndexed { i, hit ->
                 if (i > 0) Rule()
                 RecordRow(hit.title, listOf(hit.kind.label, hit.detail).filter { it.isNotBlank() }.joinToString(", "), onClick = {
@@ -229,13 +229,13 @@ private fun ExploreList(model: AppModel, library: CookingLibrary, state: Recipes
             PixelButton("New framework", { state.addingFramework = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             PixelButton("New substitution", { state.addingSubstitution = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         }
-        FormGroup(title = "Starter frameworks") {
+        app.pokeplan.ui.theme.GroupBox(title = "Starter frameworks") {
             library.frameworks.forEachIndexed { i, f ->
                 if (i > 0) Rule()
                 RecordRow(f.title, f.summary, onClick = { open(LibraryHitKind.FRAMEWORK, f.id) }, onClickLabel = "Open ${f.title}")
             }
         }
-        FormGroup(title = "Starter parts") {
+        app.pokeplan.ui.theme.GroupBox(title = "Starter parts") {
             groupOrder.forEachIndexed { index, group ->
                 if (index > 0) Rule()
                 val items = groups[group].orEmpty()
@@ -250,14 +250,14 @@ private fun ExploreList(model: AppModel, library: CookingLibrary, state: Recipes
                 }
             }
         }
-        FormGroup(title = "Substitutions") {
+        app.pokeplan.ui.theme.GroupBox(title = "Substitutions") {
             library.substitutions.forEachIndexed { i, s ->
                 if (i > 0) Rule()
                 RecordRow("${s.ingredient} substitutes", s.use, onClick = { open(LibraryHitKind.SUBSTITUTION, s.id) }, onClickLabel = "Open ${s.ingredient} substitutes")
             }
         }
         val favorites = data.cookingFavorites.mapNotNull { id -> libraryTitle(library, data, id)?.let { it to id } }
-        if (favorites.isNotEmpty()) FormGroup(title = "Favorites") {
+        if (favorites.isNotEmpty()) app.pokeplan.ui.theme.GroupBox(title = "Favorites") {
             favorites.forEachIndexed { i, (title, id) ->
                 if (i > 0) Rule()
                 RecordRow(title, "Saved in My kitchen", onClick = { openRelatedFromList(library, data, state, id) }, onClickLabel = "Open $title")
@@ -294,7 +294,7 @@ private fun LearnList(model: AppModel, library: CookingLibrary, state: RecipesSt
     FormStack(Modifier.padding(bottom = Spacing.S)) {
         GuideKind.entries.forEach { kind ->
             val guides = library.guides.filter { it.kind == kind }
-            if (guides.isNotEmpty()) FormGroup(title = "${guideGroup(kind)} (${guides.size})") {
+            if (guides.isNotEmpty()) app.pokeplan.ui.theme.GroupBox(title = "${guideGroup(kind)} (${guides.size})") {
                 guides.forEachIndexed { i, g ->
                     if (i > 0) Rule()
                     RecordRow(g.title, firstSentence(g.summary), onClick = { state.openRef = LibraryRef(LibraryHitKind.GUIDE, g.id) }, onClickLabel = "Open ${g.title}")
@@ -575,7 +575,7 @@ internal fun GuideDetailPage(
                 PixelButton(source.title, { uri.openUri(source.url) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true, maxLines = 2)
             }
         }
-        if (guide.relatedIds.isNotEmpty()) FormGroup(title = "Related") {
+        if (guide.relatedIds.isNotEmpty()) app.pokeplan.ui.theme.GroupBox(title = "Related") {
             guide.relatedIds.forEach { id ->
                 val title = libraryTitle(library, data, id) ?: return@forEach
                 RecordRow(title, "", onClick = { onOpenGuide(id) }, onClickLabel = "Open $title")
@@ -766,7 +766,7 @@ private fun RelatedList(library: CookingLibrary, id: String, onOpenRelated: (Str
     val related = library.guides.filter { id in it.relatedIds }.map { it.id to it.title } +
         library.components.filter { id in it.guideIds }.map { it.id to it.title }
     val unique = related.distinctBy { it.first }
-    if (unique.isNotEmpty()) FormGroup(title = "Related") {
+    if (unique.isNotEmpty()) app.pokeplan.ui.theme.GroupBox(title = "Related") {
         unique.forEach { (rid, title) ->
             if (rid == id) return@forEach
             RecordRow(title, "", onClick = { onOpenRelated(rid) }, onClickLabel = "Open $title")

@@ -49,7 +49,6 @@ import app.pokeplan.ui.screens.short
 import app.pokeplan.ui.screens.shortDate
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -80,7 +79,7 @@ internal fun TrendChart(
     val selected = picked ?: trend.lastIndex
     ChartFrame(bare) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            if (!bare) PixelTitle(trend.name)
+            if (!bare) app.pokeplan.ui.theme.SectionLabel(trend.name)
             val day = selected?.let { trend.values[it] }
             Headline(
                 value = day?.let(trend::valueLabel) ?: "Not logged",
@@ -213,7 +212,7 @@ internal fun SleepChart(model: AppModel, range: Int) {
     val grid = Pixel.Border
     val soft = Pixel.InkSoft
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelTitle("Sleep by day")
+            app.pokeplan.ui.theme.SectionLabel("Sleep by day")
             Headline(
                 value = selected?.takeIf { it.spans.isNotEmpty() }?.let { HealRules.duration(it.spans.sumOf { s -> s.to - s.from }) } ?: "Not logged",
                 caption = selected?.let { dayName(it.day, today) + if (it.spans.isEmpty()) "" else ", " + it.summary(app.pokeplan.ui.AppFormats.display).removePrefix("asleep ") } ?: "",

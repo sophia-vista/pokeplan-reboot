@@ -709,6 +709,17 @@ class ScreenshotTest {
         render("world-map-kanto-list", height = 9000, frames = 40) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
     }
 
+    @Test
+    fun worldMapPage() {
+        val store = started()
+        for (dark in listOf(false, true)) for ((name, taps) in listOf("page" to emptyArray<String>(), "place" to arrayOf("Viridian Forest"), "more" to arrayOf("More in Kanto"), "lookout" to arrayOf("More in Kanto", "Lookout"))) {
+            val model = AppModel(store)
+            model.worldSection = app.pokeplan.ui.world.WorldSection.EXPLORE
+            model.worldLayer = app.pokeplan.world.WorldLayer.KANTO
+            render("world-map-$name-${if (dark) "dark" else "light"}", frames = 40, interact = pressing(*taps)) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
+        }
+    }
+
     private fun worldMenuModel(): AppModel {
         pinDay()
         val store = started()
@@ -2760,10 +2771,10 @@ class ScreenshotTest {
     }
 
     /** The About page and its Updates box in each state a player can meet. */
-    private fun meAbout(name: String, dark: Boolean = false, downloaded: Boolean = false, allowInstall: Boolean = true, release: UpdateRelease? = null) {
+    private fun meAbout(name: String, dark: Boolean = false, page: Int = 10, downloaded: Boolean = false, allowInstall: Boolean = true, release: UpdateRelease? = null) {
         val model = AppModel(storeWithTeam(), updates = fakeUpdates(release, downloaded, allowInstall))
         render(name, height = 1400) {
-            PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.MeScreen(model, 9) } }
+            PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.MeScreen(model, page) } }
         }
     }
 
@@ -2771,7 +2782,7 @@ class ScreenshotTest {
     fun meAboutPage() = meAbout("me-about")
 
     @Test
-    fun meAboutPageDark() = meAbout("me-about-dark", dark = true)
+    fun meAboutPageDark() = listOf("me-about-dark" to 10, "me-credits-dark" to 16, "me-changes-dark" to 17).forEach { (name, page) -> meAbout(name, dark = true, page = page) }
 
     /** A release one minor version above the one this build says it is, so the screenshots stay an update after a bump. */
     private fun newerRelease(): UpdateRelease {

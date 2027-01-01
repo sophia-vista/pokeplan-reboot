@@ -189,23 +189,21 @@ internal fun KeptNotesBox(model: AppModel, startOpen: Boolean = false) {
     var confirming by remember { mutableStateOf<String?>(null) }
     PixelButton(if (shown) "Hide kept notes" else "Kept notes (${kept.size})", { shown = !shown }, color = Pixel.InkSoft, compact = true)
     if (!shown) return
-    GroupBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            kept.sortedByDescending { it.seen?.day.orEmpty() }.forEach { e ->
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        Column(Modifier.weight(1f)) {
-                            Text(e.seen?.title ?: "Event", style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text("No longer in the calendar" + (e.seen?.day?.let { d -> runCatching { kotlinx.datetime.LocalDate.parse(d) }.getOrNull()?.let { ", last on ${it.short()}" } } ?: ""), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                        }
-                        PixelButton(if (open == e.key) "Close" else "Open", { open = if (open == e.key) null else e.key }, color = Pixel.Tone, compact = true)
+    app.pokeplan.ui.theme.ContentGroup {
+        kept.sortedByDescending { it.seen?.day.orEmpty() }.forEach { e ->
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(e.seen?.title ?: "Event", style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text("No longer in the calendar" + (e.seen?.day?.let { d -> runCatching { kotlinx.datetime.LocalDate.parse(d) }.getOrNull()?.let { ", last on ${it.short()}" } } ?: ""), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     }
-                    if (open == e.key) {
-                        EventEnrichmentSection(model, e.key, null, folds = false)
-                        if (confirming == e.key) {
-                            app.pokeplan.ui.screens.Confirm("Delete these notes for good?", "Delete", "Keep", onConfirm = { model.integrations.discard(e.key); confirming = null; open = null }, onKeep = { confirming = null })
-                        } else PixelButton("Delete for good", { confirming = e.key }, color = Pixel.Red, compact = true)
-                    }
+                    PixelButton(if (open == e.key) "Close" else "Open", { open = if (open == e.key) null else e.key }, color = Pixel.Tone, compact = true)
+                }
+                if (open == e.key) {
+                    EventEnrichmentSection(model, e.key, null, folds = false)
+                    if (confirming == e.key) {
+                        app.pokeplan.ui.screens.Confirm("Delete these notes for good?", "Delete", "Keep", onConfirm = { model.integrations.discard(e.key); confirming = null; open = null }, onKeep = { confirming = null })
+                    } else PixelButton("Delete for good", { confirming = e.key }, color = Pixel.Red, compact = true)
                 }
             }
         }

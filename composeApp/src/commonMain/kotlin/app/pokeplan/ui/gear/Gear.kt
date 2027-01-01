@@ -1,6 +1,5 @@
 package app.pokeplan.ui.gear
 
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.GlyphKey
 import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.ui.pagePortraitSize
@@ -187,7 +186,7 @@ private const val TOOLS_PER_ROW = 4
 private fun RemovedTools(model: AppModel, tools: List<ToolInfo>) {
     if (tools.isEmpty()) return
     Column {
-        PixelTitle("Removed tools", Modifier.semantics { heading() })
+        app.pokeplan.ui.theme.SectionLabel("Removed tools")
         tools.forEach { t ->
             app.pokeplan.ui.world.FactRow(
                 t.tool.label, if (t.tool == GearTool.LOCKET) "Its screen reading permission is off" else "Removed by you",

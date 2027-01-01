@@ -30,7 +30,6 @@ import app.pokeplan.ui.theme.Accordion
 import app.pokeplan.ui.theme.ListRow
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.ToggleRow
 import app.pokeplan.ui.pokemon.label
@@ -187,7 +186,7 @@ internal fun HealConnectionsView(model: AppModel) {
 @Composable
 internal fun ImportPreview(plan: HealImportPlan, onAdd: () -> Unit, onCancel: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        PixelTitle("Ready to add")
+        app.pokeplan.ui.theme.SectionLabel("Ready to add")
         if (plan.isEmpty) Text("Nothing new", style = MaterialTheme.typography.bodyLarge)
         else {
             HealthKind.entries.filter { plan.count(it) > 0 }.forEach { Text("${it.label}: ${plan.count(it)}", style = MaterialTheme.typography.bodyLarge) }

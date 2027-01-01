@@ -156,7 +156,7 @@ internal fun UndergroundView(model: AppModel, onBack: () -> Unit) {
     val wall = now?.takeIf { page == DigPage.WALL }
     val large = LocalDensity.current.fontScale > LARGE_FONT
     SectionScaffold(
-        page.title, digLine(page, wall, progress), onBack = onBack, color = Module.WORLD.look.header, scroll = false, region = true,
+        page.title, digLine(page, wall, progress), onBack = onBack, color = Module.WORLD.look.header, scroll = false,
         trailing = { if (!large) SphereCount(progress.spheres) },
         headFoot = if (wall == null && !large) null else ({
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {

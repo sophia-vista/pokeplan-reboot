@@ -111,6 +111,7 @@ fun ScreenHeader(
     /** The module's own icon beside the back key: where its identity lands when a card opens the module. */
     mark: (@Composable () -> Unit)? = null,
     flatBottom: Boolean = false,
+    note: HeaderNote = HeaderNote(),
 ) {
     val shape = StairShape(intArrayOf(4, 2, 1, 0), roundTop = false, roundBottom = !flatBottom)
     val chrome = LocalChromeColor.current
@@ -119,19 +120,24 @@ fun ScreenHeader(
     OnBand(color) { Column(modifier.fillMaxWidth().clip(shape).background(color, shape)) {
         if (onBack == null && mark == null && subtitle == null) MainHeading(title, trailing)
         else Row(
-            Modifier.fillMaxWidth()
-                .padding(start = if (onBack != null) Spacing.XS else Spacing.Page, end = Spacing.XS, top = Spacing.S, bottom = if (footer == null) Spacing.M else Spacing.XS)
-                .defaultMinSize(minHeight = Spacing.Target),
+            Modifier.fillMaxWidth().padding(top = Spacing.S, bottom = if (footer == null) Spacing.M else Spacing.XS).defaultMinSize(minHeight = Spacing.Target),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.XS),
         ) {
-            if (onBack != null) BackButton(onBack)
-            mark?.invoke()
-            Column(Modifier.weight(1f)) {
-                PixelTitle(title, Modifier.semantics { heading() }, large = true, onLight = false, maxLines = 2)
-                if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = Color.White)
+            if (onBack != null) BackButton(onBack, Modifier.pictureAtStart().width(Spacing.Target + Spacing.M))
+            val tap = note.onClick
+            Row(
+                Modifier.weight(1f).padding(start = if (onBack == null) Spacing.Page else 0.dp)
+                    .let { if (tap == null) it else it.clickable(onClickLabel = note.label, role = Role.Button, onClick = tap) },
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.XS),
+            ) {
+                mark?.invoke()
+                Column(Modifier.weight(1f)) {
+                    PixelTitle(title, Modifier.semantics { heading() }, large = true, onLight = false, maxLines = 2)
+                    if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = if (note.warning) Pixel.Amber else Color.White)
+                }
             }
-            trailing()
+            Box(Modifier.pictureAtEnd()) { trailing() }
         }
         if (footer != null) Box(Modifier.fillMaxWidth().padding(start = Spacing.Page, end = Spacing.Page, bottom = Spacing.M)) { footer() }
     } }
@@ -141,14 +147,14 @@ fun ScreenHeader(
 private fun MainHeading(title: String, trailing: @Composable () -> Unit) = Layout(
     contents = listOf(
         { Box { PixelTitle(title, Modifier.semantics { heading() }, onLight = false, maxLines = 2, grow = 2) } },
-        { Box { trailing() } },
+        { Box(Modifier.pictureAtEnd()) { trailing() } },
     ),
-    modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.XS).padding(top = Spacing.S, bottom = Spacing.M),
+    modifier = Modifier.fillMaxWidth().padding(top = Spacing.S, bottom = Spacing.M),
 ) { (titles, keys), constraints ->
     val width = constraints.maxWidth
     val key = keys.first().measure(Constraints())
-    val edge = (Spacing.Page - Spacing.XS).roundToPx()
-    val end = maxOf(key.width + if (key.width > 0) Spacing.XS.roundToPx() else 0, edge)
+    val edge = Spacing.Page.roundToPx()
+    val end = maxOf(key.width + Spacing.XS.roundToPx(), edge)
     val words = titles.first().measure(Constraints(maxWidth = (width - edge - end).coerceAtLeast(0)))
     val height = maxOf(words.height, key.height, Spacing.Target.roundToPx())
     layout(width, height) {
@@ -173,31 +179,6 @@ private const val MAIN_TEXT_TOP = 1.5f
 class HeaderNote(val warning: Boolean = false, val label: String? = null, val onClick: (() -> Unit)? = null)
 
 @Composable
-fun RegionHeader(title: String, subtitle: String?, onBack: () -> Unit, color: Color, trailing: @Composable () -> Unit, footer: (@Composable () -> Unit)? = null, note: HeaderNote = HeaderNote()) {
-    val shape = StairShape(intArrayOf(4, 2, 1, 0), roundTop = false, roundBottom = true)
-    val chrome = LocalChromeColor.current
-    if (LocalPageActive.current) androidx.compose.runtime.SideEffect { chrome?.value = color }
-    Column(
-        Modifier.fillMaxWidth().clip(shape).background(color, shape).padding(start = Spacing.XL, end = Spacing.L, top = Spacing.S, bottom = Spacing.S),
-        verticalArrangement = Arrangement.spacedBy(Spacing.XS),
-    ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        OnBand(color) { BackButton(onBack) }
-        val tap = note.onClick
-        Column(
-            Modifier.weight(1f).let { if (tap == null) it else it.clickable(onClickLabel = note.label, role = Role.Button, onClick = tap) },
-            verticalArrangement = Arrangement.spacedBy(Spacing.XS),
-        ) {
-            Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium, color = Color.White)
-            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = if (note.warning) Pixel.Amber else Color.White)
-        }
-        OnBand(color, trailing)
-    }
-    footer?.invoke()
-    }
-}
-
-@Composable
 fun BackButton(onBack: () -> Unit, modifier: Modifier = Modifier) {
     GlyphKey("chevron-left", "Back", onBack, modifier)
 }
@@ -212,7 +193,7 @@ internal fun KeyGlyph(glyph: String, look: KeyLook) {
     if (LocalKeyBand.current == null) app.pokeplan.ui.Glyph(glyph, look.ink, size = Sizes.IconS)
     else Box {
         app.pokeplan.ui.Glyph(glyph, Color.Black.copy(alpha = look.ink.alpha), Modifier.offset(2.dp, 2.dp), size = Sizes.Icon)
-        app.pokeplan.ui.Glyph(glyph, look.ink, size = Sizes.Icon)
+        app.pokeplan.ui.Glyph(glyph, look.ink, Modifier.pictureEdges(glyph), size = Sizes.Icon)
     }
 }
 
@@ -223,9 +204,9 @@ val LocalChromeColor = androidx.compose.runtime.staticCompositionLocalOf<android
 
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier, icon: String? = null) {
-    Row(modifier.padding(top = Spacing.S), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    Row(modifier.padding(top = if (LocalInBox.current) 0.dp else Spacing.S), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         if (icon != null) ItemIcon(icon, size = 28.dp, description = null)
-        PixelTitle(text, Modifier.semantics { heading() })
+        Text(text, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall, color = Pixel.Ink)
     }
 }
 

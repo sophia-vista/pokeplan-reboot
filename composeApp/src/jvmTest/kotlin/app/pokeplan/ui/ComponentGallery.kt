@@ -48,11 +48,11 @@ import app.pokeplan.ui.screens.TodayBox
 import app.pokeplan.ui.screens.chartLine
 import app.pokeplan.ui.theme.Accordion
 import app.pokeplan.ui.theme.ChoiceRow
+import app.pokeplan.ui.theme.ContentGroup
 import app.pokeplan.ui.theme.CountBadge
 import app.pokeplan.ui.theme.ExpBar
 import app.pokeplan.ui.theme.GlyphKey
 import app.pokeplan.ui.theme.GroupBox
-import app.pokeplan.ui.theme.GroupLine
 import app.pokeplan.ui.theme.HoldToConfirm
 import app.pokeplan.ui.theme.IconTile
 import app.pokeplan.ui.theme.KeyPreview
@@ -68,7 +68,6 @@ import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.PixelSlider
 import app.pokeplan.ui.theme.PixelTitle
-import app.pokeplan.ui.theme.RegionHeader
 import app.pokeplan.ui.theme.ScreenHeader
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
@@ -137,9 +136,9 @@ private fun Foundations() {
     Sample("ScreenHeader, one icon") { ScreenHeader("Pokédex", onBack = {}, trailing = { PixelIconButton("globe", "Regions", {}) }) }
     Sample("ScreenHeader, second line") { ScreenHeader("Water", subtitle = "4 of 8 glasses", onBack = {}, color = ModuleAccent.HEAL.header) }
     Sample("ScreenHeader, a tab") { ScreenHeader("Modules") }
-    Sample("RegionHeader, to be replaced") { RegionHeader("Safari Zone", "Gates open, 24 guests", {}, ModuleAccent.WORLD.header, { Purse("1,250", "park money") }) }
+    Sample("ScreenHeader, a region game") { ScreenHeader("Safari Zone", subtitle = "Gates open, 24 guests", onBack = {}, color = ModuleAccent.WORLD.header, trailing = { Purse("1,250", "park money") }) }
     Sample("Headings") {
-        PixelTitle("PixelTitle")
+        PixelTitle("PixelTitle, the main box")
         SectionLabel("SectionLabel")
         FormHeadline("FormHeadline")
         SheetHead("SheetHead", "a fact")
@@ -281,8 +280,8 @@ private fun Groups() {
             ToggleRow("Sound effects", false, detail = "Off while the phone is silent") {}
         }
     }
-    Sample("GroupBox with text and keys, cramped today") {
-        GroupBox("About") {
+    Sample("ContentGroup, for text and keys") {
+        ContentGroup("About") {
             Text("PokéLife 0.542.0", style = MaterialTheme.typography.bodyLarge)
             Text("A private fan project.", style = MaterialTheme.typography.bodyMedium)
             PixelButton("Credits", {}, Modifier.fillMaxWidth())
@@ -300,7 +299,6 @@ private fun Groups() {
     Sample("FactRow, in WORLD") {
         GroupBox {
             FactRow("Team 1", "Floor 5 of 12", lead = { ItemIcon("poke-ball", size = 32.dp, description = null) }, chevron = true, onClick = {})
-            GroupLine()
             FactRow("Feed", "Fletchling 2/5", value = "1 / 3", action = "Care", onClick = {})
         }
     }

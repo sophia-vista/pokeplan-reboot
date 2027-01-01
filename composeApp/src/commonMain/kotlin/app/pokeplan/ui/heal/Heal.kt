@@ -412,7 +412,7 @@ private fun StartAgain(model: AppModel, all: List<ActivityRecord>) {
     val recent = all.filter { it.source == SourceKind.MANUAL }.distinctBy { a -> againName(model, a) }.take(AGAIN_KEYS)
     if (recent.isEmpty()) return
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        PixelTitle("Start again")
+        app.pokeplan.ui.theme.SectionLabel("Start again")
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
             recent.forEach { a ->
                 val name = againName(model, a)

@@ -32,7 +32,6 @@ internal fun DiagnosticsSettings(model: AppModel) {
     var note by remember { mutableStateOf("") }
     GroupBox {
         Column(Modifier.fillMaxWidth().padding(vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            GlyphTitle("Diagnostics", "info-box")
             listOf(
                 "If the app feels slow, this keeps a small log of how it ran.", // copy-ok: privacy statement
                 "It records how long screens took to draw, when it froze and where, memory, and start-up time.", // copy-ok: privacy statement

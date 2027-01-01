@@ -80,7 +80,6 @@ import app.pokeplan.ui.Stage
 import app.pokeplan.ui.TypePlate
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelField
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.PixelBar
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelIconButton
@@ -325,38 +324,36 @@ private fun FormsBox(model: AppModel, speciesId: Int, shownId: Int, shiny: Boole
         GroupBox { ToggleRow("Shiny", shiny, detail = if (FormDex.shiny(model.data, forms.single(), owned)) null else "Not caught yet", onChange = setShiny) }
         return
     }
-    GroupBox("Forms") {
-        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            if (counted.size > 1) Text("${counted.count { FormDex.caught(model.data, it, owned) }} of ${counted.size} caught", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                TabButton("Regular", !shiny, { setShiny(false) }, Modifier)
-                TabButton("Shiny", shiny, { setShiny(true) }, Modifier)
-            }
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                forms.forEach { f ->
-                    val caught = FormDex.caught(model.data, f, owned)
-                    val found = if (shiny) FormDex.shiny(model.data, f, owned) else caught
-                    val canHave = FormDex.counts(f)
-                    val name = if (caught) f.name else "???"
-                    val shape = PixelShape
-                    Column(
-                        Modifier.size(width = 92.dp, height = 104.dp).clip(shape).background(Pixel.Panel)
-                            .border(Sizes.Line, if (f.id == shownId && caught) Pixel.Blue else Pixel.Border, shape)
-                            .quietClickable(enabled = caught, onClickLabel = "Show this form") { pick(f.id) }
-                            .alpha(if (canHave) 1f else 0.45f)
-                            .semantics(mergeDescendants = true) {
-                                contentDescription = (if (caught) f.name else "Unknown form") + ", " +
-                                    (if (!canHave) "not in PokéLife yet" else if (found) "caught" else "not caught yet") + if (shiny) ", shiny" else ""
-                            },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Sprite(f.id, shiny && found, name, size = 64.dp, silhouette = if (found) null else Color.Black)
-                        Text(
-                            name, Modifier.padding(horizontal = Spacing.XS),
-                            style = MaterialTheme.typography.labelMedium, color = if (found) Pixel.Ink else Pixel.InkSoft,
-                            maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+    app.pokeplan.ui.theme.ContentGroup("Forms", gap = Spacing.S) {
+        if (counted.size > 1) Text("${counted.count { FormDex.caught(model.data, it, owned) }} of ${counted.size} caught", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            TabButton("Regular", !shiny, { setShiny(false) }, Modifier)
+            TabButton("Shiny", shiny, { setShiny(true) }, Modifier)
+        }
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            forms.forEach { f ->
+                val caught = FormDex.caught(model.data, f, owned)
+                val found = if (shiny) FormDex.shiny(model.data, f, owned) else caught
+                val canHave = FormDex.counts(f)
+                val name = if (caught) f.name else "???"
+                val shape = PixelShape
+                Column(
+                    Modifier.size(width = 92.dp, height = 104.dp).clip(shape).background(Pixel.Panel)
+                        .border(Sizes.Line, if (f.id == shownId && caught) Pixel.Blue else Pixel.Border, shape)
+                        .quietClickable(enabled = caught, onClickLabel = "Show this form") { pick(f.id) }
+                        .alpha(if (canHave) 1f else 0.45f)
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = (if (caught) f.name else "Unknown form") + ", " +
+                                (if (!canHave) "not in PokéLife yet" else if (found) "caught" else "not caught yet") + if (shiny) ", shiny" else ""
+                        },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Sprite(f.id, shiny && found, name, size = 64.dp, silhouette = if (found) null else Color.Black)
+                    Text(
+                        name, Modifier.padding(horizontal = Spacing.XS),
+                        style = MaterialTheme.typography.labelMedium, color = if (found) Pixel.Ink else Pixel.InkSoft,
+                        maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
@@ -372,32 +369,30 @@ private fun VariantsBox(model: AppModel, speciesId: Int, shiny: Boolean) {
     val heldShiny = remember(owned) { CosmeticForms.held(owned.filter { it.isShiny }) }
     val all = listOf<String?>(null) + variants
     val formId = Dex.defaultForm(speciesId).id
-    GroupBox("Variants") {
-        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text("${all.count { (speciesId to it) in held }} of ${all.size} collected", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                all.forEach { v ->
-                    val caught = (speciesId to v) in held
-                    val found = if (shiny) (speciesId to v) in heldShiny else caught
-                    val name = if (caught) CosmeticForms.label(speciesId, v) else "???"
-                    val shape = PixelShape
-                    Column(
-                        Modifier.size(width = 80.dp, height = 92.dp).clip(shape).background(Pixel.Panel).border(Sizes.Line, Pixel.Border, shape)
-                            .semantics(mergeDescendants = true) {
-                                contentDescription = (if (caught) CosmeticForms.label(speciesId, v) else "Unknown variant") + ", " + (if (found) "collected" else "not collected yet") + if (shiny) ", shiny" else ""
-                            },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Sprite(
-                            formId, shiny && found, name, size = 56.dp, silhouette = if (found) null else Color.Black,
-                            cosmetic = v?.let { CosmeticForms.artKey(speciesId, it) },
-                        )
-                        Text(
-                            name, Modifier.padding(horizontal = Spacing.XS),
-                            style = MaterialTheme.typography.labelMedium, color = if (found) Pixel.Ink else Pixel.InkSoft,
-                            maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+    app.pokeplan.ui.theme.ContentGroup("Variants", gap = Spacing.S) {
+        Text("${all.count { (speciesId to it) in held }} of ${all.size} collected", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            all.forEach { v ->
+                val caught = (speciesId to v) in held
+                val found = if (shiny) (speciesId to v) in heldShiny else caught
+                val name = if (caught) CosmeticForms.label(speciesId, v) else "???"
+                val shape = PixelShape
+                Column(
+                    Modifier.size(width = 80.dp, height = 92.dp).clip(shape).background(Pixel.Panel).border(Sizes.Line, Pixel.Border, shape)
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = (if (caught) CosmeticForms.label(speciesId, v) else "Unknown variant") + ", " + (if (found) "collected" else "not collected yet") + if (shiny) ", shiny" else ""
+                        },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Sprite(
+                        formId, shiny && found, name, size = 56.dp, silhouette = if (found) null else Color.Black,
+                        cosmetic = v?.let { CosmeticForms.artKey(speciesId, it) },
+                    )
+                    Text(
+                        name, Modifier.padding(horizontal = Spacing.XS),
+                        style = MaterialTheme.typography.labelMedium, color = if (found) Pixel.Ink else Pixel.InkSoft,
+                        maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
@@ -407,12 +402,10 @@ private fun VariantsBox(model: AppModel, speciesId: Int, shiny: Boolean) {
 @Composable
 private fun CaughtAbout(s: SpeciesInfo, form: FormInfo, cosmetic: String?) {
     val id = s.id
-    GroupBox {
-        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text(s.genus, style = MaterialTheme.typography.titleMedium)
-            Text("Height ${tenths(s.heightDm, "m")}, weight ${tenths(s.weightHg, "kg")}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            Text(Dex.entry(id), style = MaterialTheme.typography.bodyLarge)
-        }
+    app.pokeplan.ui.theme.ContentGroup(gap = Spacing.S) {
+        Text(s.genus, style = MaterialTheme.typography.titleMedium)
+        Text("Height ${tenths(s.heightDm, "m")}, weight ${tenths(s.weightHg, "kg")}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        Text(Dex.entry(id), style = MaterialTheme.typography.bodyLarge)
     }
     LocationBox(id)
     val credit by produceState<String?>(null, form.id, cosmetic) {
@@ -428,40 +421,36 @@ private fun CaughtAbout(s: SpeciesInfo, form: FormInfo, cosmetic: String?) {
 
 @Composable
 private fun CaughtStats(form: FormInfo) {
-    GroupBox("Abilities") {
-        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text(
-                (form.abilities + listOfNotNull(form.hiddenAbility?.let { "$it (hidden)" })).joinToString(", "),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            PixelTitle("Base stats")
-            val base = form.stats
-            listOf(base.hp, base.attack, base.defense, base.spAttack, base.spDefense, base.speed).forEachIndexed { i, v ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    Text(statNames[i], Modifier.size(width = 84.dp, height = 24.dp), style = MaterialTheme.typography.bodyMedium)
-                    Box(Modifier.weight(1f)) { PixelBar(v / 200f, color = if (i == 0) Pixel.Green else Pixel.Tone) }
-                    Text("$v", Modifier.size(width = 44.dp, height = 24.dp), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End)
-                }
+    app.pokeplan.ui.theme.ContentGroup("Abilities", gap = Spacing.S) {
+        Text(
+            (form.abilities + listOfNotNull(form.hiddenAbility?.let { "$it (hidden)" })).joinToString(", "),
+            style = MaterialTheme.typography.bodyLarge,
+        )
+        app.pokeplan.ui.theme.SectionLabel("Base stats")
+        val base = form.stats
+        listOf(base.hp, base.attack, base.defense, base.spAttack, base.spDefense, base.speed).forEachIndexed { i, v ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                Text(statNames[i], Modifier.size(width = 84.dp, height = 24.dp), style = MaterialTheme.typography.bodyMedium)
+                Box(Modifier.weight(1f)) { PixelBar(v / 200f, color = if (i == 0) Pixel.Green else Pixel.Tone) }
+                Text("$v", Modifier.size(width = 44.dp, height = 24.dp), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End)
             }
-            Text("Total ${base.total}", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End)
         }
+        Text("Total ${base.total}", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.End)
     }
 }
 
 @Composable
 private fun CaughtLine(model: AppModel, id: Int, open: (Int) -> Unit) {
     val line = Dex.lineEvolutions(id)
-    if (line.isNotEmpty()) GroupBox("Evolution") {
-        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            line.forEach { e ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    LineMember(model, e.from, current = e.from == id, open)
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("▸", style = MaterialTheme.typography.titleMedium, color = Pixel.InkSoft)
-                        Text(EvolutionRules.howTo(e), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft, textAlign = TextAlign.Center)
-                    }
-                    LineMember(model, e.to, current = e.to == id, open)
+    if (line.isNotEmpty()) app.pokeplan.ui.theme.ContentGroup("Evolution", gap = Spacing.S) {
+        line.forEach { e ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                LineMember(model, e.from, current = e.from == id, open)
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("▸", style = MaterialTheme.typography.titleMedium, color = Pixel.InkSoft)
+                    Text(EvolutionRules.howTo(e), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft, textAlign = TextAlign.Center)
                 }
+                LineMember(model, e.to, current = e.to == id, open)
             }
         }
     }
@@ -471,13 +460,11 @@ private fun CaughtLine(model: AppModel, id: Int, open: (Int) -> Unit) {
 private fun LocationBox(speciesId: Int) {
     val spots = remember(speciesId) { DexLocations.of(speciesId) }
     if (spots.isEmpty()) return
-    GroupBox("Where to find") {
-        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            spots.forEach { spot ->
-                Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                    Text(spot.place, style = MaterialTheme.typography.titleMedium)
-                    Text(spot.how, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                }
+    app.pokeplan.ui.theme.ContentGroup("Where to find", gap = Spacing.S) {
+        spots.forEach { spot ->
+            Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                Text(spot.place, style = MaterialTheme.typography.titleMedium)
+                Text(spot.how, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
         }
     }

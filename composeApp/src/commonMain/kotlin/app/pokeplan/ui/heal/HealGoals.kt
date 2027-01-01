@@ -45,7 +45,6 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelBar
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.screens.PixelDropdown
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
 import kotlin.math.roundToInt
 
@@ -94,7 +93,7 @@ internal fun GoalsPage(model: AppModel) {
         }
         val targets = data.settings.foodTargets
         if (targets.isNotEmpty()) Column {
-            PixelTitle("Food today")
+            app.pokeplan.ui.theme.SectionLabel("Food today")
             val total = FoodRules.total(FoodRules.onDay(data, today).map { it.total })
             targets.entries.sortedBy { it.key.ordinal }.forEach { (nutrient, target) ->
                 val done = total.known[nutrient]
