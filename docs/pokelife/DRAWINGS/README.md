@@ -69,3 +69,4 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 | `home`, `frames` | Built (Home); REP-177 (fewer frames in BASE, CARE, LINK and WORLD) | `screens/Home.kt`, every module page | - |
 | `ai-import` | Built | `screens/AiPromptPage.kt`, `ShareScreen.kt` | The prompt page is built; the third frame is Add to PokéLife instead |
 | `calendar-widget` | REP-227, built | `launcher/LauncherWidgets.kt` | The box is the launcher's dialogue box in Plan's orange, not a plain near-black panel (owner, 1 January 2027) |
+| `cooking-creator` | Built | `base/CookingCreatorUI.kt`, `CookingLibraryUI.kt` | My kitchen is a group at the top of Explore; servings scaling marks are chips; parts also keep a Summary field |
