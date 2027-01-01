@@ -112,7 +112,7 @@ internal fun WorldGameCornerView(model: AppModel, onBack: () -> Unit) {
     LaunchedEffect(game) { scroll.scrollTo(0) }
     SectionScaffold(
         open?.title ?: "Game Corner", if (open == null) "${Game.entries.size} games" else world.gameBest[open.name.lowercase()]?.takeIf { it > 0 }?.let { "Best $it" } ?: open.short,
-        onBack = if (open == null) onBack else ::leave, color = Module.WORLD.look.header, scroll = false, region = true,
+        onBack = if (open == null) onBack else ::leave, color = Module.WORLD.look.header, scroll = false,
     ) {
         Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = if (open == null) Spacing.L else Spacing.S, vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (open == null) {

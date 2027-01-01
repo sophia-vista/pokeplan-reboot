@@ -51,7 +51,6 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelIconButton
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.theme.title
@@ -143,7 +142,7 @@ internal fun QuickAddBox(model: AppModel, addTo: AddTo, listId: String? = null, 
     }
     val body: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            if (titled) PixelTitle("Quick actions")
+            if (titled) app.pokeplan.ui.theme.SectionLabel("Quick actions")
             PixelField(
                 text, { text = it }, Modifier.fillMaxWidth().focusRequester(focus), singleLine = true,
                 placeholder = "Add a task (date, #list)", visualTransformation = marked,

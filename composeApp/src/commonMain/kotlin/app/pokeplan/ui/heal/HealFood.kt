@@ -277,7 +277,7 @@ private fun FoodTableImport(model: AppModel) {
     val chooser = model.textFiles ?: return
     var found by remember { mutableStateOf<FoodTableRead.Read?>(null) }
     Column {
-        PixelTitle("Food tables")
+        app.pokeplan.ui.theme.SectionLabel("Food tables")
         val size = model.healData.foodTable.size
         Line("Import a food table", if (size == 0) "A CSV file on this phone" else "$size foods, found by search", onClick = {
             chooser.choose { _, text, problem ->
@@ -433,7 +433,7 @@ private fun PortionChoice(serving: String, typed: String, onTyped: (String) -> U
     var other by remember { mutableStateOf(number(typed) !in listOf(0.5, 1.0, 2.0)) }
     val picked = number(typed).takeIf { !other }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        PixelTitle("Portion")
+        app.pokeplan.ui.theme.SectionLabel("Portion")
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
             listOf(Triple(0.5, "Half", 1f), Triple(1.0, portionLabel(serving, 1), 1f), Triple(2.0, portionLabel(serving, 2), 1.25f)).forEach { (v, label, wide) ->
                 val on = picked == v

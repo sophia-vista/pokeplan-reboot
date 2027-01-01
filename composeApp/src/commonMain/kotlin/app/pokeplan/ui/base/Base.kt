@@ -737,7 +737,7 @@ private fun ItemsPage(model: AppModel, onOpen: (String) -> Unit) {
     var showArchived by remember { mutableStateOf(false) }
     val assets = data.assets.filter { !it.archived }
     val archivedAssets = data.assets.filter { it.archived }
-    if (assets.isEmpty()) PixelTitle("No belongings yet")
+    if (assets.isEmpty()) app.pokeplan.ui.screens.EmptyState("No belongings yet")
     else GroupBox {
         assets.forEachIndexed { i, a ->
             if (i > 0) Rule()
@@ -1333,10 +1333,8 @@ private fun RockFind(model: AppModel) {
     if (!model.baseData.settings.progression) return
     val store = model.store
     store.data.rockFind?.takeIf { it.day == store.streakDay }?.let { find ->
-        GroupBox("Rock digging") {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                Text("You dug up: ${Items.name(find.itemId)}. Revive it in World.", style = MaterialTheme.typography.bodyMedium)
-            }
+        app.pokeplan.ui.theme.ContentGroup("Rock digging", gap = Spacing.S) {
+            Text("You dug up: ${Items.name(find.itemId)}. Revive it in World.", style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

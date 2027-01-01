@@ -709,6 +709,17 @@ class ScreenshotTest {
         render("world-map-kanto-list", height = 9000, frames = 40) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
     }
 
+    @Test
+    fun worldMapPage() {
+        val store = started()
+        for (dark in listOf(false, true)) for ((name, taps) in listOf("page" to emptyArray<String>(), "place" to arrayOf("Viridian Forest"), "more" to arrayOf("More in Kanto"), "lookout" to arrayOf("More in Kanto", "Lookout"))) {
+            val model = AppModel(store)
+            model.worldSection = app.pokeplan.ui.world.WorldSection.EXPLORE
+            model.worldLayer = app.pokeplan.world.WorldLayer.KANTO
+            render("world-map-$name-${if (dark) "dark" else "light"}", frames = 40, interact = pressing(*taps)) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
+        }
+    }
+
     private fun worldMenuModel(): AppModel {
         pinDay()
         val store = started()
@@ -1825,6 +1836,7 @@ class ScreenshotTest {
         store.grant("rare-candy", 12)
         store.grant("berry-sweet", 2)
         val storage = MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), store.data))
+        clock.millis += GameStore.EVENT_MILLIS
         render("home-rewards") { App(storage, focusTab = true, fixedClock = clock) }
     }
 
@@ -2759,10 +2771,10 @@ class ScreenshotTest {
     }
 
     /** The About page and its Updates box in each state a player can meet. */
-    private fun meAbout(name: String, dark: Boolean = false, downloaded: Boolean = false, allowInstall: Boolean = true, release: UpdateRelease? = null) {
+    private fun meAbout(name: String, dark: Boolean = false, page: Int = 10, downloaded: Boolean = false, allowInstall: Boolean = true, release: UpdateRelease? = null) {
         val model = AppModel(storeWithTeam(), updates = fakeUpdates(release, downloaded, allowInstall))
         render(name, height = 1400) {
-            PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.MeScreen(model, 9) } }
+            PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.screens.MeScreen(model, page) } }
         }
     }
 
@@ -2770,7 +2782,7 @@ class ScreenshotTest {
     fun meAboutPage() = meAbout("me-about")
 
     @Test
-    fun meAboutPageDark() = meAbout("me-about-dark", dark = true)
+    fun meAboutPageDark() = listOf("me-about-dark" to 10, "me-credits-dark" to 16, "me-changes-dark" to 17).forEach { (name, page) -> meAbout(name, dark = true, page = page) }
 
     /** A release one minor version above the one this build says it is, so the screenshots stay an update after a bump. */
     private fun newerRelease(): UpdateRelease {
@@ -4609,7 +4621,7 @@ class ScreenshotTest {
     @Test
     fun componentGallery() {
         for ((suffix, dark, scale) in listOf(Triple("", false, 1f), Triple("-dark", true, 1f), Triple("-xl", false, 1.3f))) {
-            render("components$suffix", height = 4800, fontScale = scale) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { Gallery() } } }
+            render("components$suffix", width = GALLERY_COLUMNS * GALLERY_COLUMN_DP * 3 / 2, height = if (scale > 1f) 2850 else 2560, fontScale = scale) { PixelTheme(dark) { ComponentGallery() } }
         }
     }
 
@@ -4636,64 +4648,6 @@ class ScreenshotTest {
             render("task-long-${if (scale > 1f) "xl" else "page"}", height = 1400, fontScale = scale, frames = 20) {
                 PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.plan.TaskPage(model, task.id, onFocus = {}) } }
             }
-        }
-    }
-
-    @Composable
-    private fun Gallery() {
-        val A = androidx.compose.foundation.layout.Arrangement
-        val states = listOf("Rest" to app.pokeplan.ui.theme.KeyPreview(app.pokeplan.ui.theme.KeyState.Rest), "Hover" to app.pokeplan.ui.theme.KeyPreview(app.pokeplan.ui.theme.KeyState.Hovered),
-            "Press" to app.pokeplan.ui.theme.KeyPreview(app.pokeplan.ui.theme.KeyState.Pressed), "Focus" to app.pokeplan.ui.theme.KeyPreview(app.pokeplan.ui.theme.KeyState.Rest, focused = true),
-            "Off" to app.pokeplan.ui.theme.KeyPreview(app.pokeplan.ui.theme.KeyState.Disabled), "Load" to app.pokeplan.ui.theme.KeyPreview(app.pokeplan.ui.theme.KeyState.Loading))
-        androidx.compose.foundation.layout.Column(Modifier.padding(Spacing.L), verticalArrangement = A.spacedBy(Spacing.S)) {
-            for ((name, color) in listOf("Blue" to Pixel.Blue, "Green" to Pixel.Green, "Red" to Pixel.Danger, "Yellow" to Pixel.Yellow, "Neutral" to Pixel.InkSoft)) {
-                Text(name, style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
-                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = A.spacedBy(Spacing.XS)) {
-                    states.forEach { (label, pv) -> app.pokeplan.ui.theme.PixelButton(label, {}, color = color, preview = pv, enabled = pv.state != app.pokeplan.ui.theme.KeyState.Disabled) }
-                }
-            }
-            Text("Main key", style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
-            for (color in listOf(Pixel.Blue, Pixel.Green, Pixel.Yellow, Pixel.InkSoft) + app.pokeplan.ui.theme.ModuleAccent.entries.map { it.accent }) {
-                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = A.spacedBy(Spacing.XS)) {
-                    states.forEach { (label, pv) -> app.pokeplan.ui.theme.PixelButton(label, {}, color = color, preview = pv, enabled = pv.state != app.pokeplan.ui.theme.KeyState.Disabled, main = true) }
-                }
-            }
-            Text("Ticks (to do, done, off)", style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
-            Row(horizontalArrangement = A.spacedBy(Spacing.S)) {
-                listOf(Pixel.Green, Pixel.InkSoft).forEach { c ->
-                    app.pokeplan.ui.theme.TickButton("To do", {}, c); app.pokeplan.ui.theme.TickButton("Done", {}, c, done = true)
-                    app.pokeplan.ui.theme.TickButton("Off", {}, c, enabled = false); app.pokeplan.ui.theme.TickButton("Done, off", {}, c, done = true, enabled = false)
-                }
-            }
-            Text("Compact", style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
-            Row(horizontalArrangement = A.spacedBy(Spacing.S)) {
-                app.pokeplan.ui.theme.PixelButton("Add", {}, compact = true); app.pokeplan.ui.theme.PixelButton("Add", {}, compact = true, enabled = false)
-                app.pokeplan.ui.theme.PixelButton("Back", {}, color = Pixel.InkSoft, compact = true)
-            }
-            Text("Tabs and chips (selected, hover, press, focus, off)", style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
-            Row(horizontalArrangement = A.spacedBy(Spacing.S)) {
-                app.pokeplan.ui.screens.TabButton("Open", false, {}); app.pokeplan.ui.screens.TabButton("Done", true, {}); app.pokeplan.ui.screens.TabButton("Any", false, {}, enabled = false)
-                app.pokeplan.ui.plan.ArrowButton("‹", "Back", true) {}; app.pokeplan.ui.plan.ArrowButton("›", "Next", false) {}
-            }
-            app.pokeplan.ui.screens.PixelDropdown(listOf<String?>(null, "Weekly", "Monthly"), null, { it ?: "All" }, {})
-            app.pokeplan.ui.screens.PixelDropdown(listOf<String?>("Groceries and household supplies for the month"), "Groceries and household supplies for the month", { it ?: "" }, {})
-            app.pokeplan.ui.plan.Segmented(listOf("Day", "Week", "Month"), 1) {}
-            Text("Rows", style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
-            app.pokeplan.ui.theme.ChoiceRow(true, {}) { Text("Chosen") }
-            app.pokeplan.ui.theme.ChoiceRow(false, {}) { Text("Not chosen") }
-            app.pokeplan.ui.theme.ToggleRow("A setting", true, detail = "On") {}
-            app.pokeplan.ui.theme.ToggleRow("A setting", false) {}
-            app.pokeplan.ui.theme.ListRow(onClick = {}) { Text("A list row") }
-            Text("Notices and chips", style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
-            app.pokeplan.ui.theme.NoticeTone.entries.forEach { app.pokeplan.ui.theme.Notice("A ${it.name.lowercase()} notice.", tone = it) }
-            app.pokeplan.ui.theme.StatChip("12", { Text("★") })
-            Text("Text fields (rest, placeholder, error, off, read-only)", style = androidx.compose.material3.MaterialTheme.typography.bodyMedium)
-            app.pokeplan.ui.theme.PixelField("Some text", {}, Modifier.fillMaxWidth(), singleLine = true, label = "Title", helper = "Up to 60 letters")
-            app.pokeplan.ui.theme.PixelField("", {}, Modifier.fillMaxWidth(), singleLine = true, placeholder = "Add a task")
-            app.pokeplan.ui.theme.PixelField("", {}, Modifier.fillMaxWidth(), singleLine = true, label = "Title", error = "Give it a name")
-            app.pokeplan.ui.theme.PixelField("Locked", {}, Modifier.fillMaxWidth(), singleLine = true, label = "Title", enabled = false)
-            app.pokeplan.ui.theme.PixelField("Read only", {}, Modifier.fillMaxWidth(), singleLine = true, readOnly = true)
-            app.pokeplan.ui.theme.PixelBar(0.6f)
         }
     }
 

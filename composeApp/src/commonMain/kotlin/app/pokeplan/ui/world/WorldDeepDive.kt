@@ -252,7 +252,7 @@ internal fun DeepDiveView(model: AppModel, onBack: () -> Unit) {
 
     val inside = state?.takeIf { !camp && !picking }
     SectionScaffold(
-        "Guild Expedition", inside?.let(::diveLine), onBack = onBack, color = Module.WORLD.look.header, scroll = false, region = true,
+        "Guild Expedition", inside?.let(::diveLine), onBack = onBack, color = Module.WORLD.look.header, scroll = false,
         trailing = { inside?.let { DivePurse(it) } },
         note = if (inside == null) app.pokeplan.ui.theme.HeaderNote() else app.pokeplan.ui.theme.HeaderNote(inside.belly <= DeepDive.PECKISH, "Show your upgrades") { listing = !listing },
     ) {

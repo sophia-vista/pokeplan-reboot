@@ -74,60 +74,58 @@ internal fun BulkBar(model: AppModel, tasks: List<Task>, selected: Set<String>, 
     val canArchive = chosen.any(TaskRules::canArchive)
     val canDone = chosen.any { it.isOpen }
     val canDelete = chosen.any { !it.ownedElsewhere }
-    GroupBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text(if (selected.isEmpty()) "Tick tasks" else "${selected.size} ticked", style = MaterialTheme.typography.titleSmall)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                TabButton("Move to list", menu == BulkMenu.LIST, { menu = if (menu == BulkMenu.LIST) null else BulkMenu.LIST }, enabled = chosen.isNotEmpty())
-                TabButton("Plan for", menu == BulkMenu.DAY, { menu = if (menu == BulkMenu.DAY) null else BulkMenu.DAY }, enabled = chosen.isNotEmpty())
-                PixelButton("Done", {
-                    val ids = chosen.filter { it.isOpen }.map { it.id }
-                    val did = store.completeTasks(ids).filter { it.done.state != it.original.state }.map { it.original.id }
-                    if (did.isNotEmpty()) {
-                        model.effect(app.pokeplan.ui.Sfx.SELECT)
-                        model.offerUndo(if (did.size == 1) "1 task done" else "${did.size} tasks done") { store.undoCompletions(did) }
-                    }
-                    onDone()
-                }, enabled = canDone, color = Pixel.Green, compact = true)
-                PixelButton("Archive", {
-                    val did = store.archiveTasks(selected)
-                    if (did.isNotEmpty()) model.offerUndo("Archived ${did.size}") { store.unarchiveTasks(did) }
-                    onDone()
-                }, enabled = canArchive, color = Pixel.InkSoft, compact = true)
-                PixelButton("Delete", {
-                    val did = store.deleteTasks(selected)
-                    if (did.isNotEmpty()) model.offerUndo("Deleted ${did.size}") { store.restoreTasks(did) }
-                    onDone()
-                }, enabled = canDelete, color = Pixel.InkSoft, compact = true)
-            }
-            when (menu) {
-                BulkMenu.LIST -> FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    (store.activeLists.map { it.id to it.name } + (null to "No list")).forEach { (id, name) ->
-                        TabButton(name, false, {
-                            val before = chosen
-                            store.moveTasksToList(selected, id)
-                            model.offerUndo("Moved ${before.size} to $name") { store.restoreTaskStates(before) }
-                            onDone()
-                        })
-                    }
+    app.pokeplan.ui.theme.ContentGroup {
+        Text(if (selected.isEmpty()) "Tick tasks" else "${selected.size} ticked", style = MaterialTheme.typography.titleSmall)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            TabButton("Move to list", menu == BulkMenu.LIST, { menu = if (menu == BulkMenu.LIST) null else BulkMenu.LIST }, enabled = chosen.isNotEmpty())
+            TabButton("Plan for", menu == BulkMenu.DAY, { menu = if (menu == BulkMenu.DAY) null else BulkMenu.DAY }, enabled = chosen.isNotEmpty())
+            PixelButton("Done", {
+                val ids = chosen.filter { it.isOpen }.map { it.id }
+                val did = store.completeTasks(ids).filter { it.done.state != it.original.state }.map { it.original.id }
+                if (did.isNotEmpty()) {
+                    model.effect(app.pokeplan.ui.Sfx.SELECT)
+                    model.offerUndo(if (did.size == 1) "1 task done" else "${did.size} tasks done") { store.undoCompletions(did) }
                 }
-                BulkMenu.DAY -> FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    val today = store.today
-                    val keys = PlanDays.presets(today).map { (name, days) -> Triple(name, today.plus(DatePeriod(days = days)), false) }
-                    (keys.take(1) + Triple("This evening", today, true) + keys.drop(1) + Triple("No date", null, false)).forEach { (name, day, evening) ->
-                        TabButton(name, false, {
-                            val before = chosen
-                            store.planTasksFor(selected, day)
-                            store.data.tasks.filter { it.id in selected && it.isOpen }.forEach {
-                                store.updateTask(it.copy(evening = evening, plannedTime = if (evening) null else it.plannedTime))
-                            }
-                            model.offerUndo("Planned ${before.size}: $name") { store.restoreTaskStates(before) }
-                            onDone()
-                        })
-                    }
+                onDone()
+            }, enabled = canDone, color = Pixel.Green, compact = true)
+            PixelButton("Archive", {
+                val did = store.archiveTasks(selected)
+                if (did.isNotEmpty()) model.offerUndo("Archived ${did.size}") { store.unarchiveTasks(did) }
+                onDone()
+            }, enabled = canArchive, color = Pixel.InkSoft, compact = true)
+            PixelButton("Delete", {
+                val did = store.deleteTasks(selected)
+                if (did.isNotEmpty()) model.offerUndo("Deleted ${did.size}") { store.restoreTasks(did) }
+                onDone()
+            }, enabled = canDelete, color = Pixel.InkSoft, compact = true)
+        }
+        when (menu) {
+            BulkMenu.LIST -> FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                (store.activeLists.map { it.id to it.name } + (null to "No list")).forEach { (id, name) ->
+                    TabButton(name, false, {
+                        val before = chosen
+                        store.moveTasksToList(selected, id)
+                        model.offerUndo("Moved ${before.size} to $name") { store.restoreTaskStates(before) }
+                        onDone()
+                    })
                 }
-                null -> {}
             }
+            BulkMenu.DAY -> FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                val today = store.today
+                val keys = PlanDays.presets(today).map { (name, days) -> Triple(name, today.plus(DatePeriod(days = days)), false) }
+                (keys.take(1) + Triple("This evening", today, true) + keys.drop(1) + Triple("No date", null, false)).forEach { (name, day, evening) ->
+                    TabButton(name, false, {
+                        val before = chosen
+                        store.planTasksFor(selected, day)
+                        store.data.tasks.filter { it.id in selected && it.isOpen }.forEach {
+                            store.updateTask(it.copy(evening = evening, plannedTime = if (evening) null else it.plannedTime))
+                        }
+                        model.offerUndo("Planned ${before.size}: $name") { store.restoreTaskStates(before) }
+                        onDone()
+                    })
+                }
+            }
+            null -> {}
         }
     }
 }

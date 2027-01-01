@@ -85,7 +85,6 @@ import app.pokeplan.ui.display
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelBar
 import app.pokeplan.ui.theme.PixelField
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.LoadingOverlay
 import app.pokeplan.ui.theme.NoticeTone
 import app.pokeplan.ui.theme.Notice
@@ -754,21 +753,17 @@ private fun VolumeRow(label: String, value: Int, onChange: (Int) -> Unit) {
 }
 
 @Composable
-internal fun AboutCard(model: AppModel) {
-    SettingsSection("About") {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-            Text("PokéLife ${AppVersion.display}", style = MaterialTheme.typography.bodyLarge)
-            Text(
-                "A private fan project. Pokémon names, sprites and sounds belong to Nintendo, Game Freak and The Pokémon Company.", // copy-ok: warning or legal
-                style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
-            )
-            var credits by remember { mutableStateOf(false) }
-            PixelButton(if (credits) "Hide credits" else "Credits", { credits = !credits }, Modifier.fillMaxWidth())
-            if (credits) CreditsList()
-            var changes by remember { mutableStateOf(false) }
-            PixelButton(if (changes) "Hide changes" else "What's new", { changes = !changes }, Modifier.fillMaxWidth())
-            if (changes) ChangelogList()
-        }
+internal fun AboutCard(model: AppModel, credits: () -> Unit, changes: () -> Unit) {
+    app.pokeplan.ui.theme.ContentGroup(gap = Spacing.S) {
+        Text("PokéLife ${AppVersion.display}", style = MaterialTheme.typography.titleSmall)
+        Text(
+            "A private fan project. Pokémon names, sprites and sounds belong to Nintendo, Game Freak and The Pokémon Company.", // copy-ok: warning or legal
+            style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
+        )
+    }
+    SettingsSection {
+        MeLine("What's new", "", onClick = changes)
+        MeLine("Credits", "", onClick = credits)
     }
     UpdatesCard(model)
 }
@@ -822,56 +817,54 @@ private fun UpdatesCard(model: AppModel) {
         }
     }
 
-    SettingsSection("Updates") {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            when (val state = ui) {
-                UpdateUi.Idle, UpdateUi.Checking -> Text("Checking for updates…", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                UpdateUi.Latest -> {
-                    Text("Up to date.", style = MaterialTheme.typography.bodyLarge)
-                    PixelButton("Check again", { checkAgain() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+    app.pokeplan.ui.theme.ContentGroup("Updates") {
+        when (val state = ui) {
+            UpdateUi.Idle, UpdateUi.Checking -> Text("Checking for updates…", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            UpdateUi.Latest -> {
+                Text("Up to date.", style = MaterialTheme.typography.bodyLarge)
+                PixelButton("Check again", { checkAgain() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+            }
+            is UpdateUi.Available -> {
+                val patch = state.release.patchFor(AppVersion.NAME, AppVersion.BUILD.toLong())
+                val size = updateSize(patch?.sizeBytes ?: state.release.sizeBytes)
+                Text(if (size.isEmpty()) "PokéLife ${state.release.version} is out." else "PokéLife ${state.release.version} is out, $size.", style = MaterialTheme.typography.bodyLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+                    PixelButton("Download", {
+                        scope.launch {
+                            ui = UpdateUi.Downloading(state.release, 0)
+                            val ok = updates.download(state.release) { percent -> ui = UpdateUi.Downloading(state.release, percent) }
+                            ui = if (ok) UpdateUi.Ready(state.release) else UpdateUi.Problem(updates.problem ?: "The download stopped.")
+                        }
+                    }, Modifier.weight(1f), Pixel.Tone, compact = true)
+                    PixelButton("Release notes", { updates.openReleasePage(state.release) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                 }
-                is UpdateUi.Available -> {
-                    val patch = state.release.patchFor(AppVersion.NAME, AppVersion.BUILD.toLong())
-                    val size = updateSize(patch?.sizeBytes ?: state.release.sizeBytes)
-                    Text(if (size.isEmpty()) "PokéLife ${state.release.version} is out." else "PokéLife ${state.release.version} is out, $size.", style = MaterialTheme.typography.bodyLarge)
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-                        PixelButton("Download", {
-                            scope.launch {
-                                ui = UpdateUi.Downloading(state.release, 0)
-                                val ok = updates.download(state.release) { percent -> ui = UpdateUi.Downloading(state.release, percent) }
-                                ui = if (ok) UpdateUi.Ready(state.release) else UpdateUi.Problem(updates.problem ?: "The download stopped.")
+            }
+            is UpdateUi.Downloading -> {
+                Text("Downloading ${state.percent}%", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                PixelBar(state.percent / 100f, label = "Downloading ${state.percent}%")
+            }
+            UpdateUi.Installing -> Text("Installing…", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            is UpdateUi.Ready -> {
+                Text("PokéLife ${state.release.version} is downloaded.", style = MaterialTheme.typography.bodyLarge)
+                if (allowed) {
+                    PixelButton("Install update", {
+                        scope.launch {
+                            ui = UpdateUi.Installing
+                            if (!updates.install(state.release)) {
+                                // The permission can be revoked between screens; then the box shows the settings key instead.
+                                allowed = updates.canInstall()
+                                ui = if (allowed) UpdateUi.Problem(updates.problem ?: "The installer did not open.") else UpdateUi.Ready(state.release)
                             }
-                        }, Modifier.weight(1f), Pixel.Tone, compact = true)
-                        PixelButton("Release notes", { updates.openReleasePage(state.release) }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                    }
+                        }
+                    }, Modifier.fillMaxWidth(), Pixel.Tone)
+                } else {
+                    Text("Allow app installs first.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning)
+                    PixelButton("Open settings", { updates.openInstallSettings() }, Modifier.fillMaxWidth(), Pixel.Tone)
                 }
-                is UpdateUi.Downloading -> {
-                    Text("Downloading ${state.percent}%", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-                    PixelBar(state.percent / 100f, label = "Downloading ${state.percent}%")
-                }
-                UpdateUi.Installing -> Text("Installing…", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                is UpdateUi.Ready -> {
-                    Text("PokéLife ${state.release.version} is downloaded.", style = MaterialTheme.typography.bodyLarge)
-                    if (allowed) {
-                        PixelButton("Install update", {
-                            scope.launch {
-                                ui = UpdateUi.Installing
-                                if (!updates.install(state.release)) {
-                                    // The permission can be revoked between screens; then the box shows the settings key instead.
-                                    allowed = updates.canInstall()
-                                    ui = if (allowed) UpdateUi.Problem(updates.problem ?: "The installer did not open.") else UpdateUi.Ready(state.release)
-                                }
-                            }
-                        }, Modifier.fillMaxWidth(), Pixel.Tone)
-                    } else {
-                        Text("Allow app installs first.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning)
-                        PixelButton("Open settings", { updates.openInstallSettings() }, Modifier.fillMaxWidth(), Pixel.Tone)
-                    }
-                }
-                is UpdateUi.Problem -> {
-                    Text(state.text, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
-                    PixelButton("Try again", { checkAgain() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                }
+            }
+            is UpdateUi.Problem -> {
+                Text(state.text, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
+                PixelButton("Try again", { checkAgain() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             }
         }
     }
@@ -921,7 +914,7 @@ internal fun PlanSettings(model: AppModel) {
         return
     }
     UpTo { page = null }
-    PixelTitle(open.label, Modifier.semantics { heading() })
+    app.pokeplan.ui.theme.SectionLabel(open.label)
     when (open) {
         PlanPrefs.TASKS -> {
             SettingsSection { SettingBlock { ListsSettings(model) } }
@@ -971,14 +964,6 @@ private fun WorldRestart(model: AppModel) {
             else PixelButton("Restart WORLD", { asking = true; note = null }, Modifier.fillMaxWidth(), Pixel.InkSoft, loading = busy, enabled = !busy)
             note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
         }
-    }
-}
-
-@Composable
-internal fun GlyphTitle(text: String, glyph: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        app.pokeplan.ui.Glyph(glyph, Pixel.Ink, description = null)
-        PixelTitle(text)
     }
 }
 

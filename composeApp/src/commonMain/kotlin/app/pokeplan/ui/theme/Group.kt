@@ -71,6 +71,17 @@ fun GroupBox(
     }
 }
 
+@Composable
+fun ContentGroup(
+    title: String? = null, modifier: Modifier = Modifier, trail: String? = null, footer: String? = null, gap: Dp = Spacing.M,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val air = if (LocalInBox.current) 0.dp else Spacing.S
+    GroupBox(title, modifier, trail, footer) {
+        Column(Modifier.fillMaxWidth().padding(vertical = air), verticalArrangement = Arrangement.spacedBy(gap), content = content)
+    }
+}
+
 val LocalInBox = compositionLocalOf { false }
 
 private class GroupEdges {

@@ -31,7 +31,7 @@ internal val CREDITS: List<Credit> = listOf(
 
 @Composable
 internal fun CreditsList() {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
         CREDITS.forEach { c ->
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 Text(c.what, style = MaterialTheme.typography.bodyLarge)

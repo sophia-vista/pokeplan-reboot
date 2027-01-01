@@ -244,7 +244,7 @@ internal fun RescueBaseView(model: AppModel, onBack: () -> Unit) {
     val atWork = place == Place.GATHER || place == Place.BATTLE
     val job = if (place == Place.BATTLE) RescueJob.BATTLE else RescueJob.GATHER
     SectionScaffold(
-        "Rescue Base", "+${short(RescueBase.applesPerSecond(state))} Apples/s", onBack = onBack, color = Module.WORLD.look.header, scroll = false, region = true,
+        "Rescue Base", "+${short(RescueBase.applesPerSecond(state))} Apples/s", onBack = onBack, color = Module.WORLD.look.header, scroll = false,
         trailing = {
             if (!large) Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) { Stock(APPLE, short(state.apples), "Apples"); Stock(STONE, short(state.stones), "Stones") }
         },

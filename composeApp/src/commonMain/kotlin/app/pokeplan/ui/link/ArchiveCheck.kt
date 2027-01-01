@@ -30,21 +30,19 @@ internal fun integrityLines(r: IntegrityReport): List<String> = listOfNotNull(
 @Composable
 internal fun ArchiveCheckBox(model: AppModel) {
     var report by remember { mutableStateOf<IntegrityReport?>(null) }
-    GroupBox("Archive check") {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelButton("Check my archive", { report = model.link.checkIntegrity() }, Modifier.fillMaxWidth(), ModuleAccent.LINK.accent, compact = true)
-            report?.let { r ->
-                if (r.isClean) Text("Everything is in order.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                else {
-                    integrityLines(r).forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink) }
-                    if (r.fixable > 0) PixelButton("Fix them", {
-                        val before = model.linkData
-                        model.link.repair()
-                        report = model.link.checkIntegrity()
-                        val undo = model.link.undoTo(before)
-                        model.offerUndo("Fixed the archive") { undo(); report = null }
-                    }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                }
+    app.pokeplan.ui.theme.ContentGroup("Archive check") {
+        PixelButton("Check my archive", { report = model.link.checkIntegrity() }, Modifier.fillMaxWidth(), ModuleAccent.LINK.accent, compact = true)
+        report?.let { r ->
+            if (r.isClean) Text("Everything is in order.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            else {
+                integrityLines(r).forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink) }
+                if (r.fixable > 0) PixelButton("Fix them", {
+                    val before = model.linkData
+                    model.link.repair()
+                    report = model.link.checkIntegrity()
+                    val undo = model.link.undoTo(before)
+                    model.offerUndo("Fixed the archive") { undo(); report = null }
+                }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
             }
         }
     }

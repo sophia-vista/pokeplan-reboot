@@ -130,7 +130,7 @@ private fun DayBars(days: List<LocalDate>, counts: List<Int>) {
 private fun Joined(joined: List<OwnedPokemon>) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { PixelTitle("Joined you") }
+            Box(Modifier.weight(1f)) { app.pokeplan.ui.theme.SectionLabel("Joined you") }
             Text("${joined.size} Pokémon", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
         Row(Modifier.fillMaxWidth()) {

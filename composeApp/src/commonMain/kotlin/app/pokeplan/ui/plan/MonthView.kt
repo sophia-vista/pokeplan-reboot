@@ -188,38 +188,36 @@ private fun DayAgenda(
     day: LocalDate, today: LocalDate, events: List<CalendarEvent>, tasks: List<Task>, picked: String?, pick: (String) -> Unit,
     canOpen: Boolean, newEvent: () -> Unit, open: () -> Unit,
 ) {
-    GroupBox {
-        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (day == today) "Today, ${day.dayMonth()}" else day.short(), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
-                if (canOpen) PixelButton("Open day", open, color = Pixel.InkSoft, compact = true)
+    app.pokeplan.ui.theme.ContentGroup {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(if (day == today) "Today, ${day.dayMonth()}" else day.short(), Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleSmall)
+            if (canOpen) PixelButton("Open day", open, color = Pixel.InkSoft, compact = true)
+        }
+        val allDay = events.filter { it.allDay }
+        val timed = events.filter { !it.allDay }.sortedBy { it.start }
+        if (allDay.isEmpty() && timed.isEmpty() && tasks.isEmpty()) {
+            Text("Nothing planned", style = MaterialTheme.typography.bodyLarge)
+            PixelButton("Add event", newEvent, color = Pixel.InkSoft, compact = true)
+            return@ContentGroup
+        }
+        if (allDay.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+            allDay.forEach { AllDayBar(it, it.id == picked, pick) }
+        }
+        timed.forEach { e ->
+            Row(
+                Modifier.fillMaxWidth().then(if (e.isOpenable) Modifier.defaultMinSize(minHeight = Spacing.Target).rowTap("${if (e.isOwn) "Edit" else "Open"} ${e.title}") { pick(e.id) } else Modifier),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
+            ) {
+                Box(Modifier.size(10.dp).background(eventColor(e)))
+                Text(if (e.start.date == day) clock(e.start.time) else "…", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                Text(e.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            val allDay = events.filter { it.allDay }
-            val timed = events.filter { !it.allDay }.sortedBy { it.start }
-            if (allDay.isEmpty() && timed.isEmpty() && tasks.isEmpty()) {
-                Text("Nothing planned", style = MaterialTheme.typography.bodyLarge)
-                PixelButton("Add event", newEvent, color = Pixel.InkSoft, compact = true)
-                return@Column
-            }
-            if (allDay.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                allDay.forEach { AllDayBar(it, it.id == picked, pick) }
-            }
-            timed.forEach { e ->
-                Row(
-                    Modifier.fillMaxWidth().then(if (e.isOpenable) Modifier.defaultMinSize(minHeight = Spacing.Target).rowTap("${if (e.isOwn) "Edit" else "Open"} ${e.title}") { pick(e.id) } else Modifier),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S),
-                ) {
-                    Box(Modifier.size(10.dp).background(eventColor(e)))
-                    Text(if (e.start.date == day) clock(e.start.time) else "…", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                    Text(e.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-            tasks.forEach { t ->
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    Box(Modifier.size(10.dp).border(Sizes.Line, taskColor(t)))
-                    (t.plannedTime ?: t.due?.time)?.let { Text(clock(it), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
-                    Text(t.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
+        }
+        tasks.forEach { t ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                Box(Modifier.size(10.dp).border(Sizes.Line, taskColor(t)))
+                (t.plannedTime ?: t.due?.time)?.let { Text(clock(it), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
+                Text(t.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

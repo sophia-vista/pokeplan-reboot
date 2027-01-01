@@ -122,7 +122,6 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.DigitsField
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelShape
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.theme.ToggleRow
@@ -748,7 +747,7 @@ internal fun MemoryForm(
     val workshop = model.services.images
     var fromVideo by draft.kept("fromVideo") { mutableStateOf(false) }
     FormStack {
-        if (existing == null) PixelTitle("Add a memory")
+        if (existing == null) app.pokeplan.ui.screens.FormHeadline("Add a memory")
         FormGroup {
             PixelField(title, { title = it.take(LinkRules.MEMORY_TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Title", singleLine = true, keyboardOptions = sentenceKeys)
             PixelField(note, { note = it.take(LinkRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", minLines = 2, keyboardOptions = sentenceKeys, long = true)
@@ -853,7 +852,7 @@ internal fun EraForm(model: AppModel, existing: Era?, onDone: () -> Unit) {
     var message by remember(key) { mutableStateOf<String?>(null) }
     var editing by draft.kept("editing") { mutableStateOf<String?>(null) }
     FormStack {
-        if (existing == null) PixelTitle("Add a chapter")
+        if (existing == null) app.pokeplan.ui.screens.FormHeadline("Add a chapter")
         PixelField(title, { title = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Title", singleLine = true, large = true, keyboardOptions = wordKeys)
         GroupBox {
             FormSetting("Note", note, editing, { editing = it }) {

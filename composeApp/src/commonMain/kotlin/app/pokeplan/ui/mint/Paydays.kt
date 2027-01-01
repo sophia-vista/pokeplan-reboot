@@ -30,7 +30,6 @@ import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelIconButton
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.ToggleRow
@@ -45,7 +44,7 @@ internal fun PaydaysAndHolidays(model: AppModel) {
     var newOff by remember { mutableStateOf(today) }
     Column(Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Paydays and holidays")
+            app.pokeplan.ui.theme.SectionLabel("Paydays and holidays")
             ToggleRow("Count Philippine holidays", settings.builtInHolidays) { mint.setBuiltInHolidays(it) }
             PageTabs(listOf(today.year, today.year + 1), year, { "$it" }) { year = it }
             GroupBox("Days off", Modifier.alpha(if (settings.builtInHolidays) 1f else 0.5f)) {

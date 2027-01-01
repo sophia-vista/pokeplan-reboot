@@ -73,7 +73,6 @@ import app.pokeplan.ui.theme.DecimalField
 import app.pokeplan.ui.theme.PixelField
 import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.ToggleRow
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
 import kotlinx.datetime.LocalDate
@@ -146,7 +145,7 @@ internal fun CreditLine(model: AppModel, a: FinancialAccount, tab: Int, problem:
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (tab == 2) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) { PixelTitle("Credit line") }
+                    Box(Modifier.weight(1f)) { app.pokeplan.ui.theme.SectionLabel("Credit line") }
                     PixelButton("?", { howItWorks = true }, Modifier.semantics { contentDescription = "How a card works" }, Pixel.InkSoft, compact = true)
                 }
                 if (a.limitMinor > 0) LabelValueRow("Limit", mint.show(a.limitMinor, a.currency))
@@ -464,7 +463,7 @@ internal fun PlanOptions(model: AppModel, planId: String, problem: (String?) -> 
         if (deleting) {
             val preview = mint.planDeletion(planId)
             if (preview != null) {
-                PixelTitle("It cannot be deleted")
+                app.pokeplan.ui.theme.SectionLabel("It cannot be deleted")
                 preview.purchaseId?.let { id ->
                     data.transactions.firstOrNull { it.id == id }?.let { t ->
                         LabelValueRow("Purchase record", t.payee + ", " + mint.show(t.amountMinor, t.currency), soft = true)
@@ -583,7 +582,7 @@ private fun PurchaseFields(model: AppModel, a: FinancialAccount, startName: Stri
     var line by remember { mutableStateOf<String?>(null) }
     val total = Money.parse(amount, cur)?.takeIf { it > 0 }
     FormStack {
-        if (titled) PixelTitle("Add purchase plan")
+        if (titled) app.pokeplan.ui.screens.FormHeadline("Add purchase plan")
         PixelField(name, { name = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Purchase or order name", singleLine = true, large = true)
         DecimalField(
             amount, { amount = it }, 16, Modifier.fillMaxWidth(), label = "Amount",
@@ -774,7 +773,7 @@ internal fun CardStatementsDueBox(model: AppModel) {
     if (due.isEmpty()) return
     OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Card statements due")
+            app.pokeplan.ui.theme.SectionLabel("Card statements due")
             due.forEach { (account, cycle) ->
                 val state = cycle.state(today)
                 Rule()

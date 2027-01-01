@@ -116,18 +116,16 @@ private fun MethodPanel(model: AppModel, method: PokemonMethod, line: Boolean, f
         FoundRow(model, next.id, if (ready.size > 1) "${method.ready}. ${ready.size} waiting" else method.ready)
         if (!counting) return
     }
-    GroupBox(method.label) {
-        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            if (next == null) waiting.firstOrNull()?.let { e ->
-                val minutes = ((e.readyAtMillis - store.nowMillis + 59_999) / 60_000).coerceAtLeast(1)
-                Text(if (method == PokemonMethod.POKEBLOCK) "Someone comes to the block in $minutes min" else "Someone comes to the tree in $minutes min", style = MaterialTheme.typography.bodyMedium)
-            }
-            if (counting) {
-                val progress = store.methodProgress(method).coerceAtMost(method.needed)
-                val line = "$progress of ${method.needed} ${method.action}"
-                Text(if (waiting.isEmpty()) line else "Next: $line", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                PixelBar(progress.toFloat() / method.needed, color = module.accent, label = line)
-            }
+    app.pokeplan.ui.theme.ContentGroup(method.label, gap = Spacing.S) {
+        if (next == null) waiting.firstOrNull()?.let { e ->
+            val minutes = ((e.readyAtMillis - store.nowMillis + 59_999) / 60_000).coerceAtLeast(1)
+            Text(if (method == PokemonMethod.POKEBLOCK) "Someone comes to the block in $minutes min" else "Someone comes to the tree in $minutes min", style = MaterialTheme.typography.bodyMedium)
+        }
+        if (counting) {
+            val progress = store.methodProgress(method).coerceAtMost(method.needed)
+            val line = "$progress of ${method.needed} ${method.action}"
+            Text(if (waiting.isEmpty()) line else "Next: $line", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            PixelBar(progress.toFloat() / method.needed, color = module.accent, label = line)
         }
     }
 }

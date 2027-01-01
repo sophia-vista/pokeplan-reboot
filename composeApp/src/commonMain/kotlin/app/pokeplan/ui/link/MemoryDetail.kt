@@ -64,10 +64,8 @@ internal fun MemoryDetail(model: AppModel, memory: Memory, onEdit: () -> Unit, o
         }
     }
     androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.theme.LocalOpenSections provides true) {
-        if (photos.isNotEmpty()) GroupBox("Photos") {
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-                PhotoGrid(photos) { openPhotos(model, photos, it) }
-            }
+        if (photos.isNotEmpty()) app.pokeplan.ui.theme.ContentGroup("Photos") {
+            PhotoGrid(photos) { openPhotos(model, photos, it) }
         }
         if (people.isNotEmpty() || chapters.isNotEmpty() || events.isNotEmpty()) GroupBox {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {

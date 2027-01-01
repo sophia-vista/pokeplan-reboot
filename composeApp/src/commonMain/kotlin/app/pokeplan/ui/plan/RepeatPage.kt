@@ -51,7 +51,6 @@ import app.pokeplan.ui.theme.FieldLabel
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.title
 import app.pokeplan.ui.titleCased
@@ -264,7 +263,7 @@ internal fun RepeatPage(model: AppModel, task: Task, close: () -> Unit) {
                 if (!after) {
                     val days = remember(r, series, start, end, weekStart) { nextDays(r, series?.copy(end = end, mode = mode) ?: Recurrence(r, start, end = end), start, store.today, weekStart) }
                     if (days.isNotEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        PixelTitle("Next days")
+                        app.pokeplan.ui.theme.SectionLabel("Next days")
                         Text(days.joinToString(", ") { it.short() }, style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
                     }
                 }

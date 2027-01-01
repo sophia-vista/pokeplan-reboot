@@ -57,9 +57,7 @@ internal fun FootedPage(foot: (@Composable RowScope.() -> Unit)?, content: @Comp
 
 @Composable
 internal fun OpenSection(title: String? = null, content: @Composable () -> Unit) {
-    app.pokeplan.ui.theme.GroupBox(title) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) { content() }
-    }
+    app.pokeplan.ui.theme.ContentGroup(title, gap = Spacing.L) { content() }
 }
 
 internal fun AppModel.refusedSave(reason: String?) = refused(reason ?: "Not saved. Check the entry and try again.")

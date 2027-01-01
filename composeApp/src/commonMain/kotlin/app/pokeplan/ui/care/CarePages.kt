@@ -290,13 +290,11 @@ internal fun CheckInPage(model: AppModel, page: CarePage.CheckIn) {
                     model.haptic()
                 }
             }
-            if (chosen.isNotEmpty()) GroupBox {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
-                    chosen.forEach { e ->
-                        Strength(e.label, feelings[e]) { v ->
-                            picked = picked + e
-                            save(f = if (v == null) feelings - e else feelings + (e to v))
-                        }
+            if (chosen.isNotEmpty()) app.pokeplan.ui.theme.ContentGroup(gap = Spacing.L) {
+                chosen.forEach { e ->
+                    Strength(e.label, feelings[e]) { v ->
+                        picked = picked + e
+                        save(f = if (v == null) feelings - e else feelings + (e to v))
                     }
                 }
             }

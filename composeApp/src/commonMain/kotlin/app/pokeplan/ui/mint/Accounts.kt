@@ -65,7 +65,6 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.DigitsField
 import app.pokeplan.ui.theme.DecimalField
 import app.pokeplan.ui.theme.PixelField
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.ToggleRow
 import kotlinx.datetime.DatePeriod
@@ -577,7 +576,7 @@ private fun ReceiveMoney(model: AppModel, a: FinancialAccount) {
     }
     OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S), horizontalAlignment = Alignment.CenterHorizontally) {
-            PixelTitle("Receive money", Modifier.fillMaxWidth())
+            app.pokeplan.ui.screens.FormHeadline("Receive money", Modifier.fillMaxWidth())
             val desc = if (hide) "Receive money QR code for ${a.name}, hidden" else "Receive money QR code for ${a.name}"
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 if (hide) Box(Modifier.fillMaxWidth(0.7f).aspectRatio(1f).clip(PixelShape).background(Pixel.Border).semantics { contentDescription = desc }, contentAlignment = Alignment.Center) {

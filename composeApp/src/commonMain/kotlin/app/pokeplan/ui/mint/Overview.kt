@@ -101,10 +101,8 @@ private fun BreakdownRow(title: String, note: String, value: String, onClickLabe
 internal fun OverviewCountsBox(model: AppModel) {
     val mint = model.mint
     val settings = model.mintData.settings
-    GroupBox("Overview counts") {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            PixelDropdown(app.pokeplan.mint.OverviewWindow.entries.toList(), settings.overviewWindow, { it?.label ?: "" }, { w -> if (w != null) mint.setOverviewWindow(w) }, Modifier.fillMaxWidth(), key = ModuleAccent.MINT.accent, label = "Bills and installments due")
-            PixelDropdown(app.pokeplan.mint.PayLaterCount.entries.toList(), settings.overviewPayLater, { it?.label ?: "" }, { c -> if (c != null) mint.setOverviewPayLater(c) }, Modifier.fillMaxWidth(), key = ModuleAccent.MINT.accent, label = "Pay later in net position")
-        }
+    app.pokeplan.ui.theme.ContentGroup("Overview counts") {
+        PixelDropdown(app.pokeplan.mint.OverviewWindow.entries.toList(), settings.overviewWindow, { it?.label ?: "" }, { w -> if (w != null) mint.setOverviewWindow(w) }, Modifier.fillMaxWidth(), key = ModuleAccent.MINT.accent, label = "Bills and installments due")
+        PixelDropdown(app.pokeplan.mint.PayLaterCount.entries.toList(), settings.overviewPayLater, { it?.label ?: "" }, { c -> if (c != null) mint.setOverviewPayLater(c) }, Modifier.fillMaxWidth(), key = ModuleAccent.MINT.accent, label = "Pay later in net position")
     }
 }

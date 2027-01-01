@@ -169,7 +169,7 @@ private fun SaveCopy(backups: BackupAccess, millis: Long?, note: String?, onNote
     var again by remember { mutableStateOf("") }
     var shown by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
-    PixelTitle("Save a copy as a file", maxLines = 3)
+    app.pokeplan.ui.theme.SectionLabel("Save a copy as a file")
     Text("The passphrase opens it on any phone. It cannot be recovered, so keep it somewhere safe.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: warning or legal
     PassphraseField(pass, "Passphrase (at least ${backups.minPassphrase} characters)", shown) { pass = it }
     PassphraseField(again, "Passphrase again", shown, if (again.isNotEmpty() && again != pass) "The two do not match." else null) { again = it }

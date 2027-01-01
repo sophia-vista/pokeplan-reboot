@@ -151,7 +151,7 @@ internal fun LegacySafariView(model: AppModel, onBack: () -> Unit) {
 
     val count = day?.takeIf { it.books == null }?.let { now -> "Helped ${now.troubles.count { it.sentAt != null }} of ${now.troubles.size}" }
         ?: "Guests ${day?.guests ?: Safari.guests(park)}"
-    SectionScaffold("Safari Zone", "Day ${day?.day ?: park.day}   $count", onBack = onBack, color = Module.WORLD.look.header, trailing = { ParkPurse(park) }, scroll = false, region = true) {
+    SectionScaffold("Safari Zone", "Day ${day?.day ?: park.day}   $count", onBack = onBack, color = Module.WORLD.look.header, trailing = { ParkPurse(park) }, scroll = false) {
         if (selected != null) UpTo { if (step == SafariStep.LOOK) selected = null else step = SafariStep.LOOK }
         Column(Modifier.fillMaxSize()) {
             val now = day

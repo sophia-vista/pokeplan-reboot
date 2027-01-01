@@ -367,18 +367,16 @@ private const val TAP_COOLDOWN_MS = 900L
 @Composable
 private fun PokemonPlayPanel(model: AppModel, key: String, species: String, nickname: String?, warmth: Pair<Int, Int>?, onClose: () -> Unit, action: Pair<String, () -> Unit>?) {
     val known = model.care.discoveredLikes(key)
-    GroupBox(if (nickname != null && nickname != species) "$nickname, $species" else species) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            if (warmth != null) Text("Warmth ${warmth.first} of ${warmth.second}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            Text(
-                if (known.isEmpty()) "Likes: unknown yet"
-                else "Likes: " + known.joinToString(", ") { it.playName() },
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                if (action != null) PixelButton(action.first, action.second, color = Pixel.Tone, compact = true)
-                PixelButton("Close", onClose, color = Pixel.InkSoft, compact = true)
-            }
+    app.pokeplan.ui.theme.ContentGroup(if (nickname != null && nickname != species) "$nickname, $species" else species) {
+        if (warmth != null) Text("Warmth ${warmth.first} of ${warmth.second}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        Text(
+            if (known.isEmpty()) "Likes: unknown yet"
+            else "Likes: " + known.joinToString(", ") { it.playName() },
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            if (action != null) PixelButton(action.first, action.second, color = Pixel.Tone, compact = true)
+            PixelButton("Close", onClose, color = Pixel.InkSoft, compact = true)
         }
     }
 }
@@ -410,48 +408,46 @@ internal fun PlayView(model: AppModel, initial: String?) {
         result = "$name ${reaction.line}" + if (paid != null && paid.isNotEmpty()) " A little something came of it." else ""
         model.cry(pokemon.speciesId); activity = null; taps = 0
     }
-    GroupBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
-                AnimatedSprite(pokemon.shownForm.id, pokemon.isShiny, name, Modifier.size(Sizes.SpriteM), size = Sizes.SpriteM, animate = !model.stillMotion(), cosmetic = CosmeticForms.artKey(pokemon))
-                Column(Modifier.weight(1f)) {
-                    PixelTitle(name)
-                    if (known.isNotEmpty()) Text("Likes: " + known.joinToString(", ") { it.playName() }, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                }
-                PixelButton(if (inviting) "Done" else "Someone else", { inviting = !inviting }, color = Pixel.InkSoft, compact = true)
+    app.pokeplan.ui.theme.ContentGroup {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
+            AnimatedSprite(pokemon.shownForm.id, pokemon.isShiny, name, Modifier.size(Sizes.SpriteM), size = Sizes.SpriteM, animate = !model.stillMotion(), cosmetic = CosmeticForms.artKey(pokemon))
+            Column(Modifier.weight(1f)) {
+                app.pokeplan.ui.theme.SectionLabel(name)
+                if (known.isNotEmpty()) Text("Likes: " + known.joinToString(", ") { it.playName() }, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
-            if (inviting) {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    val buddyId = model.data.player.buddyId
-                    val ordered = (listOfNotNull(all.firstOrNull { it.id == buddyId }) + all.sortedByDescending { it.friendship }).distinctBy { it.id }
-                    PixelDropdown(
-                        ordered.take(invited), ordered.firstOrNull { it.id == chosen }, { it?.nickname ?: "" },
-                        { p -> if (p != null) { chosen = p.id; inviting = false; activity = null; result = null } },
-                        Modifier.fillMaxWidth(), label = "Invite from your collection",
-                    )
-                    if (ordered.size > invited) PixelButton("Show more", { invited += 24 }, color = Pixel.InkSoft, compact = true)
-                }
-            }
-            val running = activity
-            if (running == null) {
-                val suggested = care.suggestion(pokemon.id)
-                PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    PixelDropdown(
-                        PlayActivity.entries.toList(), suggested, { it?.label ?: "" },
-                        { a -> if (a != null) { activity = a; taps = 0; result = null } },
-                        Modifier.fillMaxWidth(), label = "Play",
-                    )
-                    PixelButton("Surprise me", { activity = care.surprise(pokemon.id); taps = 0; result = null }, color = Pixel.InkSoft, compact = true)
-                }
-            } else {
-                Text("${running.label}: ${running.verb}", style = MaterialTheme.typography.bodyLarge)
-                PixelBar(taps.toFloat() / running.taps, color = Pixel.Tone, label = "${running.label}: $taps of ${running.taps}")
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    PixelButton(running.verb, { model.haptic(); taps++; if (taps >= running.taps) finish(running) }, color = Pixel.Tone)
-                    PixelButton("Stop for now", { activity = null; taps = 0 }, color = Pixel.InkSoft, compact = true)
-                }
-            }
-            result?.let { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+            PixelButton(if (inviting) "Done" else "Someone else", { inviting = !inviting }, color = Pixel.InkSoft, compact = true)
         }
+        if (inviting) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                val buddyId = model.data.player.buddyId
+                val ordered = (listOfNotNull(all.firstOrNull { it.id == buddyId }) + all.sortedByDescending { it.friendship }).distinctBy { it.id }
+                PixelDropdown(
+                    ordered.take(invited), ordered.firstOrNull { it.id == chosen }, { it?.nickname ?: "" },
+                    { p -> if (p != null) { chosen = p.id; inviting = false; activity = null; result = null } },
+                    Modifier.fillMaxWidth(), label = "Invite from your collection",
+                )
+                if (ordered.size > invited) PixelButton("Show more", { invited += 24 }, color = Pixel.InkSoft, compact = true)
+            }
+        }
+        val running = activity
+        if (running == null) {
+            val suggested = care.suggestion(pokemon.id)
+            PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                PixelDropdown(
+                    PlayActivity.entries.toList(), suggested, { it?.label ?: "" },
+                    { a -> if (a != null) { activity = a; taps = 0; result = null } },
+                    Modifier.fillMaxWidth(), label = "Play",
+                )
+                PixelButton("Surprise me", { activity = care.surprise(pokemon.id); taps = 0; result = null }, color = Pixel.InkSoft, compact = true)
+            }
+        } else {
+            Text("${running.label}: ${running.verb}", style = MaterialTheme.typography.bodyLarge)
+            PixelBar(taps.toFloat() / running.taps, color = Pixel.Tone, label = "${running.label}: $taps of ${running.taps}")
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                PixelButton(running.verb, { model.haptic(); taps++; if (taps >= running.taps) finish(running) }, color = Pixel.Tone)
+                PixelButton("Stop for now", { activity = null; taps = 0 }, color = Pixel.InkSoft, compact = true)
+            }
+        }
+        result?.let { Text(it, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
     }
 }

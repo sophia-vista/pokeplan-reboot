@@ -187,7 +187,7 @@ internal fun RecipesTab(model: AppModel, state: RecipesState, openId: String?, o
             GuideDetailPage(model, lib, guide, onBack = { state.guideOverlayId = null }, onOpenGuide = { state.guideOverlayId = it })
         } else {
             FormStack {
-                Text("This guide is no longer in the library.", style = MaterialTheme.typography.bodyLarge)
+                Text("No longer in the library.", style = MaterialTheme.typography.bodyLarge)
                 PixelButton("Back", { state.guideOverlayId = null }, Modifier.fillMaxWidth(), Pixel.InkSoft)
             }
         }
@@ -288,7 +288,7 @@ internal fun RecipesTab(model: AppModel, state: RecipesState, openId: String?, o
     RecipesMainTabs(state, accent)
     RecipesSearchField(state)
     if (libraryLoaded && library == null) {
-        Text("The cooking library is unavailable. Your recipes still work.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning)
+        Text("Cooking library unavailable. Your recipes still work.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning)
     }
     if (libraryContentVisible(state)) {
         val lib = library
@@ -311,7 +311,7 @@ internal fun RecipesTab(model: AppModel, state: RecipesState, openId: String?, o
     val picked = category?.takeIf { c -> categories.any { it.equals(c, ignoreCase = true) } }
     val shown = recipes.filter { r -> (picked == null || r.category.equals(picked, ignoreCase = true)) && (!state.favoritesOnly || r.favorite) }
     if (recipes.isEmpty()) {
-        PixelTitle("No recipes yet")
+        app.pokeplan.ui.screens.EmptyState("No recipes yet")
         return
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {

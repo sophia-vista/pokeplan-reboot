@@ -86,12 +86,12 @@ internal fun PersonalComponentForm(model: AppModel, start: PersonalComponent?, o
             }
         }
         FormGroup {
-            PixelField(steps, { steps = it }, Modifier.fillMaxWidth(), label = "Steps, if the framework step is not enough", minLines = 3, long = true)
+            PixelField(steps, { steps = it }, Modifier.fillMaxWidth(), label = "Steps, if the framework's are not enough", minLines = 3, long = true)
             PixelField(summary, { summary = it.take(BaseRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Summary, optional", minLines = 2, long = true)
         }
         FormGroup(title = "Ready to eat?") {
             Chips(MeatState.entries.map { it.label }, { it == meat.label }) { picked -> meat = MeatState.entries.first { it.label == picked } }
-            if (meat != MeatState.COOKED) Label("Needs cooking. The app adds a check to every recipe that uses it.")
+            if (meat != MeatState.COOKED) Label("Needs cooking. Each recipe gets a check.")
         }
         message?.let { Report(model, it, NoticeTone.WARNING) }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {

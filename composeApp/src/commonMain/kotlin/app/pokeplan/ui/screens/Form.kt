@@ -52,9 +52,7 @@ fun FormStack(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 
 @Composable
 fun FormGroup(modifier: Modifier = Modifier, title: String? = null, content: @Composable () -> Unit) {
-    app.pokeplan.ui.theme.GroupBox(title, modifier) {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.L)) { content() }
-    }
+    app.pokeplan.ui.theme.ContentGroup(title, modifier, gap = Spacing.L) { content() }
 }
 
 @Composable

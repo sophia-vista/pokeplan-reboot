@@ -112,20 +112,18 @@ internal fun SpecialView(model: AppModel) {
         }
     }
 
-    GroupBox("Counting") {
-        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Count("Ultra Wormhole", state.progress[SpecialFinds.WORMHOLE] ?: 0, SpecialWays.WORMHOLE_FINDS, "finds")
-            Count("Past", state.progress[SpecialFinds.PAST] ?: 0, SpecialWays.PAST_POINTS, "memories")
-            Count("Future", state.progress[SpecialFinds.FUTURE] ?: 0, SpecialWays.FUTURE_POINTS, "plans reached")
-            Count("Mystery Gift", state.progress[SpecialFinds.GIFT] ?: 0, SpecialWays.GIFT_EVERY, "gifts")
-            modules.forEach { module ->
-                if (SpecialWays.keyItems.any { it.module == module && it.speciesId !in state.keys }) {
-                    Count("Key item in ${module.label}", state.progress[SpecialFinds.key(module)] ?: 0, SpecialWays.KEY_ITEM_FINDS, "finds")
-                }
-                val species = SpecialWays.milestones[module] ?: return@forEach
-                if (module.id in state.milestones) Count("${name(species)} again", state.progress[SpecialFinds.milestone(module)] ?: 0, SpecialWays.MILESTONE_FINDS, "finds")
-                else Count(name(species), SpecialFinds.caughtShare(data, module), SpecialWays.MILESTONE_PERCENT, "percent of ${module.label} caught")
+    app.pokeplan.ui.theme.ContentGroup("Counting", gap = Spacing.S) {
+        Count("Ultra Wormhole", state.progress[SpecialFinds.WORMHOLE] ?: 0, SpecialWays.WORMHOLE_FINDS, "finds")
+        Count("Past", state.progress[SpecialFinds.PAST] ?: 0, SpecialWays.PAST_POINTS, "memories")
+        Count("Future", state.progress[SpecialFinds.FUTURE] ?: 0, SpecialWays.FUTURE_POINTS, "plans reached")
+        Count("Mystery Gift", state.progress[SpecialFinds.GIFT] ?: 0, SpecialWays.GIFT_EVERY, "gifts")
+        modules.forEach { module ->
+            if (SpecialWays.keyItems.any { it.module == module && it.speciesId !in state.keys }) {
+                Count("Key item in ${module.label}", state.progress[SpecialFinds.key(module)] ?: 0, SpecialWays.KEY_ITEM_FINDS, "finds")
             }
+            val species = SpecialWays.milestones[module] ?: return@forEach
+            if (module.id in state.milestones) Count("${name(species)} again", state.progress[SpecialFinds.milestone(module)] ?: 0, SpecialWays.MILESTONE_FINDS, "finds")
+            else Count(name(species), SpecialFinds.caughtShare(data, module), SpecialWays.MILESTONE_PERCENT, "percent of ${module.label} caught")
         }
     }
 

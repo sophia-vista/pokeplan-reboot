@@ -62,56 +62,54 @@ internal fun CalendarSyncCard(model: AppModel) {
     var turningOff by remember { mutableStateOf(false) }
     LaunchedEffect(permitted, state.enabled) { if (permitted && !state.enabled) calendars = withContext(Dispatchers.Default) { sync.calendars() } }
     val accent = ModuleAccent.PLAN.accent
-    GroupBox("Calendar sync") {
-        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            when {
-                state.enabled && turningOff -> {
-                    Text("Turn off for ${state.calendarName}?", style = MaterialTheme.typography.bodyLarge)
-                    PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        PixelButton("Keep the events there", { sync.disable(removeFromCalendar = false); turningOff = false }, color = Pixel.InkSoft, compact = true)
-                        PixelButton("Remove them", {
-                            working = true
-                            scope.launch { withContext(Dispatchers.Default) { sync.disable(removeFromCalendar = true) }; working = false; turningOff = false }
-                        }, color = Pixel.Danger, compact = true)
-                        PixelButton("Cancel", { turningOff = false }, color = Pixel.InkSoft, compact = true)
+    app.pokeplan.ui.theme.ContentGroup("Calendar sync") {
+        when {
+            state.enabled && turningOff -> {
+                Text("Turn off for ${state.calendarName}?", style = MaterialTheme.typography.bodyLarge)
+                PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    PixelButton("Keep the events there", { sync.disable(removeFromCalendar = false); turningOff = false }, color = Pixel.InkSoft, compact = true)
+                    PixelButton("Remove them", {
+                        working = true
+                        scope.launch { withContext(Dispatchers.Default) { sync.disable(removeFromCalendar = true) }; working = false; turningOff = false }
+                    }, color = Pixel.Danger, compact = true)
+                    PixelButton("Cancel", { turningOff = false }, color = Pixel.InkSoft, compact = true)
+                }
+            }
+            state.enabled -> {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    Column(Modifier.weight(1f)) {
+                        Text(state.calendarName, style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                        if (state.lastNote.isNotBlank()) Text(state.lastNote, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     }
                 }
-                state.enabled -> {
+                app.pokeplan.ui.theme.ToggleRow("Bring in events I make there", state.importNew) { sync.setImport(it) }
+                PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    PixelButton("Sync now", {
+                        working = true
+                        scope.launch {
+                            val report = runCalendarSync(model, sync)
+                            if (report != null && !report.changedPlan) model.say("The calendar is up to date")
+                            working = false
+                        }
+                    }, color = accent, compact = true, enabled = !working, loading = working)
+                    PixelButton("Turn off", { turningOff = true }, color = Pixel.InkSoft, compact = true)
+                }
+            }
+            !permitted -> app.pokeplan.ui.screens.PermissionBox("Calendar access lets PokéLife write your events there.", permitted, { access.requestWritePermission { permitted = it } })
+            calendars == null -> Text("Looking for calendars", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            calendars.orEmpty().isEmpty() -> Text("No calendar you can write to.", style = MaterialTheme.typography.bodyMedium)
+            else -> {
+                Text("Send my events to", style = MaterialTheme.typography.bodyLarge)
+                calendars.orEmpty().forEach { c ->
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                         Column(Modifier.weight(1f)) {
-                            Text(state.calendarName, style = MaterialTheme.typography.titleMedium, maxLines = 1)
-                            if (state.lastNote.isNotBlank()) Text(state.lastNote, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                            Text(c.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            if (c.account.isNotBlank() && c.account != c.name) Text(c.account, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                    }
-                    app.pokeplan.ui.theme.ToggleRow("Bring in events I make there", state.importNew) { sync.setImport(it) }
-                    PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        PixelButton("Sync now", {
+                        PixelButton("Use", {
                             working = true
-                            scope.launch {
-                                val report = runCalendarSync(model, sync)
-                                if (report != null && !report.changedPlan) model.say("The calendar is up to date")
-                                working = false
-                            }
+                            scope.launch { val r = withContext(Dispatchers.Default) { sync.enable(c) }; if (r != null) announce(model, r); working = false }
                         }, color = accent, compact = true, enabled = !working, loading = working)
-                        PixelButton("Turn off", { turningOff = true }, color = Pixel.InkSoft, compact = true)
-                    }
-                }
-                !permitted -> app.pokeplan.ui.screens.PermissionBox("Calendar access lets PokéLife write your events there.", permitted, { access.requestWritePermission { permitted = it } })
-                calendars == null -> Text("Looking for calendars", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                calendars.orEmpty().isEmpty() -> Text("No calendar you can write to.", style = MaterialTheme.typography.bodyMedium)
-                else -> {
-                    Text("Send my events to", style = MaterialTheme.typography.bodyLarge)
-                    calendars.orEmpty().forEach { c ->
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                            Column(Modifier.weight(1f)) {
-                                Text(c.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                if (c.account.isNotBlank() && c.account != c.name) Text(c.account, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                            PixelButton("Use", {
-                                working = true
-                                scope.launch { val r = withContext(Dispatchers.Default) { sync.enable(c) }; if (r != null) announce(model, r); working = false }
-                            }, color = accent, compact = true, enabled = !working, loading = working)
-                        }
                     }
                 }
             }

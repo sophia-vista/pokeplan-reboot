@@ -756,7 +756,7 @@ internal fun DateForm(model: AppModel, initial: ImportantDate?, onDone: () -> Un
     var more by draft.saved("more") { mutableStateOf(initial != null) }
     var editing by draft.kept("editing") { mutableStateOf<String?>(null) }
     FormStack {
-        if (initial == null) PixelTitle("Add a date")
+        if (initial == null) app.pokeplan.ui.screens.FormHeadline("Add a date")
         PixelField(title, { title = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Title", singleLine = true, large = true, keyboardOptions = sentenceKeys)
         GroupBox {
             FormSetting("Kind", kind.label, editing, { editing = it }) {
