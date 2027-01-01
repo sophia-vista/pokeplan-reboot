@@ -336,11 +336,13 @@ fun ToggleRow(label: String, on: Boolean, modifier: Modifier = Modifier, detail:
 @Composable
 fun ChoiceRow(selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, lead: @Composable () -> Unit = {}, content: @Composable () -> Unit) {
     val shape = DialogueShape
+    val fill = if (selected) Pixel.Blue.copy(alpha = 0.10f).compositeOver(Pixel.Panel) else Pixel.Panel
+    val frame = if (LocalInBox.current) Modifier.background(fill, shape) else Modifier.pixelFrame(fill, if (selected) Pixel.Blue else Pixel.Border)
     Row(
         modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = Spacing.Target)
-            .pixelFrame(if (selected) Pixel.Blue.copy(alpha = 0.10f).compositeOver(Pixel.Panel) else Pixel.Panel, if (selected) Pixel.Blue else Pixel.Border)
+            .then(frame)
             .clip(shape)
             .focusRing(shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
