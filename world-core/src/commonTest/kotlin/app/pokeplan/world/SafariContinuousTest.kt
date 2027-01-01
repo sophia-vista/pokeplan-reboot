@@ -120,6 +120,49 @@ class SafariContinuousTest {
         val base = SafariContinuous.staffBonus(park)
         val trained = park.copy(jobs = mapOf(SafariWorker.CHANSEY to 40))
         assertTrue(SafariContinuous.staffBonus(trained) > base)
+        val first = SafariContinuous.advance(start.copy(park = trained), 120_000, false)
+        assertEquals(96, first.live.staffHundredths)
+        val ninth = SafariContinuous.advance(first, 15_000, true)
+        val normal = SafariContinuous.advance(start, 135_000, true)
+        assertEquals(normal.park.money + 1, ninth.park.money)
+        assertEquals(8, ninth.live.staffHundredths)
+    }
+
+    @Test
+    fun offlineCarePreservesLegacyEggTimeAndStartsNewbornsAtZero() {
+        val home = SafariFamily(listOf(SafariAnimal(32, founder = true, happyMillis = 60_000)))
+        val away = SafariContinuous.advance(start.copy(families = mapOf(0 to home)), 3_600_000, false, 700)
+        assertEquals(listOf(60_000L, 0L, 0L), away.families.getValue(0).animals.map { SafariFamilies.eggProgress(it) })
+        val almost = SafariContinuous.advance(away, 14 * 60_000L - 1, true, 700)
+        assertNull(almost.park.egg)
+        assertNotNull(SafariContinuous.advance(almost, 1, true, 700).park.egg)
+    }
+
+    @Test
+    fun confirmationIgnoresTimersButDetectsAChangedFamily() {
+        val later = SafariFamilies.advance(family, 0, 10_000, true)
+        assertEquals(SafariFamilies.roster(family), SafariFamilies.roster(later))
+        assertTrue(SafariFamilies.roster(family) != SafariFamilies.roster(SafariFamilies.catch(later, 1)))
+        assertTrue(SafariFamilies.roster(family) != SafariFamilies.roster(SafariFamilies.designate(later, 1, false)))
+    }
+
+    @Test
+    fun guideIncludesLaterEvolutionsAndRecordsMewOnce() {
+        assertTrue(SafariFamilies.guideSpecies.containsAll(listOf(147, 148, 149, 212, Safari.MEW_SPECIES)))
+        val converted = assertNotNull(SafariFamilies.convert(park.copy(mew = true), null, 700, 701))
+        assertTrue(Safari.MEW_SPECIES in converted.park.discovered)
+        val known = start.copy(park = SafariFamilies.record(park, start.families), live = start.live.copy(safariPass = true))
+        val after = SafariContinuous.advance(known, 15 * 60_000L, false)
+        assertEquals(listOf(129), after.caught)
+        assertTrue(after.newDiscoveries.isEmpty())
+    }
+
+    @Test
+    fun photoAndLookoutRaiseDemandOnlyWhenThereAreOffers() {
+        val shows = park.copy(plots = park.plots + (1 to SafariPlot(SafariPlace.PHOTO)) + (2 to SafariPlot(SafariPlace.LOOKOUT)))
+        assertEquals(35, SafariPass.demandPercent(shows, start.families))
+        assertEquals(0, SafariPass.demandPercent(shows, emptyMap()))
+        assertEquals(SafariPass.price(park, start.families), SafariPass.price(shows, start.families))
     }
 
     @Test

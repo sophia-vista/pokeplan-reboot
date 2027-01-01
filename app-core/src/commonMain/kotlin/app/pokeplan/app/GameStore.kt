@@ -292,7 +292,7 @@ class GameStore(
         tickFocus()
         val safari = data.world.safariLive
         val now = nowMillis
-        if (data.world.safariFamilies != null && (safari == null || safari.settledAt == 0L || safari.settledAt > now || now - safari.settledAt >= 60_000L)) safariSettleAway()
+        if (data.world.safariFamilies != null && (safari == null || safari.settledAt == 0L || now - safari.settledAt >= 60_000L)) safariSettleAway()
     }
 
     val weekStart: LocalDate

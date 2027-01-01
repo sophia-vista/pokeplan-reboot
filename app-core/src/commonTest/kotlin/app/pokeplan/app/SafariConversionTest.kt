@@ -5,6 +5,7 @@ import app.pokeplan.app.world.safariCamp
 import app.pokeplan.app.world.safariAdvance
 import app.pokeplan.app.world.safariConvert
 import app.pokeplan.app.world.safariDismissReport
+import app.pokeplan.app.world.safariEvolve
 import app.pokeplan.app.world.safariGates
 import app.pokeplan.app.world.safariPass
 import app.pokeplan.app.world.safariSave
@@ -107,6 +108,41 @@ class SafariConversionTest {
     }
 
     @Test
+    fun rollbackCannotReplayGuestsEvenAfterActivePlayAndReload() {
+        val s = store().also { it.start("Red", 25) }
+        assertTrue(s.safariConvert())
+        s.safariGates(true)
+        now += SafariIdle.HOUR
+        s.safariSettleAway()
+        val paidAt = now
+        now -= SafariIdle.HOUR
+        s.safariSettleAway()
+        s.safariAdvance(15_000, true)
+        assertEquals(paidAt, s.data.world.safariLive?.settledAt)
+        val paid = s.data.world.safari.money
+        now = paidAt
+        val reloaded = store()
+        reloaded.safariSettleAway()
+        assertEquals(paid, reloaded.data.world.safari.money)
+        assertEquals(241L, reloaded.data.world.safariLive?.guests)
+        now += 15_000
+        reloaded.safariSettleAway()
+        assertEquals(242L, reloaded.data.world.safariLive?.guests)
+    }
+
+    @Test
+    fun evolutionRecordsTheChosenSpeciesImmediately() {
+        val s = store().also { it.start("Red", 25) }
+        assertTrue(s.safariConvert())
+        now += SafariIdle.HOUR
+        s.safariSettleAway()
+        s.safariEvolve(0, 0, 34)
+        assertFalse(34 in s.data.world.safari.discovered)
+        s.safariEvolve(0, 0, 33)
+        assertTrue(33 in store().data.world.safari.discovered)
+    }
+
+    @Test
     fun awaySettlementCapsTimeAndRespectsClosedGates() {
         val s = store().also { it.start("Red", 25) }
         assertTrue(s.safariConvert())
@@ -196,6 +232,21 @@ class SafariConversionTest {
     }
 
     @Test
+    fun staffRemainderSurvivesReloadBetweenGuests() {
+        val s = store().also { it.start("Red", 25) }
+        s.safariCamp { it.copy(jobs = mapOf(SafariWorker.MACHOP to 40)) }
+        assertTrue(s.safariConvert())
+        s.safariGates(true)
+        now += 120_000
+        s.safariSettleAway()
+        val reloaded = store()
+        assertEquals(96, reloaded.data.world.safariLive?.staffHundredths)
+        now += 15_000
+        reloaded.safariSettleAway()
+        assertEquals(8, reloaded.data.world.safariLive?.staffHundredths)
+    }
+
+    @Test
     fun continuousParkPrizeIsPaidOnlyOnceAfterReload() {
         val s = store().also { it.start("Red", 25) }
         val residents = listOf(SafariResident.NIDORAN_M, SafariResident.NIDORAN_F, SafariResident.DODUO, SafariResident.MAGIKARP)
@@ -205,6 +256,9 @@ class SafariConversionTest {
         assertTrue(s.safariConvert())
         s.safariGates(true)
         val before = s.data.player.inventory
+        now += SafariIdle.HOUR
+        s.safariSettleAway()
+        assertEquals(before, s.data.player.inventory)
         s.safariAdvance(15_000, active = true)
         val prize = assertNotNull(s.data.world.safariLive?.lastPrize)
         assertEquals(before[prize] + 1, s.data.player.inventory[prize])

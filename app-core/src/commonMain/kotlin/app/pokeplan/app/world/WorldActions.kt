@@ -300,7 +300,7 @@ fun GameStore.safariCamp(change: (SafariPark) -> SafariPark) {
         }.toMap()
         val residents = after.plots.values.mapNotNull { it.resident }.toSet()
         val live = world.safariLive?.let { if (placed.isEmpty() && it.open) it.copy(open = false, arrivalMillis = 0) else it }
-        d.copy(world = world.copy(safari = after, safariFamilies = placed, safariSpareFamilies = held - residents, safariLive = live))
+        d.copy(world = world.copy(safari = SafariFamilies.record(after, placed), safariFamilies = placed, safariSpareFamilies = held - residents, safariLive = live))
     }
 }
 
@@ -340,7 +340,7 @@ fun GameStore.safariConvert(): Boolean {
         if (d.world.safariFamilies != null) {
             val oldLive = (d.world.safariLive ?: SafariLive()).migrated()
             val (park, live) = legacyMigration(d.world.safari, oldLive, now)
-            val world = d.world.copy(safari = park, safariLive = live)
+            val world = d.world.copy(safari = SafariFamilies.record(park, d.world.safariFamilies.orEmpty()), safariLive = live)
             return@commit d.copy(world = world) to true
         }
         val day = d.world.safariDay

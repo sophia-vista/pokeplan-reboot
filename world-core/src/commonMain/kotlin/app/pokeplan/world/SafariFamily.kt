@@ -35,6 +35,26 @@ data class SafariConversion(
 )
 
 object SafariFamilies {
+    val guideSpecies by lazy {
+        buildSet {
+            for (resident in SafariResident.entries) {
+                add(Dex.lineRoot(resident.species))
+                Dex.lineEvolutions(resident.species).forEach { add(it.to) }
+            }
+            add(Safari.MEW_SPECIES)
+        }
+    }
+
+    fun roster(family: SafariFamily?) = family?.animals?.map { it.copy(happyMillis = 0, eggMillis = null) }
+
+    fun record(park: SafariPark, families: Map<Int, SafariFamily>): SafariPark {
+        val seen = park.discovered.toMutableSet()
+        if (park.mew) seen.add(Safari.MEW_SPECIES)
+        park.team.mapTo(seen) { it.species }
+        families.values.forEach { family -> family.animals.mapTo(seen) { it.species } }
+        return if (seen.size == park.discovered.size) park else park.copy(discovered = seen)
+    }
+
     const val CARE_INTERVAL = 10 * 60_000L
     const val BREEDING_INTERVAL = 5 * 60_000L
     const val EVOLUTION_INTERVAL = 30 * 60_000L
@@ -54,8 +74,7 @@ object SafariFamilies {
             park to day
         }
         val families = settledPark.plots.keys.mapNotNull { plot -> fromPark(settledPark, plot)?.let { plot to it } }.toMap()
-        val observed = families.values.flatMap { family -> family.animals.map { it.species } }.toSet() + settledPark.team.map { it.species }
-        return SafariConversion(settledPark.copy(discovered = settledPark.discovered + observed), settledDay, families)
+        return SafariConversion(record(settledPark, families), settledDay, families)
     }
 
     fun capacity(level: Int): Int = when {
@@ -115,7 +134,7 @@ object SafariFamilies {
                     val egg = eggProgress(animal)
                     animal.copy(
                         happyMillis = kept + minOf(step, EVOLUTION_INTERVAL - kept),
-                        eggMillis = if (countsForEgg) egg + minOf(step, SafariContinuous.EGG_CARE_MILLIS - egg) else animal.eggMillis,
+                        eggMillis = if (countsForEgg) egg + minOf(step, SafariContinuous.EGG_CARE_MILLIS - egg) else egg,
                     )
                 } else state.animals,
                 careMillis = state.careMillis + step,

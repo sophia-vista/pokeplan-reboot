@@ -19,12 +19,11 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.world.Safari
+import app.pokeplan.world.SafariFamilies
 import app.pokeplan.world.SafariCourier
 import app.pokeplan.world.SafariIdle
 import app.pokeplan.world.SafariKeepsake
 import app.pokeplan.world.SafariPark
-import app.pokeplan.world.SafariResident
 
 internal enum class SafariSheet { COURIERS, ALBUM, GUIDE }
 
@@ -101,7 +100,7 @@ internal fun AlbumSheet(park: SafariPark, onClose: () -> Unit) = NavSheet("Album
 @Composable
 internal fun GuideSheet(park: SafariPark, onClose: () -> Unit) = NavSheet("Field Guide", onClose) {
     SheetBody {
-        val species = (SafariResident.entries.map { it.species } + SafariResident.entries.mapNotNull { it.grows } + Safari.MEW_SPECIES).distinct()
+        val species = SafariFamilies.guideSpecies
         val found = species.count { it in park.discovered }
         Text("$found of ${species.size} sightings", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         species.forEach { id ->

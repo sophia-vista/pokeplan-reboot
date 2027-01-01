@@ -20,7 +20,7 @@ fun GameStore.safariAdvance(millis: Long, active: Boolean) {
         val families = world.safariFamilies ?: return@update data
         val live = (world.safariLive ?: SafariLive()).migrated()
         val after = SafariContinuous.advance(SafariProgress(world.safari, families, live), millis, active, week, if (active) date else null)
-        val settled = if (active) after.live.copy(settledAt = now) else after.live
+        val settled = if (active) after.live.copy(settledAt = maxOf(now, live.settledAt)) else after.live
         val next = data.copy(world = world.copy(safari = after.park, safariFamilies = after.families, safariLive = settled))
         safariAward(next, after.prize, after.mew)
     }
@@ -28,16 +28,16 @@ fun GameStore.safariAdvance(millis: Long, active: Boolean) {
 
 private fun mergeReports(old: SafariReport?, fresh: SafariReport): SafariReport = if (old == null) fresh else SafariReport(
     millis = old.millis + fresh.millis,
-    guests = old.guests + fresh.guests,
-    passGuests = old.passGuests + fresh.passGuests,
-    earned = old.earned + fresh.earned,
+    guests = old.guests + minOf(fresh.guests, Int.MAX_VALUE - old.guests),
+    passGuests = old.passGuests + minOf(fresh.passGuests, Int.MAX_VALUE - old.passGuests),
+    earned = old.earned + minOf(fresh.earned, Int.MAX_VALUE - old.earned),
     capped = old.capped || fresh.capped,
-    births = old.births + fresh.births,
+    births = old.births + minOf(fresh.births, Int.MAX_VALUE - old.births),
     caught = (old.caught + fresh.caught).distinct(),
     discoveries = (old.discoveries + fresh.discoveries).distinct().sorted(),
 )
 
-private fun migrateLegacy(park: SafariPark, live: SafariLive, now: Long): Pair<SafariPark, SafariLive> {
+internal fun legacyMigration(park: SafariPark, live: SafariLive, now: Long): Pair<SafariPark, SafariLive> {
     if (live.settledAt != 0L) return park.copy(idleRetired = true) to live
     val (reconciled, paid) = SafariIdle.reconcile(park, now)
     val report = if (paid > 0) mergeReports(live.lastReport, SafariReport(earned = paid)) else live.lastReport
@@ -53,19 +53,14 @@ fun GameStore.safariSettleAway() {
         val originalMoney = world.safari.money
         val oldLive = (world.safariLive ?: SafariLive()).migrated()
         val before = oldLive.settledAt
-        var park = world.safari
-        var live = oldLive
-        var legacy = 0
         if (before == 0L) {
-            val (reconciled, paid) = SafariIdle.reconcile(park, now)
-            park = reconciled
-            legacy = paid
-            live = live.copy(settledAt = now)
-        } else if (before > now) {
-            live = live.copy(settledAt = now)
+            val (park, live) = legacyMigration(world.safari, oldLive, now)
+            return@update data.copy(world = world.copy(safari = park, safariLive = live))
         }
-        park = park.copy(idleRetired = true)
-        val elapsedRaw = if (before in 1..now) now - before else 0L
+        if (now <= before) return@update data
+        val park = world.safari
+        val live = oldLive
+        val elapsedRaw = now - before
         val elapsed = minOf(elapsedRaw, SafariIdle.AWAY_MILLIS)
         val capped = elapsedRaw > elapsed
         val base = SafariProgress(park, families, live)
@@ -81,7 +76,7 @@ fun GameStore.safariSettleAway() {
             caught = after.caught,
             discoveries = after.newDiscoveries.sorted(),
         )
-        val report = if (fresh.empty && legacy == 0) live.lastReport else mergeReports(live.lastReport, fresh)
+        val report = if (fresh.empty) live.lastReport else mergeReports(live.lastReport, fresh)
         val nextLive = after.live.copy(settledAt = now, lastReport = report)
         val nextWorld = world.copy(safari = after.park, safariFamilies = after.families, safariLive = nextLive)
         if (nextWorld == world) data else data.copy(world = nextWorld)
@@ -133,7 +128,8 @@ fun GameStore.safariEvolve(plot: Int, index: Int, species: Int) = update { data 
     val world = data.world
     val families = world.safariFamilies ?: return@update data
     val family = families[plot] ?: return@update data
-    data.copy(world = world.copy(safariFamilies = families + (plot to SafariFamilies.evolve(family, index, species))))
+    val evolved = SafariFamilies.evolve(family, index, species)
+    if (evolved == family) return@update data
+    val next = families + (plot to evolved)
+    data.copy(world = world.copy(safari = SafariFamilies.record(world.safari, next), safariFamilies = next))
 }
-
-internal fun legacyMigration(park: SafariPark, live: SafariLive, now: Long): Pair<SafariPark, SafariLive> = migrateLegacy(park, live, now)

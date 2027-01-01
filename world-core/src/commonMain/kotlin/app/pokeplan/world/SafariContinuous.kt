@@ -32,6 +32,7 @@ data class SafariLive(
     val passGuests: Long = 0,
     val settledAt: Long = 0,
     val lastReport: SafariReport? = null,
+    val staffHundredths: Int = 0,
 ) {
     fun migrated(): SafariLive = if (admission != SafariAdmission.SIGHTSEEING) copy(safariPass = true, admission = SafariAdmission.SIGHTSEEING) else this
 }
@@ -55,9 +56,6 @@ object SafariPass {
 
     fun shows(park: SafariPark): Int = park.plots.values.count { it.place == SafariPlace.PHOTO || it.place == SafariPlace.LOOKOUT }
 
-    fun appeal(park: SafariPark): Int =
-        minOf(park.stars, Safari.STAR_FAME.size) * 2 + shows(park) + park.rides.count { Safari.offersRides(park, it) }
-
     fun price(park: SafariPark, families: Map<Int, SafariFamily>): Int =
         4 + minOf(park.stars, Safari.PAID_STARS) * 2 + minOf(offered(families), 5)
 
@@ -79,8 +77,7 @@ object SafariContinuous {
         var state = progress
         var left = millis
         val automatic = SafariCare.entries.toSet()
-        val beforeObserved = observe(state.park, state.families)
-        state = state.copy(park = beforeObserved.first, newDiscoveries = state.newDiscoveries + beforeObserved.second)
+        state = state.copy(park = SafariFamilies.record(state.park, state.families))
         while (left > 0) {
             if (active && week != null) state = leaveEgg(state, week)
             val toEgg = if (active && week != null && state.park.egg == null && week >= state.park.eggWeek + Safari.WEEK_DAYS) {
@@ -102,8 +99,7 @@ object SafariContinuous {
                 next
             }
             state = state.copy(families = families, births = state.births + born)
-            val observed = observe(state.park, state.families)
-            state = state.copy(park = observed.first, newDiscoveries = state.newDiscoveries + observed.second)
+            if (born > 0) state = state.copy(park = SafariFamilies.record(state.park, families))
             left -= step
             if (state.live.open) {
                 state = state.copy(live = state.live.copy(arrivalMillis = state.live.arrivalMillis + step))
@@ -111,13 +107,8 @@ object SafariContinuous {
             }
         }
         if (active && week != null) state = leaveEgg(state, week)
-        return state
-    }
-
-    private fun observe(park: SafariPark, families: Map<Int, SafariFamily>): Pair<SafariPark, Set<Int>> {
-        val seen = families.values.flatMap { family -> family.animals.map { it.species } }.toSet() + park.team.map { it.species }
-        val fresh = seen - park.discovered
-        return if (fresh.isEmpty()) park to emptySet() else park.copy(discovered = park.discovered + fresh) to fresh
+        val park = if (state.mew) SafariFamilies.record(state.park, state.families) else state.park
+        return state.copy(park = park, newDiscoveries = progress.newDiscoveries + (park.discovered - progress.park.discovered))
     }
 
     private fun leaveEgg(progress: SafariProgress, week: Long): SafariProgress {
@@ -146,14 +137,14 @@ object SafariContinuous {
         val live = progress.live
         val guest = live.guests + 1
         val parkBefore = progress.park
-        val offered = SafariPass.offered(progress.families)
         val demand = if (live.safariPass) SafariPass.demandPercent(parkBefore, progress.families) else 0
         val buysPass = demand > 0 && Random(parkBefore.seed * 41 + guest * 17).nextInt(100) < demand
         val fare = Safari.ticket(parkBefore) + if (buysPass) SafariPass.price(parkBefore, progress.families) else 0
         val stalls = parkBefore.plots.values.count { it.place == SafariPlace.STALL } * 2
         val rides = parkBefore.rides.count { Safari.offersRides(parkBefore, it) } * Safari.RIDE_FARE
         val baseGross = fare + stalls + rides
-        val gross = baseGross + (baseGross.toLong() * staffBonus(parkBefore) / 100).toInt()
+        val bonus = baseGross.toLong() * staffBonus(parkBefore) + live.staffHundredths
+        val gross = baseGross + (bonus / 100).toInt()
         val pay = progress.families.entries.sumOf { (plot, family) ->
             parkBefore.plots[plot]?.resident?.let { Safari.draw(parkBefore, it) * family.animals.size } ?: 0
         }
@@ -169,7 +160,7 @@ object SafariContinuous {
         val mew = rewards && !parkBefore.mew && Safari.perfect(parkBefore.copy(fame = fame))
         var families = progress.families
         var caught: Int? = null
-        val catches = buysPass && offersCatch(progress.families, offered) && Random(parkBefore.seed * 31 + guest * 13).nextInt(100) < SafariPass.CATCH_PERCENT
+        val catches = buysPass && Random(parkBefore.seed * 31 + guest * 13).nextInt(100) < SafariPass.CATCH_PERCENT
         if (catches) {
             val available = families.keys.sorted().firstNotNullOfOrNull { plot ->
                 val family = families.getValue(plot)
@@ -188,16 +179,14 @@ object SafariContinuous {
             families = families,
             live = live.copy(
                 arrivalMillis = 0, guests = guest, passGuests = live.passGuests + if (buysPass) 1 else 0,
+                staffHundredths = (bonus % 100).toInt(),
                 lastCatch = caught ?: live.lastCatch,
                 lastPrize = if (rewards) prize else live.lastPrize,
                 lastMew = if (rewards) mew else live.lastMew,
             ),
             prize = prize ?: progress.prize, mew = progress.mew || mew,
             caught = progress.caught + listOfNotNull(caught),
-            newDiscoveries = progress.newDiscoveries + listOfNotNull(caught),
         )
     }
 
-    private fun offersCatch(families: Map<Int, SafariFamily>, offered: Int): Boolean =
-        offered > 0 && families.values.any { family -> family.animals.any { it.available && !it.founder && !it.shiny } }
 }

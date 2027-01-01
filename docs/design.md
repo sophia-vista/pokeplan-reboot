@@ -2,6 +2,8 @@
 
 ## Kanto Safari Zone
 
+Staff earn 2% of gross spending per evolution stage. Fractions carry over between guests and sessions. Offers, stars, photo spots and lookouts increase pass demand. Rides earn separate fares. The Field Guide records each species once, including later evolutions and Mew.
+
 The park runs continuously, without numbered days, on screen and while away for up to 24 hours. Habitat families hold up to 3, 5 or 8 residents, depending on their home's level. Four care needs drop every ten minutes, but staff restore them automatically from the start; manual care trains helpers and each helper stage adds a park income bonus. Good care advances breeding and individual evolution while away, and the weekly take-home egg counts active good care only.
 
 One guest arrives every 15 seconds while the gates are open. Every guest pays standard entry; an optional Safari Pass adds a fee and lets a guest catch one explicitly offered surplus Pokémon, with demand based on offered residents, stars and attractions. Founders and shinies cannot be designated. Discovery sightings, ticket income, stalls, rides, costs and reputation settle on arrival. Actual guest arrivals continue for up to 24 hours away when open, with closed gates stopping income but not family growth. Old idle takings are paid once during migration. Rules and starting values are in `pokelife/MODULES/REGION_GAMES.md`.

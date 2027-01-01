@@ -91,7 +91,8 @@ private fun ContinuousSafari(model: AppModel, onBack: () -> Unit) {
     var selected by remember { mutableStateOf<Int?>(null) }
     var changing by remember { mutableStateOf(false) }
     var moving by remember { mutableStateOf(false) }
-    var pendingOffer by remember { mutableStateOf<Int?>(null) }
+    val roster = SafariFamilies.roster(selected?.let { families[it] })
+    var pendingOffer by remember(selected, roster) { mutableStateOf<Int?>(null) }
     var wall by remember { mutableStateOf(model.store.nowMillis) }
     var sheet by remember { mutableStateOf<SafariSheet?>(null) }
     var note by remember { mutableStateOf<String?>(null) }
@@ -107,8 +108,8 @@ private fun ContinuousSafari(model: AppModel, onBack: () -> Unit) {
     fun actOnFamily(plot: Int, expected: app.pokeplan.world.SafariFamily, action: () -> Unit) {
         flush()
         val current = model.store.data.world.safariFamilies?.get(plot)
-        val before = expected.animals.map { it.copy(happyMillis = 0) }
-        val after = current?.animals?.map { it.copy(happyMillis = 0) }
+        val before = SafariFamilies.roster(expected)
+        val after = SafariFamilies.roster(current)
         if (before != after) { note = "The family changed. Please choose again."; return }
         note = null
         action()
@@ -198,7 +199,8 @@ private fun ContinuousSafari(model: AppModel, onBack: () -> Unit) {
                         Text(if (nextFame != null) "Reputation ${park.fame} / $nextFame" else "All stars reached.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                         Text("Standard entry ${Safari.ticket(park)}", style = MaterialTheme.typography.bodyMedium)
                         Text("Safari Pass ${SafariPass.price(park, families)}", style = MaterialTheme.typography.bodyMedium)
-                        Text("Pass demand ${SafariPass.demandPercent(park, families)}%, offered ${SafariPass.offered(families)}, appeal ${SafariPass.appeal(park)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                        Text("Pass demand ${SafariPass.demandPercent(park, families)}%, offered ${SafariPass.offered(families)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                        Text("Offers and stars raise the price and demand. Photo spots and lookouts raise demand.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                         Text(if (live.safariPass) "Pass guests may catch offered residents." else "Safari Pass is optional.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                         PixelButton(if (live.safariPass) "Turn Safari Pass off" else "Sell Safari Pass", { act { model.store.safariPass(!live.safariPass) } }, Modifier.fillMaxWidth(), color = Pixel.InkSoft, compact = true)
                         if (SafariPass.offered(families) == 0 && live.safariPass) Text("Offer eligible surplus to sell passes.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
@@ -269,7 +271,6 @@ private fun ContinuousSafari(model: AppModel, onBack: () -> Unit) {
                             family.animals.forEachIndexed { index, animal ->
                                 val name = Dex.species(animal.species).name
                                 val evolutions = Dex.evolutionsFrom(animal.species).distinctBy { it.to }
-                                val offered = animal.available && !animal.founder && !animal.shiny
                                 val detail = when {
                                     animal.founder -> "Founder, protected."
                                     animal.shiny -> "Shiny, protected."

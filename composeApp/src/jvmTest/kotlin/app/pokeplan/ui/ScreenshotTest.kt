@@ -1270,6 +1270,11 @@ class ScreenshotTest {
             store.safariPass(true)
             store.safariGates(true)
             assertTrue(store.data.world.safariLive?.open == true)
+            render("safari-flow-guide-${if (dark) "dark" else "light"}", frames = 50) {
+                PixelTheme(dark) {
+                    app.pokeplan.ui.world.GuideSheet(store.data.world.safari) {}
+                }
+            }
             val model = AppModel(store)
             render("safari-flow-habitat-${if (dark) "dark" else "light"}", height = 1600, frames = 50, interact = { scene ->
                 val at = androidx.compose.ui.geometry.Offset(120f, 180f)
