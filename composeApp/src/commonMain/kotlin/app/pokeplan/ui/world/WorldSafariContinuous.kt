@@ -202,14 +202,14 @@ private fun ContinuousSafari(model: AppModel, onBack: () -> Unit) {
                             }
                         }
                         val nextFame = Safari.STAR_FAME.firstOrNull { it > park.fame }
-                        GroupBox("Park", footer = "Earns for up to ${SafariIdle.AWAY_MILLIS / SafariIdle.HOUR} hours while you are away.") {
+                        GroupBox("Park", footer = "Away earnings cap at ${SafariIdle.AWAY_MILLIS / SafariIdle.HOUR} hours.") {
                             SafariLines {
                                 BookLine("Reputation", if (nextFame != null) "${park.fame} of $nextFame" else "All stars")
                                 BookLine("Entry", "${Safari.ticket(park)}")
                                 BookLine("Staff bonus", "+${SafariContinuous.staffBonus(park)}%")
                             }
                         }
-                        GroupBox("Safari Pass", footer = if (SafariPass.offered(families) == 0) "Offer a resident in a habitat to sell passes." else "Pass guests may catch offered residents.") {
+                        GroupBox("Safari Pass", footer = if (SafariPass.offered(families) == 0) "Offer a habitat resident to sell passes." else "Pass guests may catch offered residents.") {
                             app.pokeplan.ui.theme.ToggleRow("Sell passes", live.safariPass) { act { model.store.safariPass(it) } }
                             Rule()
                             SafariLines {
