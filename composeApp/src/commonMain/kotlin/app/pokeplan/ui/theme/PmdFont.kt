@@ -243,20 +243,21 @@ fun PmdText(text: String, pixel: Int, modifier: Modifier = Modifier, alpha: Floa
 
 @Composable
 private fun PmdRun(f: PmdFont, shown: String, pixel: Int, density: Float, alpha: Float, onLight: Boolean, tint: Color?, modifier: Modifier) {
-    Canvas(modifier.size((f.width(shown) * pixel / density).dp, (PmdFont.LINE * pixel / density).dp)) {
+    val rise = maxOf(0, -PmdFont.BASELINE - (shown.minOfOrNull { f.glyphs[it]?.dy ?: 0 } ?: 0))
+    Canvas(modifier.size((f.width(shown) * pixel / density).dp, ((PmdFont.LINE + rise) * pixel / density).dp)) {
         var cursor = 0
         for (ch in shown) {
             if (ch == ' ') { cursor += PmdFont.SPACE; continue }
             if (ch == PmdFont.DEGREE) {
-                if (tint == null) degreeRing(cursor + 1, 2, pixel, if (onLight) Color.White else Color.Black, alpha)
-                degreeRing(cursor, 1, pixel, tint ?: if (onLight) Color.Black else Color.White, alpha)
+                if (tint == null) degreeRing(cursor + 1, rise + 2, pixel, if (onLight) Color.White else Color.Black, alpha)
+                degreeRing(cursor, rise + 1, pixel, tint ?: if (onLight) Color.Black else Color.White, alpha)
                 cursor += PmdFont.DEGREE_W
                 continue
             }
             val g = f.glyphs.getValue(ch)
             drawImage(
                 f.sheet, srcOffset = IntOffset(g.x, g.y), srcSize = IntSize(g.w, g.h),
-                dstOffset = IntOffset(cursor * pixel, (PmdFont.BASELINE + g.dy) * pixel), dstSize = IntSize(g.w * pixel, g.h * pixel),
+                dstOffset = IntOffset(cursor * pixel, (rise + PmdFont.BASELINE + g.dy) * pixel), dstSize = IntSize(g.w * pixel, g.h * pixel),
                 alpha = alpha, colorFilter = if (tint != null) lettersOnly(tint) else if (onLight) INVERT else null, filterQuality = FilterQuality.None,
             )
             cursor += g.w

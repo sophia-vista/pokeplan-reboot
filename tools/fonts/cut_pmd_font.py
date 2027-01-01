@@ -74,6 +74,16 @@ def draw_marks(sheet):
     return im, lines
 
 
+def tall_e_acute(im, lines):
+    at = {line[0]: i for i, line in enumerate(lines)}
+    (ex, ey, ew, eh), (ax, ay) = [int(v) for v in lines[at['E']].split('\t')[1:5]], [int(v) for v in lines[at['\u00c9']].split('\t')[1:3]]
+    accent, letter = im.crop((ax + 1, ay, ax + 1 + ew, ay + 3)), im.crop((ex, ey, ex + ew, ey + eh))
+    x, y = im.width - ew - 1, MARKS_BASELINE - eh - 3
+    im.paste(accent, (x, y))
+    im.paste(letter, (x, y + 3))
+    lines[at['\u00c9']] = f'\u00c9\t{x}\t{y}\t{ew}\t{eh + 3}\t{-eh - 3}'
+
+
 def main():
     im = Image.open(SHEET).convert('RGBA')
     w = im.width
@@ -94,6 +104,7 @@ def main():
             lines.append(f'{ch}\t{x0}\t{ty}\t{x1 - x0 + 1}\t{by - ty + 1}\t{ty - base}')
     im, marks = draw_marks(im)
     lines += marks
+    tall_e_acute(im, lines)
     im.save(SHEET)
     with open(OUT, 'w', encoding='utf-8', newline='\n') as fh:
         fh.write('\n'.join(lines) + '\n')
