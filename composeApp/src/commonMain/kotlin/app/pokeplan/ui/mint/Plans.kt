@@ -589,7 +589,7 @@ private fun PurchaseFields(model: AppModel, a: FinancialAccount, startName: Stri
             amount, { amount = it }, 16, Modifier.fillMaxWidth(), label = "Amount",
             large = true, prefix = cur, placeholder = "0.00",
         )
-        Column {
+        GroupBox {
             val expenseCategories = model.mintData.categories.filter { it.kind == CategoryKind.EXPENSE && !it.archived }
             FormSetting("Category", expenseCategories.firstOrNull { it.id == categoryId }?.name ?: "None", line, { line = it }) {
                 PixelDropdown(listOf<String?>(null) + expenseCategories.map { it.id }, categoryId, { id -> expenseCategories.firstOrNull { it.id == id }?.name ?: "None" }, { categoryId = it; line = null }, Modifier.fillMaxWidth(), key = ModuleAccent.MINT.accent, label = "Category")

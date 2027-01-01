@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.core.pokemon.CosmeticForms
@@ -107,8 +108,10 @@ internal fun WorldMapView(model: AppModel) {
         selected = chosen.id, onSelect = { selected = it },
         mapName = layer.mapName, pictureW = layer.mapWidth.toFloat(), pictureH = layer.mapHeight.toFloat(),
     )
-    RegionDoor(model, layer)
-    LookoutLine(model, layer)
+    GroupBox(modifier = Modifier.padding(top = Spacing.S)) {
+        RegionDoor(model, layer)
+        LookoutLine(model, layer)
+    }
     StoryLine(model, layer, "$clearedCount of ${dungeons.size} cleared")
     }
     ChosenPlace(model, chosen, missing)
@@ -117,7 +120,7 @@ internal fun WorldMapView(model: AppModel) {
     val tab = picked.takeIf { it in tabs } ?: MapTab.PLACES
     app.pokeplan.ui.screens.PageTabs(tabs, tab, { it.label }) { picked = it }
     when (tab) {
-        MapTab.PLACES -> Column {
+        MapTab.PLACES -> GroupBox {
             dungeons.forEach { d ->
                 val lock = WorldGuide.lockReasons(world, d)
                 val job = d.id in jobs
@@ -131,7 +134,7 @@ internal fun WorldMapView(model: AppModel) {
                     else -> "${d.floors} floors, ${d.needs.label} rank"
                 }
                 val state = if (mine.isEmpty()) plain else "$plain, $mine"
-                Box(if (d.id == chosen.id) Modifier.clip(PixelShape).background(Module.WORLD.look.accent.copy(alpha = 0.18f)) else Modifier) {
+                Box(if (d.id == chosen.id) Modifier.clip(PixelShape).background(Module.WORLD.look.accent.copy(alpha = 0.18f)).padding(horizontal = Spacing.S) else Modifier) {
                     FactRow(d.name, state, chevron = true, value = lacking(missing.at(d).size), trail = if (mine.isEmpty()) null else ({
                         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                             if (job) ItemIcon("town-map", size = Sizes.Icon, description = null)
@@ -141,7 +144,7 @@ internal fun WorldMapView(model: AppModel) {
                 }
             }
         }
-        MapTab.RAID -> Column {
+        MapTab.RAID -> GroupBox {
             val den = app.pokeplan.world.Raids.of(layer)
             FactRow("Raid den", app.pokeplan.core.dex.Dex.species(den.speciesId).name + if (layer.id in world.raidsWon) ", beaten" else "", chevron = true) {
                 model.worldRaidLayer = layer.id
@@ -165,7 +168,7 @@ private fun RegionRow(model: AppModel, layer: WorldLayer, missing: Missing) {
         Glyph("chevron-right", Pixel.InkSoft, size = 16.dp)
     }
     if (regions) NavSheet("Region", { regions = false }) {
-        (offers + (WorldRegions.open(world) + closed).filterNot { it in offers }).forEach { l -> Box(if (l == layer) Modifier.clip(PixelShape).background(Module.WORLD.look.accent.copy(alpha = 0.18f)) else Modifier) {
+        (offers + (WorldRegions.open(world) + closed).filterNot { it in offers }).forEach { l -> Box(if (l == layer) Modifier.clip(PixelShape).background(Module.WORLD.look.accent.copy(alpha = 0.18f)).padding(horizontal = Spacing.S) else Modifier) {
                 val lacks = missing.inRegion(l)
                 FactRow(
                     l.label, if (l in offers) "Ready to open" else if (l in closed) "Not open yet" else regionGame(l)?.label.orEmpty(), lead = { RegionFace(l) },

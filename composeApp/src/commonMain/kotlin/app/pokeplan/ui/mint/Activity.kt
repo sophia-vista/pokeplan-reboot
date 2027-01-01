@@ -758,7 +758,7 @@ private fun TransactionOptions(model: AppModel, t: Transaction, onDone: () -> Un
                     }
                 }
                 FormDisclosure("Additional details", moreTx, { moreTx = !moreTx }) {
-                    Column {
+                    GroupBox {
                         val payeeLabel = if (planPurchase) "Purchase name" else "Payee or source"
                         FormSetting(payeeLabel, payee, line, { line = it }) {
                             PixelField(payee, { payee = it.take(MintRules.NAME_MAX * 2) }, Modifier.fillMaxWidth(), label = payeeLabel, singleLine = true)

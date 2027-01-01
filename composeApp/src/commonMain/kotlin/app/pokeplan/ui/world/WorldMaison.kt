@@ -86,6 +86,7 @@ import kotlinx.coroutines.delay
 private const val TICK_MILLIS = 1_000L
 private const val AWAY_SHOWN = 3
 private const val ROOM_WIDE = 160
+private val ROOM_WORDS = Spacing.Target * 3
 private const val ROOM_HIGH = 144
 private const val ROOM_GAP = 8
 private const val FLOOR_WIDE = 336
@@ -284,7 +285,7 @@ private fun Room(state: MaisonState, line: MaisonLine, selected: Boolean, scale:
         ) {
             val name: @Composable () -> Unit = { Text(line.label, style = MaterialTheme.typography.titleSmall, color = Pixel.Ink) }
             val run: @Composable () -> Unit = { Text(words, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft) }
-            if (large) {
+            if (large || wide < ROOM_WORDS) {
                 name()
                 run()
             } else {

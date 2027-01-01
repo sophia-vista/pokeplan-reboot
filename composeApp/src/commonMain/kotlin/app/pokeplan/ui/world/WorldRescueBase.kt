@@ -1,5 +1,7 @@
 package app.pokeplan.ui.world
 
+import androidx.compose.foundation.layout.defaultMinSize
+import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.gear.formatHms
 import app.pokeplan.ui.screens.NavSheet
@@ -254,10 +256,8 @@ internal fun RescueBaseView(model: AppModel, onBack: () -> Unit) {
             RescueScene(state, place, visiting) {
                 if (place == Place.BATTLE) act(Sfx.SELECT) { RescueBase.hit(it) } else if (place != Place.EXPLORE) act(Sfx.CURSOR) { RescueBase.tapTree(it) }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                Place.entries.forEach { p -> PixelButton(p.label, { place = p; others = false }, Modifier.weight(1f), color = if (p == place) Module.WORLD.look.accent else Pixel.InkSoft, compact = true) }
-            }
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            app.pokeplan.ui.screens.PageTabs(Place.entries, place, { it.label }) { place = it; others = false }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(if (place == Place.BASE) Spacing.L else Spacing.S)) {
                 away?.let { (apples, stones) ->
                     TextBox {
                         Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
@@ -471,12 +471,7 @@ private fun AreaThumb(name: String, chosen: Boolean, modifier: Modifier, pick: (
 
 @Composable
 private fun Group(title: String, content: @Composable () -> Unit) {
-    TextBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text(title, style = MaterialTheme.typography.titleMedium)
-            content()
-        }
-    }
+    GroupBox(title) { Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) { content() } }
 }
 
 @Composable
@@ -488,9 +483,9 @@ private fun Fold(title: String, open: Boolean, flip: () -> Unit) {
 private fun Challenges(state: RescueState, quit: () -> Unit, take: (RescueChallenge) -> Unit) {
     var sure by remember { mutableStateOf<RescueChallenge?>(null) }
     var stopping by remember { mutableStateOf(false) }
-    Text("Restarts the run. Each level pays.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-    RescueChallenge.entries.forEach { challenge ->
-        Row(Modifier.padding(vertical = Spacing.XS), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+    GroupBox(footer = "Restarts the run. Each level pays.") { RescueChallenge.entries.forEachIndexed { i, challenge ->
+        if (i > 0) Rule()
+        Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).padding(vertical = Spacing.XS), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 val done = RescueBase.won(state, challenge)
                 Text("${challenge.title}, $done/${RescueBase.CHALLENGE_MOST}", style = MaterialTheme.typography.bodyLarge)
@@ -504,7 +499,7 @@ private fun Challenges(state: RescueState, quit: () -> Unit, take: (RescueChalle
         }
         if (sure == challenge) Confirm("This run is lost.", "Start", "Cancel", { sure = null; take(challenge) }) { sure = null }
         if (stopping && challenge == state.challenge) Confirm("This run is lost.", "Stop it", "Cancel", { stopping = false; quit() }) { stopping = false }
-    }
+    } }
 }
 
 @Composable
@@ -563,22 +558,19 @@ private fun Skills(state: RescueState, learn: (RescueSkill) -> Unit, learnAll: (
     Text("Cheapest first, ties go down the list.", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
     Text("Unlocked skills only. Never overspends.", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
     if (count > 0) PixelButton("Learn all: $count levels for $cost points", learnAll, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, compact = true)
-    var tier = 1
-    Text("Tier 1", style = MaterialTheme.typography.titleMedium)
-    RescueSkill.entries.forEach { skill ->
-        val locked = state.stars < RescueBase.starsFor(skill)
-        if (skill.tier != tier) {
-            tier = skill.tier
-            Text(if (locked) "Tier $tier, needs ${RescueBase.starsFor(skill)} stars" else "Tier $tier", style = MaterialTheme.typography.titleMedium)
-        }
-        val cost = RescueBase.skillCost(state, skill).takeUnless { locked }
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
+    RescueSkill.entries.groupBy { it.tier }.forEach { (tier, skills) ->
+        val locked = state.stars < RescueBase.starsFor(skills.first())
+        GroupBox(if (locked) "Tier $tier, needs ${RescueBase.starsFor(skills.first())} stars" else "Tier $tier") { skills.forEachIndexed { i, skill ->
+        if (i > 0) Rule()
+        val cost = RescueBase.skillCost(state, skill).takeUnless { state.stars < RescueBase.starsFor(skill) }
+        Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).padding(vertical = Spacing.XS), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("${skill.title}, " + if (skill.most == Int.MAX_VALUE) "level ${RescueBase.skill(state, skill)}" else "${RescueBase.skill(state, skill)} of ${skill.most}", style = MaterialTheme.typography.bodyLarge)
                 Text(skill.does, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
             }
             if (cost != null) PixelButton("Learn $cost", { learn(skill) }, color = if (RescueBase.free(state) >= cost) Module.WORLD.look.accent else Pixel.InkSoft, compact = true)
         }
+        } }
     }
 }
 

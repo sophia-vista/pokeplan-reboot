@@ -1,5 +1,7 @@
 package app.pokeplan.ui.plan
 
+import app.pokeplan.ui.theme.GroupLine
+import app.pokeplan.ui.theme.GroupBox
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -39,7 +41,8 @@ internal fun PlanSuggestionsBox(model: AppModel, candidates: List<Task>, plan: D
     val rows = shown.filter { it.taskId in byId }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         if (rows.isEmpty()) Text("No free time found.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        rows.forEach { s ->
+        if (rows.isNotEmpty()) GroupBox { rows.forEachIndexed { i, s ->
+            if (i > 0) GroupLine()
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     "${clock(s.start)}, ${byId.getValue(s.taskId).title}", Modifier.weight(1f),
@@ -48,7 +51,7 @@ internal fun PlanSuggestionsBox(model: AppModel, candidates: List<Task>, plan: D
                 Text("${s.minutes} min", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 PixelIconButton("check", "Plan ${byId.getValue(s.taskId).title} at ${clock(s.start)}", { store.acceptSuggestions(listOf(s)) }, Pixel.Green)
             }
-        }
+        } }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (rows.size > 1) PixelButton("Plan all", { store.acceptSuggestions(rows) }, color = Pixel.Tone, compact = true, main = true)
             PixelButton(if (rows.isEmpty()) "Close" else "Dismiss", close, color = Pixel.InkSoft, compact = true)

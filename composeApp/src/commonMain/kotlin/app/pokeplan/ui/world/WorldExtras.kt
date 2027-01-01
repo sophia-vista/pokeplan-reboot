@@ -204,8 +204,8 @@ internal fun WorldLabView(model: AppModel) {
                 onClick = { model.store.worldRevivePair(first, second)?.let { revived = it; model.confirmFeel(Sfx.UNLOCK) } },
             )
         }
-        Note("Reviving costs ${Fossils.REVIVE_COST} Poké. No wait.")
     }
+    Note("Reviving costs ${Fossils.REVIVE_COST} Poké. No wait.")
     GroupBox("Lab") {
         FacilityRow(model, Facility.LAB)
     }
@@ -237,7 +237,8 @@ internal fun WorldRaidView(model: AppModel, layer: WorldLayer) {
         Note(if (run.layer == layer.id) "Fighting now, ${duration(left)} left." else "Your teams are at another den, ${duration(left)} left.")
     } else {
         PixelButton("Fight, 1 h", { if (model.store.worldRaid(layer)) model.confirmFeel(Sfx.CONFIRM) }, Modifier.fillMaxWidth(), accent, enabled = teams.isNotEmpty() && power >= den.strength, main = true)
-        if (teams.isEmpty()) Note("Every team is out. Recall one or wait for it to come home.")
+        if (world.teams.none { it.members.isNotEmpty() }) Note("Put Pokémon in a team first.")
+        else if (teams.isEmpty()) Note("Every team is out. Recall one or wait for it to come home.")
     }
     MaxLairView(model)
 }

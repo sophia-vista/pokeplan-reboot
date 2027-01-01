@@ -149,7 +149,7 @@ private fun RankLine(model: AppModel) {
 
 @Composable
 internal fun Heading(text: String) {
-    PixelTitle(text, Modifier.semantics { heading() })
+    WorldHead(text)
 }
 
 internal fun AppModel.openSend(dungeonId: String, from: WorldSection?) {

@@ -291,7 +291,7 @@ internal fun AccountOptions(model: AppModel, a: FinancialAccount, startEditing: 
             val limitStored = a.limitMinor.takeIf { it > 0 }
             FormStack {
                 PixelField(name, { name = it.take(MintRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Name", singleLine = true, large = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))
-                Column {
+                GroupBox {
                     val card5 = Installments.allowedFor(type)
                     FormSetting("Type", type.label, line, { line = it }) {
                         PixelDropdown(accountTypes, type, { it?.label ?: "" }, { t -> if (t != null) { type = t; line = null } }, Modifier.fillMaxWidth(), key = accent, label = "Type")
@@ -434,7 +434,7 @@ private fun QuickBalance(model: AppModel, a: FinancialAccount) {
     val fresh = mint.accountFreshness(a.id)
     val line = buildList {
         fresh?.lastActivity?.let { add("moved " + agoText(it, model.store.today)) }
-        add("checked " + (fresh?.lastChecked?.let { agoText(it, model.store.today) } ?: "never"))
+        add(fresh?.lastChecked?.let { "Checked " + agoText(it, model.store.today) } ?: "Never checked")
     }.joinToString(", ")
     if (open) UpTo { open = false; check = null; note = null }
     if (!open) {

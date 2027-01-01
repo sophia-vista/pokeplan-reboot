@@ -771,7 +771,7 @@ internal fun DateForm(model: AppModel, initial: ImportantDate?, onDone: () -> Un
             }
         }
         FormDisclosure("Additional details", more, { more = !more }) {
-            Column {
+            GroupBox {
                 ToggleRow("Every year", annual) { annual = it }
                 val people = data.people.filter { !it.archived || it.id == personId }
                 if (people.isNotEmpty()) FormSetting("Person", people.firstOrNull { it.id == personId }?.let(LinkRules::displayName) ?: "No one", editing, { editing = it }) {
@@ -859,7 +859,7 @@ internal fun FollowUpOptions(model: AppModel, f: FollowUp, onDone: () -> Unit) {
             }
         }
         FormDisclosure("Additional details", more, { more = !more }) {
-            Column {
+            GroupBox {
                 val people = data.people.filter { !it.archived || it.id == personId }
                 if (people.isNotEmpty()) FormSetting("Person", people.firstOrNull { it.id == personId }?.let(LinkRules::displayName) ?: "No one", editing, { editing = it }) {
                     PersonPicker(people, personId) { personId = it; editing = null }

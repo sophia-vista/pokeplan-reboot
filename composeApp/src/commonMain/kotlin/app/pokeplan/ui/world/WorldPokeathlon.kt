@@ -183,11 +183,15 @@ private fun CourseList(model: AppModel, go: (Athlon) -> Unit) {
             val medal = medalName(Pokeathlon.best(world, c))
             FactRow("${c.label} course", if (large) "$events. $medal" else events, lead = { Theirs(courseHosts.getValue(c)) }, value = if (large) "" else medal, chevron = run == null, onClick = if (run == null) ({ go(Athlon.Pick(c)) }) else null)
         }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
         Soft(if (run == null) "Three events with one team." else "Finish or give up your festival first.")
         Pokeathlon.OPENS.firstOrNull { it.second > Pokeathlon.medals(world) }?.let { (event, at) -> Soft("${event.label} opens at $at ${if (at == 1) "medal" else "medals"}.") }
     }
-    PixelButton("Practice one event", { go(Athlon.Practice(null)) }, Modifier.fillMaxWidth(), Pixel.InkSoft)
-    PixelButton("Records", { go(Athlon.Records) }, Modifier.fillMaxWidth(), Pixel.InkSoft)
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+        PixelButton("Practice", { go(Athlon.Practice(null)) }, Modifier.weight(1f), Pixel.InkSoft)
+        PixelButton("Records", { go(Athlon.Records) }, Modifier.weight(1f), Pixel.InkSoft)
+    }
 }
 
 @Composable
@@ -267,7 +271,7 @@ private fun TeamPick(model: AppModel, course: Course, champion: Boolean, go: (At
             fed.clear()
             picked.addAll(Pokeathlon.suggest(course, roster, world).map { it.id })
         }, Modifier.fillMaxWidth(), Pixel.InkSoft)
-        Column { best.filterNot { it.id in picked }.take(SHOWN).forEach { p -> Entrant(course, p, false, Pokeathlon.juiced(world, course, p.id), false) { toggle(p.id) } } }
+        GroupBox { best.filterNot { it.id in picked }.take(SHOWN).forEach { p -> Entrant(course, p, false, Pokeathlon.juiced(world, course, p.id), false) { toggle(p.id) } } }
     }
 }
 
@@ -341,7 +345,7 @@ private fun Festival(model: AppModel, go: (Athlon) -> Unit) {
 @Composable
 private fun Standings(mine: Int, names: List<String>, scores: List<Int>, note: String = "") {
     val rows = (listOf("Your team" to mine) + names.zip(scores)).sortedByDescending { it.second }
-    Column {
+    GroupBox {
         rows.forEachIndexed { i, (name, score) -> FactRow(name, if (name == "Your team") note else "", value = "${PLACES[i]}, $score") }
     }
 }
@@ -398,8 +402,8 @@ private fun Practice(model: AppModel, event: AthlonEvent?, go: (Athlon) -> Unit)
         GroupBox("Practice") {
             val enough = model.data.player.pokemon.size >= Pokeathlon.ENTRANTS
             Pokeathlon.playable(model.data.world).forEach { e -> FactRow(e.label, e.help, chevron = enough, onClick = if (enough) ({ go(Athlon.Practice(e)) }) else null) }
-            Soft(if (enough) "No pay, no berries and no medals." else "Practice needs three Pokémon.")
         }
+        Soft(if (model.data.player.pokemon.size >= Pokeathlon.ENTRANTS) "No pay, no berries and no medals." else "Practice needs three Pokémon.")
         return
     }
     UpTo { go(Athlon.Practice(null)) }

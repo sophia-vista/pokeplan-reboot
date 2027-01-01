@@ -1589,13 +1589,6 @@ class ScreenshotTest {
         }
     }
 
-    private fun tapAthlon(scene: ImageComposeScene, x: Float, y: Float, settle: Int) {
-        val at = androidx.compose.ui.geometry.Offset(x, y)
-        scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at)
-        scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at)
-        repeat(settle) { frameNanos += 50_000_000; scene.render(frameNanos).close(); Thread.sleep(50) }
-    }
-
     @Test
     fun athlon() {
         val store = started()
@@ -1605,25 +1598,35 @@ class ScreenshotTest {
         val ids = store.data.player.pokemon.filter { it.speciesId in listOf(78, 68, 18) }.map { it.id }
         val model = AppModel(store)
         model.worldSection = app.pokeplan.ui.world.WorldSection.ATHLON
-        fun shoot(name: String, dark: Boolean = false, scale: Float = 1f, tap: Pair<Float, Float>? = null) =
-            render(name, height = 1400, frames = 40, fontScale = scale, interact = { scene -> tap?.let { tapAthlon(scene, it.first, it.second, 130) } }) {
+        fun words(n: SemanticsNode) = n.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } + n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty()
+        fun expect(scene: ImageComposeScene, name: String, page: String) {
+            val shown = scene.nodes().flatMap { words(it) }
+            check(shown.any { page in it }) { "$name: expected '$page', screen says ${shown.distinct()}" }
+        }
+        fun shoot(name: String, vararg taps: Pair<String, String>, dark: Boolean = false, scale: Float = 1f, page: String) =
+            render(name, height = 1400, frames = 40, fontScale = scale, interact = { scene ->
+                taps.forEach { (label, next) ->
+                    pressing(label)(scene)
+                    expect(scene, name, next)
+                }
+                expect(scene, name, page)
+            }) {
                 PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } }
             }
-        shoot("athlon-courses")
-        shoot("athlon-courses-dark", dark = true)
+        shoot("athlon-courses", page = "Speed course")
+        shoot("athlon-courses-dark", dark = true, page = "Speed course")
         for ((course, heats) in listOf("SPEED" to 0, "SPEED" to 1, "SPEED" to 2, "POWER" to 0, "SKILL" to 0)) {
+            val kind = app.pokeplan.world.Course.valueOf(course)
             store.athlonLeave()
-            store.athlonStart(app.pokeplan.world.Course.valueOf(course), ids)
+            store.athlonStart(kind, ids)
             repeat(heats) { store.athlonHeat(0.7, listOf(0.6, 0.9, 1.0)) }
-            shoot("athlon-between-$course-$heats")
-            shoot("athlon-play-$course-$heats", tap = 270f to if (heats == 0) 492f else 874f)
+            val event = store.data.world.athlon!!.next!!.label
+            shoot("athlon-between-$course-$heats", page = "${kind.label} course, event")
+            shoot("athlon-play-$course-$heats", "Play $event" to "$event court", page = "$event court")
         }
         store.athlonLeave()
-        shoot("athlon-pick", tap = 270f to 210f)
-        render("athlon-results", height = 1400, frames = 40, interact = { scene ->
-            tapAthlon(scene, 270f, 210f, 20)
-            tapAthlon(scene, 270f, 895f, 20)
-        }) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
+        shoot("athlon-pick", "Speed course" to "Start the festival", page = "Start the festival")
+        shoot("athlon-results", "Speed course" to "Start the festival", "Let them do it" to "Speed course finished", page = "Speed course finished")
     }
 
     @Test
@@ -2012,9 +2015,7 @@ class ScreenshotTest {
             render("plan-p2-suggest-$mode", height = 900) {
                 PixelTheme(dark) {
                     Column(Modifier.fillMaxSize().background(Pixel.Paper).padding(16.dp)) {
-                        app.pokeplan.ui.theme.TextBox {
-                            app.pokeplan.ui.plan.PlanSuggestionsBox(model, plan.tray + plan.undated, plan, store.today) {}
-                        }
+                        app.pokeplan.ui.plan.PlanSuggestionsBox(model, plan.tray + plan.undated, plan, store.today) {}
                     }
                 }
             }
@@ -4037,7 +4038,7 @@ class ScreenshotTest {
             val tag = if (dark) "-dark" else ""
             render("link-import-changed$tag", height = 1500, fontScale = if (dark) 1f else 1.3f) {
                 val found = model.link.contactChanges(listOf(card), mapOf("a" to ana.id)).single()
-                PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { Column(Modifier.padding(20.dp)) { app.pokeplan.ui.theme.TextBox { Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(app.pokeplan.ui.theme.Spacing.M)) { app.pokeplan.ui.link.ChangedPerson(model, found) {} } } } } }
+                PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { Column(Modifier.padding(20.dp), androidx.compose.foundation.layout.Arrangement.spacedBy(app.pokeplan.ui.theme.Spacing.M)) { app.pokeplan.ui.link.ChangedPerson(model, found) {} } } }
             }
             render("link-person-edit-numbers$tag", height = 1500) {
                 PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { Column(Modifier.padding(20.dp)) { app.pokeplan.ui.link.PersonForm(model, model.linkData.people.first { it.id == ana.id }) {} } } }
@@ -4067,7 +4068,7 @@ class ScreenshotTest {
                 model.link.addPerson("Carla M.", phone = "02 8123 4567")
                 model.link.importContacts(listOf(app.pokeplan.link.ImportPick(app.pokeplan.link.ContactCard("c", "Ben"))))
                 render("link-import-$tag${if (dark) "-dark" else ""}", height = 1700) {
-                    PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { Column(Modifier.padding(20.dp)) { app.pokeplan.ui.theme.TextBox { app.pokeplan.ui.link.ContactImportView(model, source) {} } } } }
+                    PixelTheme(dark = dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { Column(Modifier.padding(20.dp)) { app.pokeplan.ui.link.ContactImportView(model, source) {} } } }
                 }
             }
         }
@@ -4077,15 +4078,8 @@ class ScreenshotTest {
             model.link.addPerson("Carla M.", phone = "02 8123 4567")
             model.link.addPerson("Carla Mendoza Jr.", phone = "02 8123 4567")
             model.link.importContacts(listOf(app.pokeplan.link.ImportPick(app.pokeplan.link.ContactCard("c", "Ben"))))
-            render("link-import-$tag", height = 2000, fontScale = scale, interact = { scene ->
-                fun tap(x: Float, y: Float) {
-                    scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, androidx.compose.ui.geometry.Offset(x, y))
-                    scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, androidx.compose.ui.geometry.Offset(x, y))
-                }
-                tap(135f, 231f)
-                tap(300f, 805f)
-            }) {
-                PixelTheme(dark = false) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { Column(Modifier.padding(20.dp)) { app.pokeplan.ui.theme.TextBox { app.pokeplan.ui.link.ContactImportView(model, source) {} } } } }
+            render("link-import-$tag", height = 2000, fontScale = scale, interact = pressing("Pick", "Carla Mendoza")) {
+                PixelTheme(dark = false) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { Column(Modifier.padding(20.dp)) { app.pokeplan.ui.link.ContactImportView(model, source) {} } } }
             }
         }
         link("link-people-import", app.pokeplan.ui.link.LinkSection.PEOPLE, height = 1300, contacts = source, interact = { scene ->
