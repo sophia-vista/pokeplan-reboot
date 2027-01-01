@@ -282,17 +282,6 @@ internal fun hasDot(day: LocalDate, events: List<PlanEvent>, device: List<Calend
     events.any { it.marksDay && it.isOn(day) } || device.any { !(it.allDay && it.dailyOrWeekly) && it.isOn(day) } || open.any { it.planned == day || it.due?.date == day }
 
 @Composable
-private fun MonthArrow(glyph: String, label: String, onClick: () -> Unit) {
-    val ui = app.pokeplan.ui.LocalUiSound.current
-    Box(
-        Modifier.size(Spacing.Target).focusRing(PixelShape, Color.White)
-            .clickable(role = Role.Button) { ui(app.pokeplan.ui.Sfx.CURSOR); onClick() }
-            .semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) { app.pokeplan.ui.Glyph(glyph, Color.White, size = 24.dp) }
-}
-
-@Composable
 private fun CalendarWidget(env: WidgetEnv, state: TodayState, size: WidgetSize) {
     val model = env.model
     val pixel = env.pixel
@@ -303,9 +292,9 @@ private fun CalendarWidget(env: WidgetEnv, state: TodayState, size: WidgetSize) 
     PmdBox(pixel, Modifier.fillMaxWidth(), tone = PmdTone.PLAN) {
         Column(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                MonthArrow("chevron-left", "Previous month") { state.month = state.month.plus(DatePeriod(months = -1)) }
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { PmdText("${state.month.month.titleCased.take(3)} ${state.month.year}", pixel) }
-                MonthArrow("chevron-right", "Next month") { state.month = state.month.plus(DatePeriod(months = 1)) }
+                PmdMenuLine("", pixel, Modifier.weight(1f).semantics { contentDescription = "Previous month" }, center = true, icon = "pa-chevron-left") { state.month = state.month.plus(DatePeriod(months = -1)) }
+                Box(Modifier.weight(2f), contentAlignment = Alignment.Center) { PmdText("${state.month.month.titleCased.take(3)} ${state.month.year}", pixel) }
+                PmdMenuLine("", pixel, Modifier.weight(1f).semantics { contentDescription = "Next month" }, center = true, icon = "pa-chevron-right") { state.month = state.month.plus(DatePeriod(months = 1)) }
             }
             Row(Modifier.fillMaxWidth().padding(top = Spacing.S)) {
                 weekDays(env.model.data.settings.weekStart).forEach { Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { PmdText(it.titleCased.take(2), pixel, alpha = 0.7f) } }
