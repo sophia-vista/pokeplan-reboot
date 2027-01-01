@@ -1,5 +1,6 @@
 package app.pokeplan.ui.world
 
+import androidx.compose.foundation.layout.padding
 import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
