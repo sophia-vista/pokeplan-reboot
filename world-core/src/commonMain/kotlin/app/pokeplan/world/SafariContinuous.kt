@@ -33,6 +33,7 @@ data class SafariLive(
     val settledAt: Long = 0,
     val lastReport: SafariReport? = null,
     val staffHundredths: Int = 0,
+    val autoOffer: Boolean = false,
 ) {
     fun migrated(): SafariLive = if (admission != SafariAdmission.SIGHTSEEING) copy(safariPass = true, admission = SafariAdmission.SIGHTSEEING) else this
 }
@@ -52,7 +53,7 @@ object SafariPass {
     const val CATCH_PERCENT = 50
 
     fun offered(families: Map<Int, SafariFamily>): Int =
-        families.values.sumOf { family -> family.animals.count { it.available && !it.founder && !it.shiny } }
+        families.values.sumOf { family -> SafariFamilies.safeOffers(family).animals.count { it.available } }
 
     fun shows(park: SafariPark): Int = park.plots.values.count { it.place == SafariPlace.PHOTO || it.place == SafariPlace.LOOKOUT }
 
@@ -74,7 +75,7 @@ object SafariContinuous {
 
     fun advance(progress: SafariProgress, millis: Long, active: Boolean, week: Long? = null, date: Long? = null): SafariProgress {
         if (millis <= 0) return progress
-        var state = progress
+        var state = progress.copy(families = progress.families.mapValues { SafariFamilies.safeOffers(it.value) })
         var left = millis
         val automatic = SafariCare.entries.toSet()
         state = state.copy(park = SafariFamilies.record(state.park, state.families))
@@ -94,7 +95,10 @@ object SafariContinuous {
             val families = state.families.mapValues { (plot, family) ->
                 val place = state.park.plots[plot]?.place
                 val before = family.animals.size
-                val next = SafariFamilies.advance(family, place?.let(state.park::level) ?: 0, step, active = true, automatic = automatic, countsForEgg = active)
+                var next = SafariFamilies.advance(family, place?.let(state.park::level) ?: 0, step, active = true, automatic = automatic, countsForEgg = active)
+                if (state.live.autoOffer) {
+                    for (i in before until next.animals.size) next = SafariFamilies.designate(next, i, true)
+                }
                 born += (next.animals.size - before).coerceAtLeast(0)
                 next
             }
@@ -148,7 +152,7 @@ object SafariContinuous {
         val pay = progress.families.entries.sumOf { (plot, family) ->
             parkBefore.plots[plot]?.resident?.let { Safari.draw(parkBefore, it) * family.animals.size } ?: 0
         }
-        val cost = ((pay.toLong() + Safari.upkeep(parkBefore) + 3) / 4).coerceAtMost(gross.toLong()).toInt()
+        val cost = ((pay.toLong() + Safari.upkeep(parkBefore) + 3) / 4).coerceAtMost(gross - 1L).toInt()
         val net = gross - cost
         val money = (parkBefore.money.toLong() + net).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         val happy = progress.families.values.any { it.animals.isNotEmpty() && minOf(it.fed, it.clean, it.cared, it.enriched) >= SafariFamilies.CARE_GOOD }

@@ -12,6 +12,19 @@ class SafariContinuousTest {
     private val start = SafariProgress(park, mapOf(0 to family), SafariLive(open = true))
 
     @Test
+    fun crowdedParkKeepsOneCoinPerGuestAtHomeAndAway() {
+        val crowded = start.copy(
+            park = park.copy(levels = mapOf(SafariPlace.TALL_GRASS to 2, SafariPlace.MEADOW to 2)),
+            families = mapOf(0 to SafariFamily(List(8) { SafariAnimal(32) }), 3 to SafariFamily(List(8) { SafariAnimal(84) })),
+        )
+        for (active in listOf(true, false)) {
+            val after = SafariContinuous.advance(crowded, 45_000, active)
+            assertEquals(park.money + 3, after.park.money)
+            assertEquals(3L, after.live.guests)
+        }
+    }
+
+    @Test
     fun ticketsPayOnlyWhileOpen() {
         val after = SafariContinuous.advance(start, 45_000, active = true)
         assertEquals(3L, after.live.guests)

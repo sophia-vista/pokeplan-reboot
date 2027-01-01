@@ -74,6 +74,28 @@ class SafariFamilyTest {
     }
 
     @Test
+    fun offersKeepOneOfEachStageEvenAfterEvolutionAndLegacyOffers() {
+        val family = SafariFamily(listOf(
+            SafariAnimal(34, founder = true),
+            SafariAnimal(33, available = true),
+            SafariAnimal(32, happyMillis = SafariFamilies.EVOLUTION_INTERVAL),
+            SafariAnimal(32),
+            SafariAnimal(32, shiny = true),
+        ))
+        assertEquals(family, SafariFamilies.catch(family, 1))
+        assertEquals(0, SafariPass.offered(mapOf(0 to family)))
+        val extras = SafariFamilies.offerExtras(family)
+        assertEquals(listOf(false, false, true, true, false), extras.animals.map { it.available })
+        val evolved = SafariFamilies.evolve(extras, 2, 33)
+        assertEquals(false, evolved.animals[2].available)
+        val kept = SafariFamilies.catch(evolved, 3)
+        assertEquals(setOf(32, 33, 34), kept.animals.map { it.species }.toSet())
+        val pair = SafariFamily(listOf(SafariAnimal(32, happyMillis = SafariFamilies.EVOLUTION_INTERVAL), SafariAnimal(32, available = true)))
+        assertEquals(0, SafariPass.offered(mapOf(0 to SafariFamilies.evolve(pair, 0, 33))))
+        assertEquals(listOf(false, false), SafariFamilies.evolve(pair, 0, 33).animals.map { it.available })
+    }
+
+    @Test
     fun onlyDesignatedUnprotectedAnimalsCanBeCaught() {
         val family = SafariFamily(listOf(
             SafariAnimal(129, founder = true, available = true),

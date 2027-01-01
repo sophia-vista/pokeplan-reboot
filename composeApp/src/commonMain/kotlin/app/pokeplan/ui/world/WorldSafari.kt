@@ -191,7 +191,7 @@ internal fun LegacySafariView(model: AppModel, onBack: () -> Unit) {
                         idle(Sfx.ITEM_GET, SafariIdle::take)
                     },
                     locks = locks,
-                    main = page == 0,
+                    page = page,
                 )
             }
             Box(Modifier.fillMaxWidth().height(Sizes.Frame).background(Module.WORLD.look.accent))
@@ -279,7 +279,7 @@ private fun PerfectLine(park: SafariPark) {
     if (park.mew || park.stars < PERFECT_FROM) return
     val unhappy = Safari.unhappy(park)
     Text(
-        "Perfect: ${park.stars}/${Safari.STAR_FAME.size} stars, ${Safari.working(park)}/${SafariResident.entries.size} working, ${Safari.nicest(park)}/${SafariPlace.homes.size} homes" + if (unhappy > 0) ", $unhappy unhappy" else "",
+        "Perfect: ${park.stars}/${Safari.STAR_FAME.size} stars, ${Safari.working(park)}/${Safari.PERFECT_RESIDENTS} working, ${Safari.nicest(park)}/${SafariPlace.homes.size} homes" + if (unhappy > 0) ", $unhappy unhappy" else "",
         style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
     )
 }
@@ -397,7 +397,7 @@ internal fun SafariChoices(park: SafariPark, plot: Int, modifier: Modifier, onCl
     fun price(cost: Int, stars: Int): String = if (park.stars < stars) "At $stars ${if (stars == 1) "star" else "stars"}" else "$cost"
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.L, vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-            Text("Who works here?", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Text("Choose a resident", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             PixelButton("Close", onClose, color = Pixel.InkSoft, compact = true)
         }
         here?.place?.let { place ->
@@ -406,12 +406,20 @@ internal fun SafariChoices(park: SafariPark, plot: Int, modifier: Modifier, onCl
                 FactRow("Nicer ${place.label.lowercase()}", "Lifts the mood there", action = "Improve $cost".takeIf { ready }, value = if (ready) "" else price(cost, Safari.levelStars(park, place)), onClick = if (ready) ({ onPick { Safari.improve(it, place) } }) else null)
             }
         }
-        val (team, others) = SafariResident.entries.filter { it != here?.resident }.partition { it in park.team }
+        val team = park.team.filter { it != here?.resident }
+        val owned = park.team.map { it.line }.toSet()
+        val (unlocked, locked) = SafariResident.invitations.filterNot { it in owned }.partition { park.stars >= it.stars }
+        val (readyNow, saving) = unlocked.partition { park.money >= it.price }
         val (placed, free) = team.partition { resident -> park.plots.values.any { it.resident == resident } }
         @Composable
         fun Member(resident: SafariResident, value: String) =
             FactRow(name(park, resident), likes(resident), lead = { ResidentFace(park, resident) }, value = value, below = { MoodBar(Safari.moodAt(park, resident, plot)) }, onClick = { onPick { Safari.settleIn(it, resident, plot) } })
+        if (free.isNotEmpty()) WorldHead("Owned, ready to settle")
         free.forEach { Member(it, "Settle in") }
+        if (placed.isNotEmpty()) WorldHead("Owned, in another habitat")
+        placed.forEach { Member(it, "Move here") }
+        if (here != null) PixelButton("Leave it free", { onPick { Safari.clear(it, plot) } }, Modifier.fillMaxWidth(), color = Pixel.InkSoft, compact = true)
+        WorldHead("Attractions")
         SafariPlace.entries.filter { !it.home && it != here?.place }.forEach { place ->
             val have = park.built[place] ?: 0
             if (have > 0) FactRow(place.label, value = if (park.plots.values.count { it.place == place } < have) "Settle in" else "Move here", onClick = { onPick { Safari.setUp(it, place, plot) } })
@@ -420,14 +428,23 @@ internal fun SafariChoices(park: SafariPark, plot: Int, modifier: Modifier, onCl
                 FactRow(if (have > 0) "Another ${place.label.lowercase()}" else place.label, if (place == SafariPlace.STALL) "Guests buy lunch" else "Draws more guests", action = "Build $cost".takeIf { ready }, value = if (ready) "" else price(cost, place.stars), onClick = if (ready) ({ onPick { Safari.build(it, place, plot) } }) else null)
             }
         }
-        if (others.isNotEmpty()) WorldHead("Invite someone new")
-        others.forEach { resident ->
-            val ready = park.money >= resident.price && park.stars >= resident.stars
-            FactRow(name(resident), likes(resident), lead = { ResidentFace(park, resident) }, below = { MoodBar(Safari.moodAt(park, resident, plot)) }, action = "Invite ${resident.price}".takeIf { ready }, value = if (ready) "" else price(resident.price, resident.stars), onClick = if (ready) ({ onPick { Safari.invite(it, resident, plot) } }) else null)
+        @Composable
+        fun Invitations(title: String, residents: List<SafariResident>, ready: Boolean = false) {
+            if (residents.isEmpty()) return
+            WorldHead(title)
+            residents.forEach { resident ->
+                val cost = safariMoney(resident.price)
+                FactRow(name(resident), "${resident.home.label}, likes ${name(resident.friend)}",
+                    lead = { ResidentFace(park, resident) }, below = { MoodBar(Safari.moodAt(park, resident, plot)) },
+                    action = "Invite $cost".takeIf { ready }, value = if (ready) "" else cost,
+                    onClick = if (ready) ({ onPick { Safari.invite(it, resident, plot) } }) else null)
+            }
         }
-        if (placed.isNotEmpty()) WorldHead("Works elsewhere")
-        placed.forEach { Member(it, "Move here") }
-        if (here != null) PixelButton("Leave it free", { onPick { Safari.clear(it, plot) } }, Modifier.fillMaxWidth(), color = Pixel.InkSoft, compact = true)
+        Invitations("Invite now", readyNow, true)
+        Invitations("Save up", saving)
+        locked.groupBy { it.stars }.forEach { (stars, residents) ->
+            Invitations("Unlock at $stars ${if (stars == 1) "star" else "stars"}", residents)
+        }
     }
 }
 

@@ -30,7 +30,8 @@ class SafariTest {
             assertTrue(r.home.home && r.friend != r)
             assertTrue(r.foe != r.home && r.foe != r.friend.home, r.name)
         }
-        assertEquals(20, SafariResident.entries.map { it.species }.toSet().size)
+        assertEquals(30, SafariResident.invitations.map { Dex.lineRoot(it.species) }.toSet().size)
+        assertEquals(listOf(6, 6, 5, 5, 4, 4), (0..5).map { stars -> SafariResident.invitations.count { it.stars == stars } })
         assertEquals(setOf(1, 2), Safari.neighbours(0).toSet())
         assertEquals(setOf(1, 2, 5), Safari.neighbours(3).toSet())
     }
@@ -215,7 +216,7 @@ class SafariTest {
         repeat(100) { i ->
             park = shop(park, careful, random)
             if (careful) park = SafariResident.entries.fold(park, Safari::grow).let(::arrange)
-            val done = park.team.size == SafariResident.entries.size && SafariPlace.entries.all { Safari.placePrice(park, it) == null && Safari.levelPrice(park, it) == null }
+            val done = park.team.containsAll(SafariResident.invitations) && SafariPlace.entries.all { Safari.placePrice(park, it) == null && Safari.levelPrice(park, it) == null }
             if (done && finished == null) finished = i + 1
             if (!done) idle = maxOf(idle, park.money)
             val (next, day) = Safari.close(park, helped(park, seed * 1_000 + i, skill), 700L + i / 7 * 7, 700L + i)
@@ -275,6 +276,18 @@ class SafariTest {
             19 to SafariResident.SCYTHER, 20 to SafariResident.EXEGGCUTE, 22 to SafariResident.DRATINI, 23 to SafariResident.SLOWPOKE,
         ).associate { (plot, r) -> plot to SafariPlot(r.home, r) },
     )
+
+    @Test
+    fun evolvedInvitationsAreRetiredButOldFamiliesCanStillMove() {
+        assertEquals(rich, Safari.invite(rich, SafariResident.NIDORINA, 1))
+        val old = rich.copy(team = rich.team + SafariResident.NIDORINA)
+        assertEquals(old, Safari.invite(old, SafariResident.NIDORAN_F, 1))
+        assertEquals(SafariResident.NIDORINA, Safari.settleIn(old, SafariResident.NIDORINA, 1).plots[1]?.resident)
+        val full = rich.copy(fame = 200)
+        for (resident in SafariResident.invitations - full.team) {
+            assertEquals(resident, Safari.invite(full, resident, 1).plots[1]?.resident)
+        }
+    }
 
     @Test
     fun zonesOpenWithStarsAndMapsStayApart() {

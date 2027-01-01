@@ -99,9 +99,9 @@ object SafariFamilies {
     fun evolve(family: SafariFamily, index: Int, species: Int): SafariFamily {
         val animal = family.animals.getOrNull(index) ?: return family
         if (animal.happyMillis < EVOLUTION_INTERVAL || Dex.evolutionsFrom(animal.species).none { it.to == species }) return family
-        return family.copy(animals = family.animals.mapIndexed { i, it ->
-            if (i == index) it.copy(species = species, happyMillis = 0, eggMillis = it.eggMillis?.let { 0L }) else it
-        })
+        return safeOffers(family.copy(animals = family.animals.mapIndexed { i, it ->
+            if (i == index) it.copy(species = species, available = false, happyMillis = 0, eggMillis = it.eggMillis?.let { 0L }) else it
+        }))
     }
 
     internal fun automate(family: SafariFamily, automatic: Set<SafariCare>): SafariFamily {
@@ -158,15 +158,36 @@ object SafariFamilies {
         return state
     }
 
+    fun canOffer(family: SafariFamily, index: Int): Boolean {
+        val animal = family.animals.getOrNull(index) ?: return false
+        return !animal.founder && !animal.shiny && family.animals.withIndex().any { (i, other) ->
+            i != index && other.species == animal.species && (!other.available || other.founder || other.shiny)
+        }
+    }
+
+    fun safeOffers(family: SafariFamily): SafariFamily {
+        var result = family
+        for ((i, animal) in family.animals.withIndex()) {
+            if (animal.available && !canOffer(result, i)) result = designate(result, i, false)
+        }
+        return result
+    }
+
+    fun offerExtras(family: SafariFamily): SafariFamily {
+        var result = safeOffers(family)
+        for (i in family.animals.indices.reversed()) result = designate(result, i, true)
+        return result
+    }
+
     fun designate(family: SafariFamily, index: Int, available: Boolean): SafariFamily {
         val animal = family.animals.getOrNull(index) ?: return family
-        if (animal.founder || animal.shiny) return family
+        if (animal.available == available || available && !canOffer(family, index)) return family
         return family.copy(animals = family.animals.mapIndexed { i, it -> if (i == index) it.copy(available = available) else it })
     }
 
     fun catch(family: SafariFamily, index: Int): SafariFamily {
         val animal = family.animals.getOrNull(index) ?: return family
-        if (!animal.available || animal.founder || animal.shiny) return family
+        if (!animal.available || !canOffer(family, index)) return family
         return family.copy(animals = family.animals.filterIndexed { i, _ -> i != index })
     }
 }
