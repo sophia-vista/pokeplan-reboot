@@ -30,6 +30,7 @@ object RecipeRules {
     /** The recipe as it is saved: text trimmed and cut to its limits, empty links and numbers out of range cleared. */
     fun tidy(r: Recipe): Recipe {
         val keptSteps = r.steps.map { it.trim().take(STEP_MAX) }.filter { it.isNotEmpty() }.take(STEPS_MAX)
+        val keptIngredients = r.ingredients.map { it.trim().take(INGREDIENT_MAX) }.filter { it.isNotEmpty() }.take(INGREDIENTS_MAX)
         return r.copy(
             name = r.name.trim(),
             category = Names.tidy(r.category, BaseRules.TITLE_MAX),
@@ -37,7 +38,8 @@ object RecipeRules {
             servings = r.servings?.takeIf { it in 1..SERVINGS_MAX },
             prepMinutes = r.prepMinutes?.takeIf { it in 1..MINUTES_MAX },
             cookMinutes = r.cookMinutes?.takeIf { it in 1..MINUTES_MAX },
-            ingredients = r.ingredients.map { it.trim().take(INGREDIENT_MAX) }.filter { it.isNotEmpty() }.take(INGREDIENTS_MAX),
+            ingredients = keptIngredients,
+            fixedIngredients = r.fixedIngredients.map { it.trim() }.filter { it in keptIngredients }.distinct(),
             steps = keptSteps,
             note = Names.tidy(r.note, BaseRules.NOTE_MAX),
             imageUrl = r.imageUrl.trim().takeIf { checkLink(it) is Check.Ok }.orEmpty(),
@@ -214,7 +216,7 @@ object RecipeRules {
         return line.substring(0, lead) + scaled + rest
     }
 
-    fun scaled(r: Recipe, servings: Int?): List<String> = r.ingredients.map { scaleLine(it, r.servings, servings) }
+    fun scaled(r: Recipe, servings: Int?): List<String> = r.ingredients.map { if (it in r.fixedIngredients) it else scaleLine(it, r.servings, servings) }
 
     // ---- shopping ----
 

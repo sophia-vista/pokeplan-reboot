@@ -93,6 +93,9 @@ internal class RecipesState(shared: String?) {
     var guideOverlayId by mutableStateOf<String?>(null)
     var addingComponent by mutableStateOf(false)
     var editingComponentId by mutableStateOf<String?>(null)
+    var addingFramework by mutableStateOf(false)
+    var editingFrameworkId by mutableStateOf<String?>(null)
+    var builderServings by mutableStateOf(4)
     var addingSubstitution by mutableStateOf(false)
     var editingSubstitutionId by mutableStateOf<String?>(null)
     var builderSelections by mutableStateOf<Map<String, FrameworkSelection>>(emptyMap())
@@ -216,11 +219,30 @@ internal fun RecipesTab(model: AppModel, state: RecipesState, openId: String?, o
                 PixelButton("Back", { state.editingComponentId = null }, Modifier.fillMaxWidth(), Pixel.InkSoft)
                 return
             }
-            val lib = library
-            if (lib != null) PersonalComponentForm(model, lib, editing,
+            PersonalComponentForm(model, editing,
                 onSaved = { id -> state.addingComponent = false; state.editingComponentId = null; state.section = RecipesSection.EXPLORE; state.openRef = LibraryRef(LibraryHitKind.PERSONAL_COMPONENT, id) },
                 onCancel = { state.addingComponent = false; state.editingComponentId = null },
-            ) else PixelButton("Back", { state.addingComponent = false; state.editingComponentId = null }, Modifier.fillMaxWidth(), Pixel.InkSoft)
+            )
+            return
+        }
+        state.addingFramework || state.editingFrameworkId != null -> {
+            val editing = state.editingFrameworkId?.let { id -> data.cookingFrameworks.firstOrNull { it.id == id } }
+            if (state.editingFrameworkId != null && editing == null) {
+                PixelButton("Back", { state.editingFrameworkId = null }, Modifier.fillMaxWidth(), Pixel.InkSoft)
+                return
+            }
+            fun close() { state.addingFramework = false; state.editingFrameworkId = null }
+            FrameworkForm(model, editing,
+                onSaved = { id -> close(); state.resetChoices(state.builderSelections.keys.toSet()); state.section = RecipesSection.EXPLORE; state.openRef = LibraryRef(LibraryHitKind.FRAMEWORK, id) },
+                onCancel = ::close,
+                onDelete = {
+                    val before = model.baseData
+                    model.base.deleteCookingFramework(state.editingFrameworkId.orEmpty())
+                    close()
+                    state.openRef = null
+                    model.offerUndo("Deleted: framework", model.base.undoTo(before))
+                },
+            )
             return
         }
         state.addingSubstitution || state.editingSubstitutionId != null -> {
