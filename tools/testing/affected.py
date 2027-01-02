@@ -26,7 +26,7 @@ def changed_files(root, base=None):
     merge_base = git(root, "merge-base", "HEAD", base)
     if merge_base is None:
         return None
-    files = git(root, "diff", "--name-only", merge_base[0])
+    files = git(root, "diff", "--no-renames", "--name-only", merge_base[0])
     untracked = git(root, "ls-files", "--others", "--exclude-standard")
     if files is None or untracked is None:
         return None
@@ -64,7 +64,7 @@ def test_class(root, path):
         return None
     text = source.read_text(encoding="utf-8")
     package = PACKAGE.search(text)
-    if package is None or not re.search(rf"\bclass\s+{re.escape(stem)}\b", text):
+    if package is None or re.findall(r"\bclass\s+(\w+)", text) != [stem]:
         return None
     return f"{package.group(1)}.{stem}"
 

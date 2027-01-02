@@ -1,6 +1,7 @@
 package app.pokeplan.data
 
 import java.io.File
+import java.io.IOException
 
 class LiveBackup(
     private val dir: File,
@@ -11,7 +12,7 @@ class LiveBackup(
     private val offsetMillis: () -> Long = { 0L },
 ) {
     fun takeIfDue(live: LiveDocuments, nowMillis: Long): File? {
-        val last = complete().maxOfOrNull { it.name.toLong() }
+        val last = complete().map { it.name.toLong() }.filter { it <= nowMillis }.maxOrNull()
         if (last != null && nowMillis - last < everyMillis) return null
         return take(live, nowMillis)
     }
@@ -53,7 +54,9 @@ class LiveBackup(
             }
             live.unopenable().takeIf { it.isNotEmpty() }?.let { File(folder, LEFT).writeText(it.joinToString(",")) }
             live.missingFiles().takeIf { it.isNotEmpty() }?.let { gone -> File(folder, MISSING).writeText(gone.entries.joinToString(",") { "${it.key}=${it.value}" }) }
-            File(folder, DONE).writeText(docs.keys.sorted().joinToString(","))
+            val marker = File(folder, "$DONE.tmp")
+            marker.writeText(docs.keys.sorted().joinToString(","))
+            check(marker.renameTo(File(folder, DONE))) { "could not finish the backup" }
         } catch (e: Exception) {
             folder.deleteRecursively()
             throw e
@@ -63,7 +66,7 @@ class LiveBackup(
     }
 
     fun prune(nowMillis: Long) {
-        val all = complete().associateBy { it.name.toLong() }
+        val all = complete().associateBy { it.name.toLong() }.filterKeys { it <= nowMillis }
         val stay = if (keep != null) all.keys.sortedDescending().take(keep).toSet() else BackupRetention.keep(all.keys, offsetMillis())
         all.filterKeys { it !in stay }.values.forEach { it.deleteRecursively() }
         // A folder with no DONE is a take that never finished (a crash); an hour leaves room for one still under way.
@@ -76,11 +79,18 @@ class LiveBackup(
         return sealWith?.open(text.removePrefix(SEALED))
     }
 
-    fun documentsOf(millis: Long): Map<String, String>? {
-        val folder = complete().firstOrNull { it.name.toLong() == millis } ?: return null
-        val names = File(folder, DONE).readText().split(",").filter { it.isNotEmpty() }
-        val docs = names.associateWith { read(File(folder, "$it.json")) }
-        return if (docs.values.any { it == null }) null else docs.mapValues { it.value!! }
+    fun documentsOf(millis: Long): Map<String, String>? = documentsOf(File(dir, millis.toString()))
+
+    private fun documentsOf(folder: File): Map<String, String>? {
+        return try {
+            val names = File(folder, DONE).readText().split(",")
+            if (names.any { it.isBlank() || '/' in it || '\\' in it }) return null
+            names.associateWith { name ->
+                read(File(folder, "$name.json"))?.takeIf { it.isNotBlank() } ?: return null
+            }
+        } catch (_: IOException) {
+            null
+        }
     }
 
     fun bundleOf(millis: Long, schema: Int): String? = documentsOf(millis)?.let { BackupBundle.encode(it, schema, millis) }
@@ -110,7 +120,7 @@ class LiveBackup(
     fun newest(): File? = complete().maxByOrNull { it.name.toLong() }
 
     fun restoreNewest(live: LiveDocuments, nowMillis: Long): Boolean {
-        val docs = complete().sortedByDescending { it.name.toLong() }.firstNotNullOfOrNull { documentsOf(it.name.toLong()) } ?: return false
+        val docs = complete().sortedByDescending { it.name.toLong() }.firstNotNullOfOrNull { documentsOf(it) } ?: return false
         live.replaceAll(docs, nowMillis)
         return true
     }

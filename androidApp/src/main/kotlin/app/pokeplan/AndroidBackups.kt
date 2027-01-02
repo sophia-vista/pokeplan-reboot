@@ -202,10 +202,8 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
         }.start()
     }
 
-    private fun restoredNote(left: List<String>): String {
-        val names = left.map { if (it == LiveDocuments.SAVE) "Plan and Pokémon" else it.replaceFirstChar(Char::uppercase) }
-        return "Restored. What was here is kept aside." + if (names.isEmpty()) "" else " Not in this backup, so left as ${if (names.size == 1) "it was" else "they were"}: ${names.joinToString(", ")}." + BackupNotes.gone(store?.live?.missingFiles().orEmpty())
-    }
+    private fun restoredNote(left: List<String>): String =
+        BackupNotes.restored(left, store?.live?.missingFiles().orEmpty())
 
     private companion object {
         const val MAX_BYTES = 64 * 1024 * 1024

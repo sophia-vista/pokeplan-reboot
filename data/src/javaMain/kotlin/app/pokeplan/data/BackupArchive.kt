@@ -40,7 +40,7 @@ object BackupArchive {
 
     class Written(val missingPhotos: Int)
 
-    fun isArchive(file: File): Boolean = file.inputStream().use { val head = it.readNBytes(2); head.size == 2 && head[0] == 'P'.code.toByte() && head[1] == 'K'.code.toByte() }
+    fun isArchive(file: File): Boolean = file.inputStream().use { it.read() == 'P'.code && it.read() == 'K'.code }
 
     fun write(
         file: File,
@@ -117,7 +117,8 @@ object BackupArchive {
 
     private fun bytesOf(zip: ZipFile, path: String, limit: Int): ByteArray? {
         val entry = zip.getEntry(path) ?: return null
-        val bytes = zip.getInputStream(entry).use { it.readNBytes(limit + 1) }
+        if (entry.size > limit) return null
+        val bytes = zip.getInputStream(entry).use { it.readAtMost(limit + 1) }
         return bytes.takeIf { it.size <= limit }
     }
 
