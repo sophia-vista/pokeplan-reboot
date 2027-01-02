@@ -74,23 +74,6 @@ Next, in order of likelihood: ask the "Arène Pokémon" and Pokémon Battlegroun
 
 Not searched: Discord archives, fan games and other artists' portfolios.
 
-## Region maps we could use
-
-Unova, Kalos, Alola, Galar, Paldea and Hisui show as lists, because their maps are not in `assets/world/`. These were found and checked. All are Nintendo and Game Freak art, for private use only, and no site grants a licence. pret has no code for generation 5 and later, so they are downloads: each needs a `fetch_<region>_map.py`, a row in `../assets.md`, `mapName`, `mapWidth` and `mapHeight` in `Layers.kt`, and a marker for each of its nine dungeons in `World.kt`.
-
-| Region | Best source | Size | Note |
-|---|---|---|---|
-| Unova | `https://www.pokewiki.de/images/9/91/Map_Einall_%28S2W2%29.png` (Black 2 and White 2) | 256 x 168 | The game's own town map, same look as Sinnoh's |
-| Kalos | `https://www.serebii.net/pokearth/kalos.png` | 320 x 210 | The X and Y fly map, low resolution |
-| Alola | `https://images.wikidexcdn.net/mwuploads/wikidex/6/6c/latest/20160602144055/Alola.png` | 3200 x 2262 | Official painted map |
-| Galar | `https://www.pokewiki.de/images/1/17/SWSH-Ingame-Karte_Galar_Pok%C3%A9mon_Schwert_Version_3.png` | 1920 x 4932 | The game's map, mainland only |
-| Paldea | `https://www.serebii.net/pokearth/paldea/map/tile_3-{x}-{y}.png`, x and y 0 to 15 | 4096 x 4096 | A render without markers; not confirmed as the game's own screen |
-| Hisui | `https://images.wikidexcdn.net/mwuploads/wikidex/5/5b/latest/20210819111244/Hisui.png` | 3840 x 2133 | Painted map; not confirmed as the game's own screen |
-
-Cleaner painted maps exist for two: Unova, `https://images.wikidexcdn.net/mwuploads/wikidex/2/29/latest/20160818015101/Teselia_N2B2.png` (1536 x 1006), and Kalos, `https://images.wikidexcdn.net/mwuploads/wikidex/0/05/latest/20160917035956/Mapa_Kalos.png` (1032 x 676).
-
-Unova and Kalos match the four maps we have. The other four would have to be shrunk to about 256 pixels wide with few colours, which converts a real picture but will look less crisp. The owner decides from pictures (REP-259).
-
 ## Sounds to listen to
 
 Rendered by `tools/sprites/extract_sky_audio.py` as an approximation and never heard. Play each file in `assets/sky-sfx/` (the traps are in `assets/sfx/`) and fill in the last column (cursor, confirm, back, error, fanfare, drone). Interface sounds and a jingle for module events wait on this. The Rescue Team clips have the same question: `assets/pmd-sfx/README.md`. Record the result in `../assets.md`.

@@ -1,5 +1,7 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.SpriteAction
+import androidx.compose.foundation.Canvas
 import androidx.compose.ui.draw.clip
 import app.pokeplan.ui.Glyph
 import app.pokeplan.ui.screens.PageTabs
@@ -127,21 +129,22 @@ internal fun gamePicture(path: String): ImageBitmap? {
 @Composable
 internal fun pixelsDp(count: Int): Dp = with(LocalDensity.current) { count.toDp() }
 
-internal class SceneSpot(val formId: Int, val shiny: Boolean, val name: String, val x: Int, val y: Int, val times: Int = 1)
+internal class SceneSpot(val formId: Int, val shiny: Boolean, val name: String, val x: Int, val y: Int, val times: Int = 1, val action: SpriteAction = SpriteAction.IDLE)
 
 private const val SCENE_MON_BOX = 48
 
 @Composable
-internal fun GameScene(plate: ImageBitmap?, label: String?, wideUnits: Int, highUnits: Int, spots: List<SceneSpot>, still: Boolean, scaleFor: (Int) -> Int) {
+internal fun GameScene(plate: ImageBitmap?, label: String?, wideUnits: Int, highUnits: Int, spots: List<SceneSpot>, still: Boolean, backdrop: (DrawScope.(scale: Int) -> Unit)? = null, scaleFor: (Int) -> Int) {
     BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(wideUnits / highUnits.toFloat()).clipToBounds().background(Pixel.Shade)) {
         val wide = constraints.maxWidth
         val scale = scaleFor(wide)
+        backdrop?.let { paint -> Canvas(Modifier.fillMaxSize()) { paint(scale) } }
         plate?.let { Image(it, label, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.High) }
         spots.sortedBy { it.y }.forEach { spot ->
             val size = scale * spot.times
             val box = SCENE_MON_BOX * size
             Box(Modifier.offset(pixelsDp(spot.x * wide / wideUnits - box / 2), pixelsDp(spot.y * wide / wideUnits - box))) {
-                AnimatedSprite(spot.formId, spot.shiny, spot.name, size = pixelsDp(box), animate = !still, ground = pixelsDp(0), fixedScale = size)
+                AnimatedSprite(spot.formId, spot.shiny, spot.name, size = pixelsDp(box), animate = !still, ground = pixelsDp(0), action = spot.action, fixedScale = size)
             }
         }
     }

@@ -12,10 +12,7 @@ source	heartgold-athlon	https://github.com/pret/pokeheartgold @ 8b64f1e	private 
 source	hisui-village	https://archives.bulbagarden.net File:Jubilife_Village_Map.png (27 December 2026, not pinned), cropped to the south road	private use only	private-use
 source	item-sheet	Owner's item sheet	private use only	private-use
 source	join-avenue	https://github.com/fuddlesworth/pokebw2 @ 0d9be10	private use only	private-use
-source	map-hoenn	https://github.com/pret/pokeemerald @ 731ad5b	private use only	private-use
-source	map-johto	https://github.com/pret/pokecrystal @ 3c813b0	private use only	private-use
 source	map-kanto	https://github.com/pret/pokefirered @ ce6406d	private use only	private-use
-source	map-sinnoh	https://github.com/pret/pokeplatinum @ c668969	private use only	private-use
 source	owner-rips	Owner's rips from Explorers of Sky and Rescue Team	private use only	private-use
 source	paldea-pictures	https://archives.bulbagarden.net Scarlet and Violet pictures (27 December 2026, not pinned), cropped	private use only	private-use
 source	pixelarticons	https://github.com/halfmage/pixelarticons @ c9ecc2d	MIT	open-licence
@@ -51063,19 +51060,6 @@ asset	files/world/fx/steam.png	world	attack-effect	-	spriters-effects	Chunsoft, 
 asset	files/world/fx/welcome.png	world	attack-effect	-	spriters-effects	Chunsoft, Nintendo	assets/world/fx/welcome.png	df35ea861d7c5284a56c1575363ad24a3b67f27f65cf68d1e7152519cb00d417	7674
 asset	files/world/guild-room.png	world	picture	-	owner-rips	Chunsoft, Nintendo; ripped by redblueyellow	assets/world/guild-room.png	674e8051db9b04fe6daf621139a7b76fbac012946b5b1dfba5dbac2b7080f108	99040
 asset	files/world/makuhita-dojo.png	rescue-maps	ground-map	-	pmd-red	Chunsoft, Nintendo	assets/rescue-maps/MAKUHITA_DOJO.png	3f81f0405bd843063d9ab676f690e0bcb54f7e3243196b9c741854e1203963d5	134123
-asset	files/world/map-1.png	world	picture	-	owner-rips	Chunsoft, Nintendo; ripped by redblueyellow	assets/world/map-1.png	fa19d2114a414634a2ee839029e378d290f0fbc88237f54a919dad0eb7151044	60893
-asset	files/world/map-2.png	world	picture	-	owner-rips	Chunsoft, Nintendo; ripped by redblueyellow	assets/world/map-2.png	ac69564d3e704464c89f615aa3a8f5f7738e0e723b7f37bca47faf74df2f31dd	75886
-asset	files/world/map-3.png	world	picture	-	owner-rips	Chunsoft, Nintendo; ripped by redblueyellow	assets/world/map-3.png	ecb9458c6ade6112c181e4296734d2409fc7b14280412582c7d5a15efedfe9bc	77904
-asset	files/world/map-4.png	world	picture	-	owner-rips	Chunsoft, Nintendo; ripped by redblueyellow	assets/world/map-4.png	aa83a5bc3f47ad93e545a2ed8a4661b2076c59e403de3d2567c81341830d19cd	87004
-asset	files/world/map-5.png	world	picture	-	owner-rips	Chunsoft, Nintendo; ripped by redblueyellow	assets/world/map-5.png	b6068198a2eb7d6ee45d52532891a383cc261d0f1d98fa949939540b368dd794	94895
-asset	files/world/map-6.png	world	picture	-	owner-rips	Chunsoft, Nintendo; ripped by redblueyellow	assets/world/map-6.png	1acd57400162fc70e7a0c8fd820f02ae0f914ba0224671604e24a0e9f8033b5b	99755
-asset	files/world/map-7.png	world	picture	-	owner-rips	Chunsoft, Nintendo; ripped by redblueyellow	assets/world/map-7.png	5cb4abb62c8f4015e25c006382ecdd751f380e71b3720bb117c1e5966a23fa84	101879
-asset	files/world/map-8.png	world	picture	-	owner-rips	Chunsoft, Nintendo; ripped by redblueyellow	assets/world/map-8.png	ce168b9110d62a1f4f4d34d9b979aa613b5d3aa8c7556a4a2b27953cfbbae2eb	102818
-asset	files/world/map-9.png	world	picture	-	owner-rips	Chunsoft, Nintendo; ripped by redblueyellow	assets/world/map-9.png	83ea29b39149d2e746a3c1d18af26846efde954656741c895e0a64d6888fca2e	105219
-asset	files/world/map-hoenn.png	world	region-map	-	map-hoenn	Nintendo, Game Freak, Creatures	assets/world/map-hoenn.png	1ddccc9afed0dfa59af1c828912b4d9e2eb6770afc2a6fdb1cf09ab35dbdf859	8073
-asset	files/world/map-johto.png	world	region-map	-	map-johto	Nintendo, Game Freak, Creatures	assets/world/map-johto.png	1647ca92068bf7ddd0945fa07fef21460a8dd11f58f1c2c8c78d58d1a607ce47	2088
-asset	files/world/map-kanto.png	world	region-map	-	map-kanto	Nintendo, Game Freak, Creatures	assets/world/map-kanto.png	3984b911ef138e06bd664c69f02720ea1f0843c55350ae330d3b35bb72ec75fb	3947
-asset	files/world/map-sinnoh.png	world	region-map	-	map-sinnoh	Nintendo, Game Freak, Creatures	assets/world/map-sinnoh.png	e3645c4614c4d68513bef8b2f080af21406e7f21dae39aed8c6f5059e80da781	1554
 asset	files/world/pelipper-post-office.png	rescue-maps	ground-map	-	pmd-red	Chunsoft, Nintendo	assets/rescue-maps/PELIPPER_POST_OFFICE.png	c2fc5f81231d58c1205865303c5d7546e39d2b60d4e07aa80d201daa9578a2f9	69947
 asset	files/world/pokemon-square.png	rescue-maps	ground-map	-	pmd-red	Chunsoft, Nintendo	assets/rescue-maps/POKEMON_SQUARE.png	6496b310bd627d9eb5238af5626bfc040b1414717daaf79fe313f4dc91f2bece	339816
 asset	files/world/square.png	rescue-maps	ground-map	-	pmd-red	Chunsoft, Nintendo	assets/rescue-maps/SQUARE.png	29795705a0d0afa34feb79c4b178267e68cc1e9a7d65a55ce5c5f2256747017f	92507

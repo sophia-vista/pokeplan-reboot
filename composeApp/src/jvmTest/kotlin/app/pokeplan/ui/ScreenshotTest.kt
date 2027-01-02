@@ -711,6 +711,16 @@ class ScreenshotTest {
     }
 
     @Test
+    fun worldRegionBanners() {
+        val model = AppModel(started())
+        model.worldSection = app.pokeplan.ui.world.WorldSection.EXPLORE
+        for (layer in app.pokeplan.world.WorldLayer.entries) {
+            model.worldLayer = layer
+            render("world-region-${layer.id}", frames = 40) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
+        }
+    }
+
+    @Test
     fun worldMapPage() {
         val store = started()
         for (dark in listOf(false, true)) for ((name, taps) in listOf("page" to emptyArray<String>(), "place" to arrayOf("Viridian Forest"), "more" to arrayOf("More in Kanto"), "lookout" to arrayOf("More in Kanto", "Lookout"))) {

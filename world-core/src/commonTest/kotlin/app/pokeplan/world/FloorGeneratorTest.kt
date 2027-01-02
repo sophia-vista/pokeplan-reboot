@@ -95,6 +95,16 @@ class FloorGeneratorTest {
     }
 
     @Test
+    fun aHallIsOpenWithWallsOnlyInItsCorners() {
+        for (seed in 0L until 200L) {
+            val f = FloorGenerator.hall(11, 5, seed)
+            assertEquals(cells(f, FloorTile.FLOOR).size, reached(f), "seed $seed")
+            for ((x, y) in cells(f, FloorTile.WALL)) assertTrue(x !in 3..7 && y !in 2..3, "seed $seed wall at $x,$y")
+            for (x in listOf(0, 10)) for (y in listOf(0, 4)) assertEquals(FloorTile.WALL, f.at(x, y), "seed $seed corner $x,$y")
+        }
+    }
+
+    @Test
     fun waterAndLakesComeOnlyWhereTheFloorHasThem() {
         val dry = FloorStyle(layout = FloorLayout.LARGE, water = false, lakes = 40, structures = 0)
         fun wet(style: FloorStyle, cols: Int = 56, rows: Int = 32) = (0L until 40L).sumOf { cells(FloorGenerator.generate(cols, rows, it, style), FloorTile.WATER).size }
