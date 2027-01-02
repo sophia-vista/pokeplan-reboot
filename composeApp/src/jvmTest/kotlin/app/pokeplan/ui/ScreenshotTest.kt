@@ -1323,11 +1323,18 @@ class ScreenshotTest {
             0 to app.pokeplan.world.SafariResident.NIDORAN_M, 1 to app.pokeplan.world.SafariResident.NIDORAN_F, 2 to app.pokeplan.world.SafariResident.DODUO,
             5 to app.pokeplan.world.SafariResident.PARAS, 6 to app.pokeplan.world.SafariResident.MAGIKARP,
         )
-        return app.pokeplan.world.SafariPark(
+        val park = app.pokeplan.world.SafariPark(
             seed = 5, day = 4, money = 1_240, fame = 14, team = homes.values.toSet(), built = mapOf(stall to 1), lastNet = 400,
             plots = homes.mapValues { home(it.value) } + (3 to app.pokeplan.world.SafariPlot(stall)),
             wish = app.pokeplan.world.SafariWish(app.pokeplan.world.SafariWishKind.HAPPY, count = 3),
+            things = setOf(app.pokeplan.world.SafariThing.TIRE, app.pokeplan.world.SafariThing.RED_PLANT, app.pokeplan.world.SafariThing.PRETTY_FLOWERS),
         )
+        fun comfort(r: app.pokeplan.world.SafariResident, thing: app.pokeplan.world.SafariThing) = app.pokeplan.world.SafariComfort(things = setOf(thing), toy = app.pokeplan.world.SafariThing.TIRE)
+        val (him, her, doduo) = listOf(0, 1, 2).map(homes::getValue)
+        return park.copy(care = mapOf(
+            him to comfort(him, app.pokeplan.world.SafariThing.RED_PLANT).copy(meal = app.pokeplan.world.SafariComforts.favourite(park, him), mealMillis = 7 * 60_000L, tried = setOf(app.pokeplan.world.SafariComforts.favourite(park, him))),
+            her to comfort(her, app.pokeplan.world.SafariThing.RED_PLANT), doduo to comfort(doduo, app.pokeplan.world.SafariThing.PRETTY_FLOWERS),
+        ))
     }
 
     private fun safariStore(
@@ -1362,7 +1369,7 @@ class ScreenshotTest {
         pinDay()
         for ((look, dark) in listOf("dark" to true, "light" to false)) {
             safariShot("safari-park-$look", safariStore(), dark, verify = { assertTrue(says(it, "Happy homes 3 of 5")) })
-            safariShot("safari-home-$look", safariStore(), dark, verify = { assertTrue(says(it, "Happiness, 3 of 4")) }, interact = pressing("Nidoran♂'s home"))
+            safariShot("safari-home-$look", safariStore(), dark, verify = { assertTrue(says(it, "Happiness, 7 of 8")) }, interact = pressing("Nidoran♂'s home"))
             safariShot("safari-more-$look", safariStore(), dark, interact = pressing("More"))
         }
         safariShot("safari-park-large-dark", safariStore(), scale = 1.5f)
@@ -1373,7 +1380,7 @@ class ScreenshotTest {
         safariShot("safari-stall-dark", safariStore(), interact = pressing("Food stall"))
         safariShot("safari-family-dark", safariStore(), interact = pressing("Nidoran♂'s home", "Nidoking completes the line"))
         safariShot("safari-move-dark", safariStore(), verify = { assertTrue(says(it, "Tap its new place.")) }, interact = pressing("Nidoran♂'s home", "Move"))
-        for (page in listOf("Income", "Staff", "Couriers", "Album", "Field Guide", "Mew")) {
+        for (page in listOf("Income", "Helpers", "Couriers", "Album", "Field Guide", "Mew")) {
             safariShot("safari-more-${page.lowercase().replace(' ', '-')}-dark", safariStore(), interact = pressing("More", page))
         }
     }
@@ -1433,11 +1440,33 @@ class ScreenshotTest {
     }
 
     @Test
+    fun worldSafariCare() {
+        pinDay()
+        val asking = app.pokeplan.world.SafariLive(open = true, guests = 40, ask = app.pokeplan.world.SafariAsk(app.pokeplan.world.SafariAskKind.FENCE, app.pokeplan.world.SafariResident.DODUO))
+        safariShot("safari-ask-dark", safariStore(live = asking), verify = { assertTrue(says(it, "You go, Machop")) })
+        safariShot("safari-ask-large-dark", safariStore(live = asking), scale = 1.5f)
+        val helping = safariStore(live = asking)
+        safariShot("safari-helping-dark", helping, verify = { assertTrue(says(it, "3 to go!")) }, interact = pressing("I'll help"))
+        val money = helping.data.world.safari.money
+        safariShot("safari-helped-dark", helping, verify = { assertTrue(!says(it, "to go!")) }, interact = pressing("Doduo's home", "Doduo's home", "Doduo's home"))
+        assertTrue(helping.data.world.safari.money >= money + app.pokeplan.world.SafariComforts.tip(safariPark()))
+        val store = safariStore()
+        safariShot("safari-meals-dark", store, interact = pressing("Doduo's home", "Meals"))
+        safariShot("safari-meals-large-dark", store, scale = 1.5f, interact = pressing("Doduo's home", "Meals"))
+        safariShot("safari-served-dark", store, interact = pressing("Doduo's home", "Meals", "Share a"))
+        assertEquals(1, store.data.world.safari.care.getValue(app.pokeplan.world.SafariResident.DODUO).tried.size)
+        safariShot("safari-toys-dark", store, interact = pressing("Doduo's home", "Play"))
+        safariShot("safari-things-dark", store, interact = pressing("Paras's home", "0 of 1 things it likes"))
+        safariShot("safari-things-out-dark", store, verify = { assertTrue(says(it, "Loves it")) }, interact = pressing("Paras's home", "0 of 1 things it likes", "Get Big bush"))
+        safariShot("safari-picnic-dark", store, verify = { assertTrue(says(it, "On now")) }, interact = pressing("Nidoran♂'s home", "Start"))
+    }
+
+    @Test
     fun worldSafariPass() {
         pinDay()
         val store = safariStore()
-        safariShot("safari-pass-dark", store, verify = { assertTrue(says(it, "Offer 1")) }, interact = pressing("More", "Safari Pass", "Review park extras"))
-        safariShot("safari-pass-offered-dark", store, interact = pressing("More", "Safari Pass", "Sell passes", "Review park extras", "Offer 1"))
+        safariShot("safari-pass-dark", store, verify = { assertTrue(says(it, "Let 1 go")) }, interact = pressing("More", "Moving out", "See spares in the park"))
+        safariShot("safari-pass-offered-dark", store, interact = pressing("More", "Moving out", "Let spares move out", "See spares in the park", "Let 1 go"))
         assertTrue(store.data.world.safariLive?.safariPass == true)
         assertEquals(1, store.data.world.safariFamilies.orEmpty().values.sumOf { family -> family.animals.count { it.available } })
     }

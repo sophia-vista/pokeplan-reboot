@@ -39,14 +39,17 @@ internal object ShopLines {
 }
 
 @Composable
-internal fun ShopVoice(speciesId: Int, name: String, line: String, emotion: Emotion = Emotion.NORMAL, shiny: Boolean = false, cosmetic: String? = null) {
+internal fun ShopVoice(speciesId: Int, name: String, line: String, emotion: Emotion = Emotion.NORMAL, shiny: Boolean = false, cosmetic: String? = null, below: @Composable () -> Unit = {}) {
     TextBox {
+        Column {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
             Portrait(speciesId, shiny, name, emotion = emotion, size = pagePortraitSize(), cosmetic = cosmetic)
             Column(Modifier.weight(1f)) {
                 Text(name, style = MaterialTheme.typography.titleSmall)
                 Text(line, style = MaterialTheme.typography.bodyLarge)
             }
+        }
+        below()
         }
     }
 }

@@ -42,8 +42,8 @@ internal fun MoreSheet(park: SafariPark, families: Map<Int, SafariFamily>, live:
     val back = SafariCourier.entries.count { SafariIdle.left(park, it, now) == 0L }
     GroupBox {
         FactRow("Income", value = income(park, families, live), chevron = true) { onOpen(SafariSheet.INCOME) }
-        FactRow("Safari Pass", value = if (live.safariPass) "On" else "Off", chevron = true) { onOpen(SafariSheet.PASS) }
-        FactRow("Staff", value = "+${SafariContinuous.staffBonus(park)}%", chevron = true) { onOpen(SafariSheet.STAFF) }
+        FactRow("Moving out", value = if (live.safariPass) "On" else "Off", chevron = true) { onOpen(SafariSheet.PASS) }
+        FactRow("Helpers", value = "+${SafariContinuous.staffBonus(park)}%", chevron = true) { onOpen(SafariSheet.STAFF) }
         FactRow("Couriers", value = if (back > 0) "$back back" else "", chevron = true) { onOpen(SafariSheet.COURIERS) }
         FactRow("Album", value = "${park.album.size} of ${SafariKeepsake.entries.size}", chevron = true) { onOpen(SafariSheet.ALBUM) }
         FactRow("Field Guide", value = "${SafariFamilies.guideSpecies.count { it in park.discovered }} of ${SafariFamilies.guideSpecies.size}", chevron = true) { onOpen(SafariSheet.GUIDE) }
@@ -55,44 +55,44 @@ internal fun MoreSheet(park: SafariPark, families: Map<Int, SafariFamily>, live:
 internal fun IncomeSheet(park: SafariPark, families: Map<Int, SafariFamily>, live: SafariLive, onClose: () -> Unit) = NavSheet("Income", onClose) {
     val guests = (SafariContinuous.guestsPerMinute(park, families) * 10).roundToInt()
     ContentGroup {
-        BookLine("Guests a minute", "${guests / 10}.${guests % 10}")
+        BookLine("Visitors a minute", "${guests / 10}.${guests % 10}")
         BookLine("Entry", safariMoney(Safari.ticket(park)))
         if (park.plots.values.any { it.place == SafariPlace.STALL }) BookLine("Food stalls", safariMoney(SafariContinuous.lunches(park)))
         if (park.rides.isNotEmpty()) BookLine("Rides", safariMoney(SafariContinuous.rides(park)))
-        if (live.safariPass) BookLine("Safari Pass", "${safariMoney(SafariPass.price(park, families))}, ${SafariPass.demandPercent(park, families)}% buy")
-        BookLine("Staff bonus", "+${SafariContinuous.staffBonus(park)}%")
+        if (live.safariPass) BookLine("Thank-you gifts", "${safariMoney(SafariPass.price(park, families))} from ${SafariPass.demandPercent(park, families)}%")
+        BookLine("Helper bonus", "+${SafariContinuous.staffBonus(park)}%")
         BookLine("Total", income(park, families, live), true)
     }
 }
 
 @Composable
-internal fun PassSheet(model: AppModel, flush: () -> Unit, onClose: () -> Unit) = NavSheet("Safari Pass", onClose) {
+internal fun PassSheet(model: AppModel, flush: () -> Unit, onClose: () -> Unit) = NavSheet("Moving out", onClose) {
     val world = model.data.world
     val families = world.safariFamilies.orEmpty()
     val live = world.safariLive ?: SafariLive()
     val animals = families.values.flatMap { it.animals }
     val offered = animals.filter { it.available }
-    Text("Pass holders may catch offered Pokémon.", style = MaterialTheme.typography.bodyMedium)
+    Text("Visiting families can offer a new home.", style = MaterialTheme.typography.bodyMedium)
     GroupBox {
-        ToggleRow("Sell passes", live.safariPass) { flush(); model.store.safariPass(it) }
-        ToggleRow("Offer newborn extras", live.autoOffer) { flush(); model.store.safariAutoOffer(it) }
+        ToggleRow("Let spares move out", live.safariPass) { flush(); model.store.safariPass(it) }
+        ToggleRow("Newborn spares may go", live.autoOffer) { flush(); model.store.safariAutoOffer(it) }
     }
     ContentGroup {
-        BookLine("Price", safariMoney(SafariPass.price(world.safari, families)))
-        BookLine("Guests who buy", "${SafariPass.demandPercent(world.safari, families)}%")
-        BookLine("Protected", "${animals.size - offered.size}")
-        BookLine("Offered", "${offered.size}")
+        BookLine("Thank-you gift", safariMoney(SafariPass.price(world.safari, families)))
+        BookLine("Families who ask", "${SafariPass.demandPercent(world.safari, families)}%")
+        BookLine("Staying", "${animals.size - offered.size}")
+        BookLine("May move out", "${offered.size}")
         offered.groupingBy { it.species }.eachCount().forEach { (species, count) -> BookLine(Dex.species(species).name, "$count") }
-        live.lastCatch?.let { BookLine("Last caught", Dex.species(it).name) }
+        live.lastCatch?.let { BookLine("Last moved out", Dex.species(it).name) }
     }
     ExtraOffers(model, null, flush)
     if (live.autoOffer || offered.isNotEmpty() || world.safariSpareFamilies.values.any { family -> family.animals.any { it.available } }) {
-        PixelButton("Protect all", { flush(); model.store.safariProtectAll() }, Modifier.fillMaxWidth(), color = Pixel.InkSoft)
+        PixelButton("Keep everyone", { flush(); model.store.safariProtectAll() }, Modifier.fillMaxWidth(), color = Pixel.InkSoft)
     }
 }
 
 @Composable
-internal fun StaffSheet(park: SafariPark, onClose: () -> Unit) = NavSheet("Staff", onClose) {
+internal fun StaffSheet(park: SafariPark, onClose: () -> Unit) = NavSheet("Helpers", onClose) {
     GroupBox {
         SafariCare.entries.map { it.worker }.distinct().forEach { worker ->
             val stage = Safari.stage(park, worker)
@@ -107,8 +107,8 @@ internal fun StaffSheet(park: SafariPark, onClose: () -> Unit) = NavSheet("Staff
 }
 
 private val SafariCare.job: String get() = when (this) {
-    SafariCare.FEED -> "Feeds"
-    SafariCare.CLEAN -> "Cleans"
+    SafariCare.FEED -> "Cooks"
+    SafariCare.CLEAN -> "Tidies"
     SafariCare.CARE -> "Cares"
     SafariCare.ENRICH -> "Plays"
 }
@@ -121,7 +121,7 @@ internal fun MewSheet(park: SafariPark, onClose: () -> Unit) = NavSheet("Mew", o
         BookLine("Stars", "${park.stars} of ${Safari.STAR_FAME.size}")
         BookLine("Happy kinds", "${happyKinds(park)} of ${Safari.PERFECT_RESIDENTS}")
         BookLine("Unhappy homes", "${Safari.unhappy(park)}")
-        BookLine("Nicest habitats", "${Safari.nicest(park)} of ${SafariPlace.homes.size}")
+        BookLine("Nicest homes", "${Safari.nicest(park)} of ${SafariPlace.homes.size}")
     }
 }
 
@@ -130,11 +130,11 @@ internal fun ReportSheet(report: SafariReport, onClose: () -> Unit) = NavSheet("
     val minutes = report.millis / 60_000
     ContentGroup {
         if (minutes > 0) BookLine("Time", if (minutes >= 60) "${minutes / 60} h ${minutes % 60} min" else "$minutes min")
-        if (report.guests > 0) BookLine("Guests", "${report.guests}")
+        if (report.guests > 0) BookLine("Visitors", "${report.guests}")
         BookLine("Earned", safariMoney(report.earned))
         if (report.births > 0) BookLine("Born", "${report.births}")
         if (report.discoveries.isNotEmpty()) BookLine("New sightings", "${report.discoveries.size}")
-        if (report.caught.isNotEmpty()) Text("Caught: ${report.caught.joinToString { Dex.species(it).name }}", style = MaterialTheme.typography.bodyLarge)
+        if (report.caught.isNotEmpty()) Text("Moved out: ${report.caught.joinToString { Dex.species(it).name }}", style = MaterialTheme.typography.bodyLarge)
     }
     if (report.capped) Text("Away time counts up to ${SafariIdle.AWAY_MILLIS / SafariIdle.HOUR} hours.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     PixelButton("Done", onClose, Modifier.fillMaxWidth(), main = true)

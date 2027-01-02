@@ -14,6 +14,10 @@ class SafariTest {
     private val fresh = SafariPark(seed = 7)
     private val rich = fresh.copy(money = 100_000, fame = 100)
 
+    private fun cosy(park: SafariPark, residents: Collection<SafariResident> = park.team): SafariPark = park.copy(care = residents.associateWith { resident ->
+        SafariComfort(SafariComforts.favourite(park, resident), 60_000, things = setOf(SafariThing.decor.first { SafariComforts.likes(resident, it) }), toy = SafariThing.TIRE, toyMillis = 60_000)
+    })
+
     private fun helped(park: SafariPark, seed: Long, skill: Double = 1.0): SafariDay {
         val random = Random(seed)
         var day = Safari.open(park, seed)
@@ -38,12 +42,13 @@ class SafariTest {
 
     @Test
     fun aFriendLiftsTheMoodAndANoisyPlaceLowersIt() {
-        assertEquals(2, Safari.mood(fresh, 3))
+        assertEquals(4, Safari.mood(fresh, 3))
         val together = Safari.swap(fresh, 3, 1)
-        assertEquals(3, Safari.mood(together, 1))
+        assertEquals(5, Safari.mood(together, 1))
         val loud = Safari.settleIn(together.copy(team = together.team + SafariResident.PARAS), SafariResident.PARAS, 3)
-        assertEquals(2, Safari.mood(loud, 1))
-        assertEquals(3, Safari.mood(loud.copy(levels = mapOf(SafariPlace.MEADOW to 1)), 1))
+        assertEquals(3, Safari.mood(loud, 1))
+        assertEquals(6, Safari.mood(cosy(loud), 1))
+        assertEquals(Safari.MOOD_MOST, Safari.mood(cosy(together), 1))
         assertTrue(Safari.guests(together) >= Safari.guests(fresh))
     }
 
@@ -97,7 +102,7 @@ class SafariTest {
 
     @Test
     fun aHappyHomeLeavesOneEggAWeek() {
-        var park = Safari.swap(fresh, 3, 1)
+        var park = cosy(Safari.swap(fresh, 3, 1), listOf(SafariResident.DODUO))
         fun play(week: Long) { park = Safari.close(park, helped(park, park.day.toLong()), week, week).first }
         play(700); play(700)
         assertNull(park.egg)
@@ -195,7 +200,7 @@ class SafariTest {
         assertEquals(null, missed.second.books!!.prize)
     }
 
-    private val perfect = SafariPark(
+    private val perfect = cosy(SafariPark(
         seed = 7, fame = 1_000, team = SafariResident.entries.toSet(), levels = SafariPlace.homes.associateWith { Safari.LEVEL_MOST },
         plots = listOf(
             2 to SafariResident.MAGIKARP, 3 to SafariResident.GOLDEEN, 4 to SafariResident.PARAS, 5 to SafariResident.CUBONE,
@@ -204,7 +209,7 @@ class SafariTest {
             15 to SafariResident.TAUROS, 16 to SafariResident.KANGASKHAN, 17 to SafariResident.VENONAT, 18 to SafariResident.NIDORAN_F,
             19 to SafariResident.SCYTHER, 20 to SafariResident.EXEGGCUTE, 22 to SafariResident.DRATINI, 23 to SafariResident.SLOWPOKE,
         ).associate { (plot, r) -> plot to SafariPlot(r.home, r) },
-    )
+    ))
 
     @Test
     fun evolvedInvitationsAreRetiredButOldFamiliesCanStillMove() {

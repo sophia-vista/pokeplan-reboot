@@ -38,10 +38,24 @@ class SafariPaceTest {
             val park = state.park
             val free = (0 until Safari.ALL_PLOTS).firstOrNull { it !in park.plots && Safari.isOpen(park, it) }
             val places = if (free == null) emptyList() else SafariResident.invitations.map { Safari.invite(park, it, free) } + SafariPlace.entries.map { Safari.build(park, it, free) }
-            val options = (places + SafariPlace.homes.map { Safari.improve(park, it) } + Safari.RIDERS.map { Safari.addRides(park, it) }).filter { it.money < park.money }
+            val options = (places + SafariPlace.homes.map { Safari.improve(park, it) } + Safari.RIDERS.map { Safari.addRides(park, it) } + SafariThing.entries.map { SafariComforts.buy(park, it) }).filter { it.money < park.money }
             val pick = (if (careful) options.maxByOrNull { it.money } else options.randomOrNull(random)) ?: return state
             state = keep(state) { pick }
         }
+    }
+
+    private fun care(start: SafariProgress): SafariProgress {
+        var park = start.park
+        for (plot in Safari.homes(park)) {
+            val resident = park.plots.getValue(plot).resident!!
+            val comfort = SafariComforts.of(park, resident)
+            val favourite = SafariComforts.favourite(park, resident)
+            if (comfort.mealMillis == 0L) park = SafariComforts.serve(park, resident, if (favourite in comfort.tried) favourite else SafariTaste.entries.first { it !in comfort.tried })
+            SafariThing.decor.filter { SafariComforts.likes(resident, it) }.forEach { park = SafariComforts.place(park, resident, it) }
+            if (comfort.toyMillis == 0L) SafariThing.toys.firstOrNull { SafariComforts.canPlay(park, resident, it) }?.let { park = SafariComforts.play(park, resident, it) }
+            park = SafariComforts.picnic(park, plot)
+        }
+        return (1..SafariComforts.ASK_TAPS).fold(SafariComforts.join(start.copy(park = park))) { now, _ -> SafariComforts.help(now) }
     }
 
     private fun play(seed: Long, careful: Boolean, minutes: Int, days: Int): Run {
@@ -58,7 +72,7 @@ class SafariPaceTest {
                 state = shop(state, careful, random)
                 if (careful) {
                     state = SafariContinuous.grant(state)
-                    for (plot in state.families.keys) SafariCare.entries.forEach { state = SafariContinuous.tend(state, plot, it) }
+                    state = care(state)
                     state = state.copy(families = state.families.mapValues { (_, family) ->
                         if (SafariFamilies.complete(family)) family else {
                             val have = family.animals.map { it.species }.toSet()
@@ -76,7 +90,7 @@ class SafariPaceTest {
             if (careful) state = arrange(state)
             state = SafariContinuous.advance(state, SafariIdle.AWAY_MILLIS - minutes * 60_000L, false, 700L + day / 7 * 7)
             for (n in 0 until state.park.stars) if (stars[n] == null) stars[n] = day
-            val done = SafariPlace.entries.all { Safari.placePrice(state.park, it) == null && Safari.levelPrice(state.park, it) == null } && state.park.team.size >= 20
+            val done = state.park.things.size == SafariThing.entries.size && SafariPlace.entries.all { Safari.placePrice(state.park, it) == null && Safari.levelPrice(state.park, it) == null } && state.park.team.size >= 20
             if (done && bought == null) bought = day
             if (state.park.mew && mew == null) mew = day
             money += state.park.money

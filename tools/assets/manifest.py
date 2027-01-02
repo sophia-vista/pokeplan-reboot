@@ -287,7 +287,7 @@ class Classifier:
         if folder == 'underground':
             return 'mining', '-', 'platinum-mining', GAME
         if folder == 'safari':
-            return 'park', '-', 'map-kanto', GAME
+            return 'park', '-', 'emerald' if path.name.startswith('thing_') else 'map-kanto', GAME
         if folder == 'avenue':
             return 'avenue', '-', 'join-avenue', GAME
         if folder == 'galar':

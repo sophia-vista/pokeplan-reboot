@@ -2,7 +2,6 @@ package app.pokeplan.app.world
 
 import app.pokeplan.app.GameStore
 import app.pokeplan.world.SafariAdmission
-import app.pokeplan.world.SafariCare
 import app.pokeplan.world.SafariContinuous
 import app.pokeplan.world.SafariFamilies
 import app.pokeplan.world.SafariFamily
@@ -145,12 +144,12 @@ fun GameStore.safariDismissReport() = update { data ->
     data.copy(world = world.copy(safariLive = live.copy(lastReport = null)))
 }
 
-fun GameStore.safariTend(plot: Int, care: SafariCare) = update { data ->
+fun GameStore.safariCare(change: (SafariProgress) -> SafariProgress) = update { data ->
     val world = data.world
     val families = world.safariFamilies ?: return@update data
-    val live = (world.safariLive ?: SafariLive()).migrated()
-    val after = SafariContinuous.tend(SafariProgress(world.safari, families, live), plot, care)
-    data.copy(world = world.copy(safari = after.park, safariFamilies = after.families))
+    val live = world.safariLive ?: return@update data
+    val after = change(SafariProgress(world.safari, families, live))
+    data.copy(world = world.copy(safari = after.park, safariLive = after.live))
 }
 
 fun GameStore.safariDesignate(plot: Int, index: Int, available: Boolean) = update { data ->

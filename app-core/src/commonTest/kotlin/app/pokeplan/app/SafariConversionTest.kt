@@ -17,9 +17,9 @@ import app.pokeplan.app.world.safariGates
 import app.pokeplan.app.world.safariPass
 import app.pokeplan.app.world.safariSave
 import app.pokeplan.app.world.safariSettleAway
-import app.pokeplan.app.world.safariTend
+import app.pokeplan.app.world.safariCare
 import app.pokeplan.world.Safari
-import app.pokeplan.world.SafariCare
+import app.pokeplan.world.SafariComforts
 import app.pokeplan.world.SafariIdle
 import app.pokeplan.world.SafariPark
 import app.pokeplan.world.SafariPlace
@@ -48,6 +48,7 @@ class SafariConversionTest {
                 plots = mapOf(0 to SafariPlot(grass, SafariResident.NIDORAN_M), 1 to SafariPlot(grass, SafariResident.NIDORAN_F)),
                 levels = mapOf(grass to 1),
                 team = setOf(SafariResident.NIDORAN_M, SafariResident.NIDORAN_F),
+                care = listOf(SafariResident.NIDORAN_M, SafariResident.NIDORAN_F).associateWith { app.pokeplan.world.SafariComfort(things = setOf(app.pokeplan.world.SafariThing.RED_PLANT), toy = app.pokeplan.world.SafariThing.TIRE, toyMillis = 60_000) },
             )
         }
         val day = Safari.open(s.data.world.safari, now).copy(troubles = emptyList())
@@ -270,14 +271,15 @@ class SafariConversionTest {
     }
 
     @Test
-    fun tendingEarnsStaffExperienceAndSurvivesReload() {
+    fun aMealTrainsChanseyAndSurvivesReload() {
         val s = store().also { it.start("Red", 25) }
         assertTrue(s.safariConvert())
         s.safariAdvance(10 * 60_000L, active = true)
-        s.safariTend(0, SafariCare.CLEAN)
-        s.safariTend(0, SafariCare.CLEAN)
-        assertEquals(1, s.data.world.safari.jobs[SafariWorker.MACHOP])
-        assertEquals(3, s.data.world.safariFamilies?.get(0)?.clean)
+        val money = s.data.world.safari.money
+        repeat(2) { s.safariCare { it.copy(park = SafariComforts.serve(it.park, SafariResident.DODUO, SafariComforts.favourite(it.park, SafariResident.DODUO))) } }
+        assertEquals(1, s.data.world.safari.jobs[SafariWorker.CHANSEY])
+        assertEquals(money - SafariComforts.MEAL_PRICE, s.data.world.safari.money)
+        assertEquals(5, Safari.mood(s.data.world.safari, 3))
         assertEquals(s.data.world, store().data.world)
     }
 

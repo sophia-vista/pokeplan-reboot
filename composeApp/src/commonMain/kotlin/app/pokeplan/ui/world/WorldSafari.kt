@@ -93,7 +93,7 @@ internal fun SafariChoices(park: SafariPark, plot: Int, onPick: ((SafariPark) ->
             FactRow(name(park, resident), likes(resident), lead = { ResidentFace(park, resident) }, value = value, below = { MoodBar(Safari.moodAt(park, resident, plot)) }, onClick = { onPick { Safari.settleIn(it, resident, plot) } })
         if (free.isNotEmpty()) WorldHead("Owned, ready to settle")
         free.forEach { Member(it, "Settle in") }
-        if (placed.isNotEmpty()) WorldHead("Owned, in another habitat")
+        if (placed.isNotEmpty()) WorldHead("Owned, in another home")
         placed.forEach { Member(it, "Move here") }
         if (here != null) PixelButton("Leave it free", { onPick { Safari.clear(it, plot) } }, Modifier.fillMaxWidth(), color = Pixel.InkSoft, compact = true)
         WorldHead("Attractions")
@@ -102,7 +102,7 @@ internal fun SafariChoices(park: SafariPark, plot: Int, onPick: ((SafariPark) ->
             if (have > 0) FactRow(place.label, value = if (park.plots.values.count { it.place == place } < have) "Settle in" else "Move here", onClick = { onPick { Safari.setUp(it, place, plot) } })
             Safari.placePrice(park, place)?.let { cost ->
                 val ready = park.money >= cost && park.stars >= place.stars
-                FactRow(if (have > 0) "Another ${place.label.lowercase()}" else place.label, if (place == SafariPlace.STALL) "Guests buy lunch" else "Draws more guests", action = "Build ${safariMoney(cost)}".takeIf { ready }, value = if (ready) "" else price(cost, place.stars), onClick = if (ready) ({ onPick { Safari.build(it, place, plot) } }) else null)
+                FactRow(if (have > 0) "Another ${place.label.lowercase()}" else place.label, if (place == SafariPlace.STALL) "Visitors buy lunch" else "Draws more visitors", action = "Build ${safariMoney(cost)}".takeIf { ready }, value = if (ready) "" else price(cost, place.stars), onClick = if (ready) ({ onPick { Safari.build(it, place, plot) } }) else null)
             }
         }
         @Composable

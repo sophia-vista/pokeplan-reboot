@@ -21,6 +21,15 @@ class SafariMapTest {
     }
 
     @Test
+    fun theFamilyStaysClearOfTheRide() {
+        val lane = rideAt(0, 0f).first.y
+        for (who in 1 until SafariFamilies.MOST) for (slot in -1..30) {
+            val y = behindRide(0, strollPoint(0, who, SafariFamilies.MOST, slot).y)
+            assertTrue(lane - y >= 28f && y >= 76f, "$who at $y, ride at $lane")
+        }
+    }
+
+    @Test
     fun aRisingShadowNeverThrowsAPokemonOffTheMap() {
         val nidorino = Ground(SpriteShadow.LARGE, 4, intArrayOf(12, 13, 12, 13), intArrayOf(4, 7, 7, 7))
         val frames = (0..3).map { footing(nidorino, 26, it, 100, 200, 1) }

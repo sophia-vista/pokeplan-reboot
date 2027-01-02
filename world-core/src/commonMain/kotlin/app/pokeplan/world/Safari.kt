@@ -77,9 +77,9 @@ enum class SafariWorker(val stages: List<Int>, val job: String) {
 }
 
 enum class ParkEvent(val line: String) {
-    RAIN("Rain: ponds are happier, fewer guests"),
-    FESTIVAL("Festival: half as many guests again"),
-    PICNIC("Picnic: food stalls earn half again"),
+    RAIN("Rain: ponds are happier, fewer visitors"),
+    FESTIVAL("Festival: half as many visitors again"),
+    PICNIC("Market day: food stalls earn half again"),
 }
 
 enum class ParkVisitor(val species: Int, val line: String) {
@@ -143,6 +143,11 @@ data class SafariPark(
     val mew: Boolean = false,
     val discovered: Set<Int> = emptySet(),
     val idleRetired: Boolean = false,
+    val care: Map<SafariResident, SafariComfort> = emptyMap(),
+    val things: Set<SafariThing> = setOf(SafariThing.TIRE),
+    val whole: Set<SafariResident> = emptySet(),
+    val picnic: SafariResident? = null,
+    val picnicMillis: Long = 0,
 ) {
     val stars: Int get() = Safari.STAR_FAME.count { fame >= it }
     fun level(place: SafariPlace): Int = levels[place] ?: 0
@@ -196,8 +201,8 @@ object Safari {
     const val OPEN_MILLIS = 60_000
     const val PATIENCE_MILLIS = 12_000
     const val WORK_MILLIS = 5_000
-    const val MOOD_MOST = 4
-    const val HAPPY = 3
+    const val MOOD_MOST = 8
+    const val HAPPY = 6
     const val LEVEL_MOST = 2
     const val GUESTS_LEAST = 4
     const val GUESTS_MOST = 20
@@ -218,7 +223,8 @@ object Safari {
     private val LEVEL_PRICES = listOf(1_000, 8_000)
     private const val FIRST_TROUBLE = 4_000
     private const val LAST_TROUBLE = 47_000
-    private const val MOOD_START = 2
+    private const val MOOD_START = 4
+    private const val FOE_COSTS = 2
     private const val SPOTS = 100
 
     val opening = mapOf(0 to SafariPlot(SafariPlace.TALL_GRASS, SafariResident.NIDORAN_M), 3 to SafariPlot(SafariPlace.MEADOW, SafariResident.DODUO))
@@ -270,9 +276,11 @@ object Safari {
         val here = park.plots[plot] ?: return 0
         if (here.resident == null) return 0
         val rain = if (here.place == SafariPlace.POND && event(park) == ParkEvent.RAIN) 1 else 0
-        val mood = MOOD_START + rain + (if (hasFriend(park, plot)) 1 else 0) - (if (hasFoe(park, plot)) 1 else 0) + (if (park.level(here.place) > 0) 1 else 0)
+        val mood = MOOD_START + rain + SafariComforts.great(park, plot).size - (if (hasFoe(park, plot)) FOE_COSTS else 0)
         return mood.coerceIn(0, MOOD_MOST)
     }
+
+    fun pull(park: SafariPark, plot: Int): Double = (MOOD_START + mood(park, plot)) / (MOOD_START + MOOD_MOST).toDouble()
 
     fun homes(park: SafariPark): List<Int> = (0 until ALL_PLOTS).filter { park.plots[it]?.resident != null }
 
@@ -282,7 +290,7 @@ object Safari {
         val draw = homes(park).sumOf { plot ->
             val here = park.plots.getValue(plot)
             val resident = here.resident ?: return@sumOf 0.0
-            draw(park, resident) * (2 + mood(park, plot)) / 6.0 * (1.0 + 0.1 * park.level(here.place))
+            draw(park, resident) * pull(park, plot) * (1.0 + 0.1 * park.level(here.place))
         }
         val shows = park.plots.values.count { it.place == SafariPlace.PHOTO || it.place == SafariPlace.LOOKOUT }
         val weather = when (event(park)) {

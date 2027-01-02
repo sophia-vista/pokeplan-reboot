@@ -109,7 +109,9 @@ object SafariFamilies {
         if (park.mew) seen.add(Safari.MEW_SPECIES)
         park.team.mapTo(seen) { it.species }
         families.values.forEach { family -> family.animals.mapTo(seen) { if (it.form == null) it.species else it.look.id } }
-        return if (seen.size == park.discovered.size) park else park.copy(discovered = seen)
+        val homes = families.entries.mapNotNull { (plot, family) -> park.plots[plot]?.resident?.let { it to family } }
+        val whole = park.whole - homes.map { it.first }.toSet() + homes.filter { SafariComforts.whole(it.second) }.map { it.first }
+        return if (seen.size == park.discovered.size && whole == park.whole) park else park.copy(discovered = seen, whole = whole)
     }
 
     const val CARE_INTERVAL = 10 * 60_000L
@@ -194,7 +196,7 @@ object SafariFamilies {
 
     fun eggProgress(animal: SafariAnimal): Long = minOf(animal.eggMillis ?: animal.happyMillis, SafariContinuous.EGG_CARE_MILLIS)
 
-    fun advance(family: SafariFamily, level: Int, millis: Long, active: Boolean, automatic: Set<SafariCare> = emptySet(), countsForEgg: Boolean = active, seed: Long = 0): SafariFamily {
+    fun advance(family: SafariFamily, level: Int, millis: Long, active: Boolean, automatic: Set<SafariCare> = emptySet(), countsForEgg: Boolean = active, seed: Long = 0, birthMillis: Long = BREEDING_INTERVAL): SafariFamily {
         if (!active || millis <= 0) return family
         var state = automate(family, automatic)
         var left = millis
@@ -205,7 +207,7 @@ object SafariFamilies {
             val happy = minOf(state.fed, state.clean, state.cared, state.enriched) >= CARE_GOOD
             val breeding = happy && breeds(state, level, countsForEgg)
             val toCare = CARE_INTERVAL - state.careMillis
-            val toBirth = if (breeding) BREEDING_INTERVAL - state.breedingMillis else Long.MAX_VALUE
+            val toBirth = if (breeding) (birthMillis - state.breedingMillis).coerceAtLeast(0) else Long.MAX_VALUE
             val step = minOf(left, toCare, toBirth)
             state = state.copy(
                 animals = if (happy) state.animals.map { animal ->
@@ -220,7 +222,7 @@ object SafariFamilies {
                 breedingMillis = state.breedingMillis + if (breeding) step else 0,
             )
             left -= step
-            if (state.breedingMillis == BREEDING_INTERVAL) {
+            if (breeding && state.breedingMillis >= birthMillis) {
                 state = bear(state, level, seed)
             }
             if (state.careMillis == CARE_INTERVAL) {
