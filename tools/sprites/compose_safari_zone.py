@@ -25,8 +25,11 @@ TALL, SHRUB, FLOWER = 13, 5, 4
 SAND, FENCE, MAP_SIGN = 220, 230, 2
 BOULDERS = (167, 175, 183)
 SEED = 3
-PEOPLE = ('youngster', 'lass', 'little_girl', 'camper', 'picnicker', 'hiker', 'bug_catcher', 'beauty', 'rich_boy', 'old_man_1')
-GUEST_FRAMES = 9
+EMERALD = 'https://raw.githubusercontent.com/pret/pokeemerald/9103e529c2fbdd7add4a1ff3350c6c1f92112c42/'
+THINGS = (
+    'pretty_flowers', 'red_plant', 'big_plant', 'tropical_plant', 'sand_ornament', 'colorful_plant', 'blue_tent', 'red_tent', 'gorgeous_plant', 'glass_ornament',
+    'tire', 'slide', 'wailmer_doll', 'snorlax_doll',
+)
 EMOTES = {'alert': 2, 'smile': 11, 'wonder': 14}
 ANIMATIONS = {'water': ('water_current_landwatersedge', 8, 416, 48), 'flower': ('flower', 5, 508, 4)}
 WATER = ((290, 291, 292), (298, 299, 300), (306, 307, 308))
@@ -294,10 +297,11 @@ def places(metatiles, cut):
     lookout.save(metatiles, 'lookout')
 
 
-def guests():
-    for name in PEOPLE:
-        image = sheet(f'graphics/object_events/pics/people/{name}.png')
-        write(cutout(image, (0, 0, CELL * GUEST_FRAMES, image.height)), f'guest_{name}')
+def things():
+    for name in THINGS:
+        with urllib.request.urlopen(f'{EMERALD}graphics/decorations/{name}.png', timeout=60) as r:
+            image = Image.open(io.BytesIO(r.read()))
+        write(cutout(image, (0, 0, image.width, image.height)), f'thing_{name}')
 
 
 def emotes():
@@ -317,7 +321,7 @@ def main():
     park(metatiles, cut, random.Random(SEED))
     homes(metatiles)
     places(metatiles, cut)
-    guests()
+    things()
     emotes()
     star()
 

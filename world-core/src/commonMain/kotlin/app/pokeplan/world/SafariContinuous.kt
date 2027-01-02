@@ -39,6 +39,9 @@ data class SafariLive(
     val wishDay: Int = 0,
     val prizeDay: Long = 0,
     val prizeGuests: Int = 0,
+    val ask: SafariAsk? = null,
+    val askMillis: Long = 0,
+    val asks: Int = 0,
 ) {
     fun migrated(): SafariLive = if (admission != SafariAdmission.SIGHTSEEING) copy(safariPass = true, admission = SafariAdmission.SIGHTSEEING) else this
 }
@@ -85,6 +88,14 @@ object SafariContinuous {
     private const val SHINIES_MOST = 3
     const val EGG_CARE_MILLIS = 10 * 60_000L
 
+    private val PACE = listOf(Safari.MOOD_MOST to 60, Safari.HAPPY to 80, 0 to 100)
+
+    private fun pace(park: SafariPark, plot: Int): Int = Safari.mood(park, plot).let { mood -> PACE.first { mood >= it.first }.second }
+
+    fun birthMillis(park: SafariPark, plot: Int): Long = SafariFamilies.BREEDING_INTERVAL * pace(park, plot) / 100
+
+    fun eggMillis(park: SafariPark, plot: Int): Long = EGG_CARE_MILLIS * pace(park, plot) / 100
+
     fun staffBonus(park: SafariPark): Int = SafariWorker.entries.sumOf { Safari.stage(park, it) } * 2
 
     fun familyPercent(family: SafariFamily): Int =
@@ -94,7 +105,8 @@ object SafariContinuous {
         val home = park.plots[plot]
         val resident = home?.resident
         if (resident == null || family.animals.isEmpty()) return@sumOf 0.0
-        Safari.draw(park, resident) * (2 + Safari.mood(park, plot)) / 6.0 * (1.0 + 0.1 * park.level(home.place)) * (100 + familyPercent(family)) / 100
+        Safari.draw(park, resident) * Safari.pull(park, plot) * (1.0 + 0.1 * park.level(home.place)) *
+            (100 + familyPercent(family) + SafariComforts.THING_PERCENT * SafariComforts.liked(park, resident)) / 100
     }
 
     fun guestsPerMinute(park: SafariPark, families: Map<Int, SafariFamily>, events: Boolean = true): Double {
@@ -104,7 +116,8 @@ object SafariContinuous {
             ParkEvent.FESTIVAL -> 1.5
             else -> 1.0
         }
-        return (GUESTS_BASE + sqrt(pull(park, families))) * (100 + SHOW_PERCENT * shows) / 100 * weather
+        return (GUESTS_BASE + sqrt(pull(park, families))) * (100 + SHOW_PERCENT * shows) / 100 * weather *
+            if (events && SafariComforts.picnicking(park)) 2 else 1
     }
 
     fun interval(park: SafariPark, families: Map<Int, SafariFamily>, active: Boolean): Long =
@@ -136,7 +149,7 @@ object SafariContinuous {
 
     private fun toBirth(park: SafariPark, families: Map<Int, SafariFamily>, active: Boolean): Long = families.entries.mapNotNull { (plot, family) ->
         val level = park.plots[plot]?.place?.let(park::level) ?: 0
-        (SafariFamilies.BREEDING_INTERVAL - family.breedingMillis).takeIf { SafariFamilies.breeds(family, level, active) && it > 0 }
+        (birthMillis(park, plot) - family.breedingMillis).takeIf { SafariFamilies.breeds(family, level, active) && it > 0 }
     }.minOrNull() ?: Long.MAX_VALUE
 
     fun advance(progress: SafariProgress, millis: Long, active: Boolean, week: Long? = null, date: Long? = null): SafariProgress {
@@ -152,7 +165,7 @@ object SafariContinuous {
                     val ready = SafariFamilies.automate(family, automatic)
                     if (state.park.plots[plot]?.resident == null || ready.animals.isEmpty() ||
                         minOf(ready.fed, ready.clean, ready.cared, ready.enriched) < SafariFamilies.CARE_GOOD) return@mapNotNull null
-                    val remaining = EGG_CARE_MILLIS - ready.animals.maxOf { SafariFamilies.eggProgress(it) }
+                    val remaining = eggMillis(state.park, plot) - ready.animals.maxOf { SafariFamilies.eggProgress(it) }
                     minOf(remaining, SafariFamilies.CARE_INTERVAL - ready.careMillis).takeIf { it > 0 }
                 }.minOrNull() ?: Long.MAX_VALUE
             } else Long.MAX_VALUE
@@ -160,11 +173,12 @@ object SafariContinuous {
             val toGuest = if (state.live.open) (interval - state.live.arrivalMillis).coerceAtLeast(0) else Long.MAX_VALUE
             val toClock = if (active) CLOCK_MILLIS - state.live.clockMillis else Long.MAX_VALUE
             val step = minOf(minOf(left, toEgg, toGuest), toClock, if (state.live.open) toBirth(state.park, state.families, active) else Long.MAX_VALUE)
+                .let { if (active) minOf(it, SafariComforts.nextChange(state)) else it }
             var born = 0
             val families = state.families.mapValues { (plot, family) ->
                 val place = state.park.plots[plot]?.place
                 val before = family.animals.size
-                var next = SafariFamilies.advance(family, place?.let(state.park::level) ?: 0, step, active = true, automatic = automatic, countsForEgg = active, seed = state.park.seed)
+                var next = SafariFamilies.advance(family, place?.let(state.park::level) ?: 0, step, active = true, automatic = automatic, countsForEgg = active, seed = state.park.seed, birthMillis = birthMillis(state.park, plot))
                 if (state.live.autoOffer) {
                     for (i in before until next.animals.size) next = SafariFamilies.designate(next, i, true)
                 }
@@ -174,6 +188,7 @@ object SafariContinuous {
             state = state.copy(families = families, births = state.births + born)
             if (born > 0) state = state.copy(park = SafariFamilies.record(state.park, families))
             left -= step
+            if (active) state = SafariComforts.tick(state, step)
             if (state.live.open) {
                 state = state.copy(live = state.live.copy(arrivalMillis = state.live.arrivalMillis + step))
                 if (state.live.arrivalMillis >= interval) state = arrive(state, date, active)
@@ -193,7 +208,7 @@ object SafariContinuous {
         val park = progress.park
         if (park.egg != null || Safari.eggsLeft(park, date) == 0) return progress
         val ready = progress.families.keys.sorted().filter { plot ->
-            park.plots[plot]?.resident != null && progress.families.getValue(plot).animals.any { SafariFamilies.eggProgress(it) >= EGG_CARE_MILLIS }
+            park.plots[plot]?.resident != null && progress.families.getValue(plot).animals.any { SafariFamilies.eggProgress(it) >= eggMillis(park, plot) }
         }
         val plot = ready.firstOrNull { it > park.eggPlot } ?: ready.firstOrNull() ?: return progress
         val resident = park.plots.getValue(plot).resident ?: return progress
@@ -213,18 +228,6 @@ object SafariContinuous {
         if (park.money < SafariFamilies.VISITOR_PRICE || !SafariFamilies.canWelcome(family, level, form)) return progress
         val families = progress.families + (plot to SafariFamilies.welcome(family, level, form))
         return progress.copy(park = SafariFamilies.record(park.copy(money = park.money - SafariFamilies.VISITOR_PRICE), families), families = families)
-    }
-
-    fun tend(progress: SafariProgress, plot: Int, care: SafariCare): SafariProgress {
-        val family = progress.families[plot] ?: return progress
-        val tended = SafariFamilies.tend(family, care)
-        if (tended == family) return progress
-        val jobs = progress.park.jobs
-        val count = (jobs[care.worker] ?: 0).toLong().plus(1).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
-        return progress.copy(
-            park = progress.park.copy(jobs = jobs + (care.worker to count)),
-            families = progress.families + (plot to tended),
-        )
     }
 
     private fun arrive(progress: SafariProgress, date: Long?, rewards: Boolean): SafariProgress {

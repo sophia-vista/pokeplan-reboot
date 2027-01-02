@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.pokeplan.app.world.safariAdvance
 import app.pokeplan.app.world.safariCamp
+import app.pokeplan.app.world.safariCare
 import app.pokeplan.app.world.safariConvert
 import app.pokeplan.app.world.safariDismissPrizes
 import app.pokeplan.app.world.safariDismissReport
@@ -47,6 +48,7 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.world.Safari
+import app.pokeplan.world.SafariComforts
 import app.pokeplan.world.SafariContinuous
 import app.pokeplan.world.SafariIdle
 import app.pokeplan.world.SafariLive
@@ -143,9 +145,13 @@ private fun ContinuousSafari(model: AppModel, onBack: () -> Unit) {
                 onPlot = { local ->
                     val plot = page * Safari.PLOTS + local
                     val from = selected
+                    val ask = live.ask?.takeIf { it.left != null && park.plots[plot]?.resident == it.resident }
                     if (moving && from != null) {
                         act { model.store.safariCamp { Safari.swap(it, from, plot) } }
                         leavePlot()
+                    } else if (ask != null) {
+                        model.haptic()
+                        act { model.store.safariCare(SafariComforts::help) }
                     } else {
                         selected = plot
                         changing = park.plots[plot] == null
@@ -158,7 +164,7 @@ private fun ContinuousSafari(model: AppModel, onBack: () -> Unit) {
                     idle { current, now -> SafariIdle.take(current, now) }
                     gift
                 },
-                locks = locks, page = page, pages = Safari.homes(park).map { it / Safari.PLOTS }.distinct(), open = live.open, guests = live.guests,
+                locks = locks, page = page, pages = Safari.homes(park).map { it / Safari.PLOTS }.distinct(), open = live.open, guests = live.guests, ask = live.ask,
             )
             Column(Modifier.fillMaxWidth().padding(Spacing.L), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 if (moving) {
@@ -166,6 +172,12 @@ private fun ContinuousSafari(model: AppModel, onBack: () -> Unit) {
                     PixelButton("Cancel", ::leavePlot, Modifier.fillMaxWidth(), color = Pixel.InkSoft)
                 } else {
                     ParkNews(park, live, { act { model.store.safariDismissPrizes() } }) { act { model.store.safariEgg() } }
+                    live.ask?.let { ask ->
+                        AskBox(park, ask, { act { model.store.safariCare(SafariComforts::send) } }) {
+                            act { model.store.safariCare(SafariComforts::join) }
+                            park.plots.entries.firstOrNull { it.value.resident == ask.resident }?.let { page = it.key / Safari.PLOTS }
+                        }
+                    }
                     ParkGoals(park, SafariContinuous.incomePerMinute(park, families, live))
                     val back = SafariIdle.parcelWaits(park, wall)
                     GameFoot(if (back) "Parcel!" else "More", { sheet = if (back) SafariSheet.COURIERS else SafariSheet.MORE }) { modifier ->

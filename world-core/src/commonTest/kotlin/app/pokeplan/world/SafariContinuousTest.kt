@@ -99,14 +99,10 @@ class SafariContinuousTest {
     }
 
     @Test
-    fun staffCaresFromTheStartAndManualCareTrainsHelpers() {
+    fun staffCaresFromTheStart() {
         val park = park.copy(jobs = mapOf(SafariWorker.MACHOP to 39))
         val home = family.copy(clean = 1)
         val start = SafariProgress(park, mapOf(0 to home), SafariLive())
-        val tended = SafariContinuous.tend(start, 0, SafariCare.CLEAN)
-        assertEquals(40, tended.park.jobs[SafariWorker.MACHOP])
-        assertEquals(tended, SafariContinuous.tend(tended, 0, SafariCare.CLEAN))
-
         val later = SafariContinuous.advance(start, 20 * 60_000L, active = true)
         assertTrue(minOf(later.families.getValue(0).fed, later.families.getValue(0).clean) >= SafariFamilies.CARE_GOOD)
         val away = SafariContinuous.advance(start, 60 * 60_000L, active = false)

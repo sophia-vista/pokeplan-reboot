@@ -2,7 +2,9 @@
 
 ## Kanto Safari Zone
 
-The invitation list has 30 lines across six star tiers. Older Nidorino and Nidorina families can still move and breed. The five-star goal stays at 20 happy residents. The Safari Pass panel breaks down active offers and protected counts by species.
+The invitation list has 30 lines across six star tiers. Older Nidorino and Nidorina families can still move and breed. The five-star goal stays at 20 happy residents. The Pokémon are residents who speak for themselves (`SafariVoice.kt`), and no human appears. The Moving out panel (the old Safari Pass) counts who may leave and who stays, by species.
+
+Helpers keep every home fine. The player lifts happiness from 4 to 8 with four needs: a favourite meal, liked things, a friend or whole family, and a fresh toy (`SafariComfort.kt`). Happy homes can hold a picnic, and helpers pass on neighbours' requests.
 
 Switching zones keeps residents at home. There are no running costs, so a home or baby never lowers income. Guest catches leave one of each species in each habitat. Players can review and offer duplicates per habitat or park-wide, opt into offering newborn duplicates, or withdraw all offers and stop automation. A chosen evolution clears that resident's offer.
 

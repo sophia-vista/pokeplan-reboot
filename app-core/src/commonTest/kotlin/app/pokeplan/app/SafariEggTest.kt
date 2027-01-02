@@ -57,7 +57,8 @@ class SafariEggTest {
         val grass = app.pokeplan.world.SafariPlace.TALL_GRASS
         s.safariCamp { park ->
             park.copy(plots = mapOf(0 to app.pokeplan.world.SafariPlot(grass, SafariResident.NIDORAN_M),
-                1 to app.pokeplan.world.SafariPlot(grass, SafariResident.NIDORAN_F)), levels = mapOf(grass to 1))
+                1 to app.pokeplan.world.SafariPlot(grass, SafariResident.NIDORAN_F)), levels = mapOf(grass to 1),
+                care = listOf(SafariResident.NIDORAN_M, SafariResident.NIDORAN_F).associateWith { app.pokeplan.world.SafariComfort(things = setOf(app.pokeplan.world.SafariThing.RED_PLANT), toy = app.pokeplan.world.SafariThing.TIRE, toyMillis = 60_000) })
         }
         val before = s.data.player.inventory
         val over = Safari.tick(Safari.open(s.data.world.safari, now), Safari.OPEN_MILLIS).copy(troubles = emptyList())
@@ -84,7 +85,7 @@ class SafariEggTest {
 
     @Test
     fun theParkGivesOneEggAWeekOfTheBaseForm() {
-        val s = store().also { it.start("Red", 25); it.safariCamp { p -> Safari.swap(p.copy(seed = 3), 3, 1) } }
+        val s = store().also { it.start("Red", 25); it.safariCamp { p -> Safari.swap(p.copy(seed = 3, care = mapOf(SafariResident.DODUO to app.pokeplan.world.SafariComfort(things = setOf(app.pokeplan.world.SafariThing.PRETTY_FLOWERS)))), 3, 1) } }
         val before = s.owned()
         repeat(6) { s.play() }
         assertEquals(before, s.owned())

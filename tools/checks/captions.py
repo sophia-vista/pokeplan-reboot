@@ -14,7 +14,7 @@ LONG = 8
 
 READING = {
     "screens/Help.kt", "WhatsNew.kt", "world/StoryPlayer.kt", "world/StoryCues.kt", "screens/Cutscenes.kt", "screens/Onboarding.kt",
-    "world/SkyBarks.kt", "screens/Credits.kt",
+    "world/SkyBarks.kt", "world/SafariVoice.kt", "screens/Credits.kt",
 }
 ANSWERS = (
     "contentDescription", "stateDescription", "onClickLabel", "onLongClickLabel", "say(", "Report(", "error", "takes =", "reject",
