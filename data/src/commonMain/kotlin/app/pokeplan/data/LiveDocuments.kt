@@ -95,6 +95,13 @@ class LiveDocuments(private val store: DataStore) {
         return true
     }
 
+    fun sealHeal(nowMillis: Long): Boolean {
+        if (store.healTables.isSealed()) return true
+        if (store.healCipher == null) store.healCipher = store.newKey?.invoke(HEAL) ?: return false
+        moveHealToTables(nowMillis)
+        return store.healTables.seal(nowMillis)
+    }
+
     private fun giveCipher(name: String, cipher: RowCipher) = when (name) {
         MINT -> store.mintCipher = cipher
         HEAL -> store.healCipher = cipher
@@ -408,6 +415,7 @@ class LiveDocuments(private val store: DataStore) {
         val left = listOf(SAVE, CARE, HEAL, MINT, BASE, LINK, NOTES, PLACES).filter { it !in docs && (if (it in NOTES_SEALED) q.liveRead(it).executeAsOneOrNull() != null else read(it) != null || !canOpen(it)) }.toMutableList()
         store.transaction {
             for ((name, json0) in docs - BackupBundle.LAUNCHER) {
+                if (name == HEAL && !sealHeal(nowMillis)) { left += name; continue }
                 // Notes are kept aside as they are stored, so a copy this phone cannot open is kept too.
                 if (name in NOTES_SEALED) q.liveRead(name).executeAsOneOrNull()?.let { q.liveWrite("$ASIDE$name:$nowMillis", it, nowMillis) }
                 else read(name)?.let { keepAside(name, it, nowMillis) }

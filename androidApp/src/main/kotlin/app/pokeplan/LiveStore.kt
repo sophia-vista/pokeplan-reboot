@@ -158,7 +158,7 @@ object LiveStore {
         runCatching { s.live.moveCareToTables(now) }.onFailure { Log.w(TAG, "Care tables not active this run: ${it.javaClass.simpleName}") }
         runCatching { s.live.movePlanToTables(now) }.onFailure { Log.w(TAG, "Plan tables not active this run: ${it.javaClass.simpleName}") }
         useKeys(s)
-        runCatching {
+        if (s.healCipher != null) runCatching {
             legacy("heal.json")?.let { legacy -> if (!s.healTables.isActive() && s.live.read("heal") == null) s.live.write("heal", legacy, now) }
             s.live.moveHealToTables(now)
         }.onFailure { Log.w(TAG, "Heal tables not active this run: ${it.javaClass.simpleName}") }
