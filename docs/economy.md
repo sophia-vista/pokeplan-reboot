@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The exact amounts the code uses, under rules version 74 (`RewardRules.VERSION`). The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
+The exact amounts the code uses, under rules version 75 (`RewardRules.VERSION`). The rules behind them are in `pokelife/FEATURES/POKEMON_ECOSYSTEM.md`. The formulas are in `design.md`.
 
 **Keep it true.** A change to what an event pays raises the rules version, updates this file and regenerates the golden test in the same pull request. How to do that is in the `game-rules` skill. PLAN's pace comes from `./gradlew :plan-core:simulateEconomy`, and WORLD's from `./gradlew :world-core:simulateWorldEconomy`.
 
@@ -205,7 +205,7 @@ For a focus egg, the day's spotlight type is twice as likely.
 | Power item | 500 Poké, always sold at the Kecleon Shop. Held: 1 EV in its stat for every 5 floors climbed |
 | Mastered move | After 100 floors. 1% World team power each, 3% at most for a Pokémon |
 | Berry | 1 friendship |
-| Transfer a Pokémon | Gives 8, 12, 22 or 60 candy by rarity, plus a fifth of the candy it was fed. Poké is twice the base candy. Its held item comes back. One that joined from a game (Rescue Base) gives a quarter of the candy and Poké for its rarity |
+| Transfer a Pokémon | Gives 8, 12, 22 or 60 candy by rarity, plus a fifth of the candy it was fed. Poké is twice the base candy. Its held item comes back. One that joined from a game (Rescue Base, a Safari Zone egg) gives a quarter of the candy and Poké for its rarity |
 
 **Lifetime marks,** once each: 30 active days a Rare Candy, 100 a Lucky Egg, 250 a Nature Mint, 500 an Ability Capsule, 1,000 a Bottle Cap. Every 100 species caught a Rare Candy. Each completed module region a Nature Mint. An item the Bag cannot hold pays Poké.
 
@@ -266,7 +266,7 @@ WORLD pays in its own data and the shared Bag, outside the rules version.
 | An errand job (weekly, four of them) | 80 Poké, 40 XP, 2 apricorns |
 | A photo job (every 14 days, six of them) | 60 to 250 Poké, half that in XP, 1 apricorn |
 | The Underground | Spheres for upgrades and tools (50 for each museum skeleton), fossils and halves (500 Poké to revive), newly dug evolution finds and Everstones into the Bag (old dig finds get no new evolution backfill; the historical fossil backfill stays), and Regigigas once. A full stack waits for space |
-| Kanto's Safari Zone | Every guest pays in full, with no running costs. A day away is worth about 10 open minutes. A granted wish pays 20 park coins plus 10 a star, up to 3. Staff add 2% per stage, carrying fractions forward. Park money stays in the park. Active play only: one weekly take-home egg after 15 minutes of good care (60-minute hatch, first stage), one daily prize at the 20th guest with four well-cared-for plots (stone, vitamin or Nature Mint and three Sweet Berries), and Mew once at a perfect five-star park |
+| Kanto's Safari Zone | Every guest pays in full, with no running costs. A day away is worth about 10 open minutes. A granted wish pays 20 park coins plus 10 a star, up to 3. Staff add 2% per stage, carrying fractions forward. A regional visitor costs 20,000 park coins at a home of the top level. Park money stays in the park. Active play only: up to 6 take-home eggs a day, one a home per 10 minutes of good care (first stage, shiny 1 in 512, transfers for a quarter), one daily prize at the 20th guest with four well-cared-for plots (stone, vitamin or Nature Mint and three Sweet Berries), and Mew once at a perfect five-star park |
 | Kalos's special challenger | A pass every 8 hours, up to 3, used only by a win. A Nature Mint, Bottle Cap, Ability Capsule or Mega Stone. The first wins over three challengers bring one Pokémon each |
 | Unova's Join Avenue | Each of three regulars takes one good a date; at 5 stamps a card puts one item in the Bag: an evolution stone, a vitamin or a Nature Mint, by regular. Avenue money stays on the avenue |
 | Kalos's Battle Maison | Diancie once, when the trophy wall is full. Local BP stays in the Maison, with up to 8 hours away. Additional shared BP: 1 per defence win, 6 per non-practice challenger win |

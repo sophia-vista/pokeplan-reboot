@@ -133,12 +133,15 @@ class HealSealingTest {
     }
 
     @Test
-    fun withoutAKeyHealStaysInClearAndNothingBreaks() {
-        val (s, g) = clearPhone()
+    fun withoutAKeyNothingIsSealedAndARestoreLeavesHealAsItWas() {
+        val (s, _) = clearPhone()
+        s.newKey = null
+        val before = s.live.read("heal")
         assertFalse(s.healTables.seal(10), "no key: nothing is sealed")
         assertFalse(s.healTables.isSealed())
-        healOn(s, g).logDrink(100)
-        assertEquals(2, healOn(s, g).data.hydration.size, "Heal keeps working in clear for that run")
+        assertEquals(listOf("heal"), s.live.replaceAll(mapOf("heal" to """{"activities":[]}"""), 11))
+        assertEquals(before, s.live.read("heal"))
+        assertTrue(s.live.names().none { it.startsWith("aside:heal") }, "no copy is kept in clear")
     }
 
     @Test

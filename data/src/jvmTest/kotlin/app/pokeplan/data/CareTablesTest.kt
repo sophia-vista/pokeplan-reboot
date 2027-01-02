@@ -117,7 +117,7 @@ class CareTablesTest {
         s.live.write("care", """{"journal":[{"id":"j","atMillis":1,"day":"2026-11-01","text":"changed"}],"settings":{"reminders":false}}""", 3)
         s.live.replaceAll(snap, 9)
         assertEquals("first", (((obj(s.live.read("care")!!)["journal"]) as JsonArray)[0] as JsonObject)["text"]!!.let { (it as JsonPrimitive).content })
-        assertTrue(s.live.read("aside:care:9")!!.contains("changed"), "the Care save being replaced is kept aside, so a restore can be undone")
+        assertTrue(s.careCipher!!.open(s.live.read("aside:care:9")!!)!!.contains("changed"), "the Care save being replaced is kept aside, so a restore can be undone")
     }
 
     @Test

@@ -56,7 +56,7 @@ Each feature of a life module finds Pokémon in its own way, taken from the game
 |---|---|---|---|
 | WORLD | Rescue Base | **Recruits:** starters and Mystery Dungeon partners, met by playing that game, with no real-life event. Rules in `../MODULES/RESCUE_BASE.md` | Built |
 | WORLD | Guild Expedition | **Recruits:** an Explorers partner for the first clear of each dungeon. Rules in `../MODULES/DEEP_DIVE.md` | Built |
-| WORLD | Kanto's Safari Zone | **Egg:** a resident happy for 3 park days can leave one, at most one a week, of its line's first stage. Rules in `../MODULES/REGION_GAMES.md` | Built |
+| WORLD | Kanto's Safari Zone | **Egg:** a well-kept home leaves one per 10 active minutes, at most 6 a day for the park, of its line's first stage, shiny 1 in 512. Rules in `../MODULES/REGION_GAMES.md` | Built |
 | PLAN | Focus sessions | Focus Egg | Built |
 | PLAN | Tasks | Task Egg | Built |
 | PLAN | One-off events and countdowns | **Mystery Gift**, waiting until opened. Repeating ones, days since and phone-calendar events give none | Built |

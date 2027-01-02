@@ -55,7 +55,7 @@ class Footing internal constructor(val left: Int, val top: Int, val shadowX: Int
 
 fun footing(ground: Ground, height: Int, frame: Int, centreX: Int, line: Int, scale: Int, reach: Int = Int.MAX_VALUE): Footing {
     val down = ground.down(frame)
-    val held = (down - reach / scale).coerceAtLeast(0)
+    val held = if (down <= 0) 0 else (down - reach / scale).coerceAtLeast(0)
     val left = centreX - ground.x * scale
     val top = line - (height + ground.raised + held) * scale
     return Footing(left, top, left + (ground.x + ground.right(frame)) * scale, line - (ground.rest - down + held) * scale)

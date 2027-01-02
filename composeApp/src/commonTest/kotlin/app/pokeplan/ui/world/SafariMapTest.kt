@@ -1,5 +1,8 @@
 package app.pokeplan.ui.world
 
+import app.pokeplan.ui.Ground
+import app.pokeplan.ui.SpriteShadow
+import app.pokeplan.ui.footing
 import app.pokeplan.world.SafariFamilies
 import app.pokeplan.world.SafariPark
 import app.pokeplan.world.SafariResident
@@ -8,6 +11,23 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class SafariMapTest {
+    @Test
+    fun aRideCrossesTheEnclosureBothWays() {
+        val rides = (0..200).map { rideAt(2, it * 0.1f) }
+        assertEquals(1, rides.map { it.first.y }.distinct().size)
+        assertTrue(rides.any { it.second } && rides.any { !it.second })
+        assertTrue(rides.maxOf { it.first.x } - rides.minOf { it.first.x } > 75f)
+        rides.zipWithNext().forEach { (a, b) -> assertTrue(kotlin.math.abs(a.first.x - b.first.x) <= 3.1f) }
+    }
+
+    @Test
+    fun aRisingShadowNeverThrowsAPokemonOffTheMap() {
+        val nidorino = Ground(SpriteShadow.LARGE, 4, intArrayOf(12, 13, 12, 13), intArrayOf(4, 7, 7, 7))
+        val frames = (0..3).map { footing(nidorino, 26, it, 100, 200, 1) }
+        assertEquals(listOf(174, 174, 174, 174), frames.map { it.top })
+        assertEquals(listOf(196, 193, 193, 193), frames.map { it.shadowY })
+    }
+
     @Test
     fun everyPayingGuestWalksInOnce() {
         val crowd = SafariCrowd()
@@ -35,7 +55,7 @@ class SafariMapTest {
 
     @Test
     fun everyFamilySizeHasRoomToWalkInsideTheFirstHabitat() {
-        for (size in 1..SafariFamilies.capacity(2)) {
+        for (size in 1..SafariFamilies.most(2)) {
             for (who in 0 until size) {
                 for (slot in -1..30) {
                     val point = strollPoint(0, who, size, slot)

@@ -1414,6 +1414,25 @@ class ScreenshotTest {
     }
 
     @Test
+    fun worldSafariRegionalVisitors() {
+        pinDay()
+        val vulpix = app.pokeplan.world.SafariResident.VULPIX
+        val base = safariPark()
+        val park = base.copy(
+            fame = 200, money = 25_000, team = base.team + vulpix, plots = base.plots + (4 to app.pokeplan.world.SafariPlot(vulpix.home, vulpix)),
+            levels = app.pokeplan.world.SafariPlace.homes.associateWith { 2 },
+        )
+        val start = safariStore(park)
+        val full = app.pokeplan.world.SafariFamily(List(8) { app.pokeplan.world.SafariAnimal(if (it == 1) 38 else 37, founder = it == 0) } + app.pokeplan.world.SafariAnimal(37, shiny = true))
+        val store = worldOf(start) { it.copy(safariFamilies = it.safariFamilies.orEmpty() + (4 to full)) }
+        safariShot("safari-regional-dark", store, verify = { assertTrue(says(it, "Alolan Vulpix")) }, interact = pressing("Vulpix's home"))
+        safariShot("safari-regional-invited-dark", store, verify = { assertTrue(says(it, "Family, 10 of 10")) }, interact = pressing("Vulpix's home", "Invite \u20BD20,000"))
+        assertEquals(5_000, store.data.world.safari.money)
+        safariShot("safari-regional-family-dark", store, verify = { assertTrue(says(it, "Regional")) }, interact = pressing("Vulpix's home", "Line complete"))
+        safariShot("safari-regional-map-dark", store)
+    }
+
+    @Test
     fun worldSafariPass() {
         pinDay()
         val store = safariStore()

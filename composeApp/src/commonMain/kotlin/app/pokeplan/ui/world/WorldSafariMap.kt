@@ -63,6 +63,7 @@ import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.world.Safari
 import app.pokeplan.world.SafariCourier
+import app.pokeplan.world.SafariFamilies
 import app.pokeplan.world.SafariFamily
 import app.pokeplan.world.SafariPark
 import app.pokeplan.world.SafariPlace
@@ -94,6 +95,8 @@ private const val SAID_MILLIS = 3_000L
 private const val FIT_LEAST = 0.8f
 private const val LEAVE_SPEED = 60f
 private const val RIDE_LIFT = 14f
+private const val RIDE_SPEED = 30f
+private const val RIDE_MARGIN = 14f
 
 internal class SafariGuestFriend(val species: Int, val from: String)
 private const val GUEST_GAP = 18f
@@ -268,7 +271,7 @@ private val GIFT_SPOTS = listOf(Offset(AISLE - 16f, GATE - 62f), Offset(AISLE + 
 
 internal fun strollPoint(plot: Int, who: Int, of: Int, slot: Int): Offset {
     val random = Random(plot * 7_919 + who * 104_729 + slot * 31)
-    val rows = if (of > 3) 2 else 1
+    val rows = if (of > 8) 3 else if (of > 3) 2 else 1
     val columns = (of + rows - 1) / rows
     val share = (HOME_WIDTH - 2) * CELL / columns
     val depth = ((HOME_HEIGHT - 3) * CELL - 8) / rows
@@ -293,6 +296,13 @@ private fun stroll(plot: Int, who: Int, of: Int, seconds: Float, still: Boolean)
     val length = hypot(to.x - from.x, to.y - from.y)
     val part = (time - slot * STROLL_SECONDS) * RESIDENT_SPEED / length.coerceAtLeast(1f)
     return if (part >= 1f) Pose(to.x, to.y) else Pose(from.x + (to.x - from.x) * part, from.y + (to.y - from.y) * part, to.x - from.x, to.y - from.y)
+}
+
+internal fun rideAt(plot: Int, seconds: Float): Pair<Offset, Boolean> {
+    val from = (left(plot) + 1) * CELL + RIDE_MARGIN
+    val wide = (HOME_WIDTH - 2) * CELL - 2 * RIDE_MARGIN
+    val gone = (seconds * RIDE_SPEED).mod(2 * wide)
+    return Offset(from + if (gone < wide) gone else 2 * wide - gone, (top(plot) + 4f) * CELL) to (gone < wide)
 }
 
 private fun formOf(park: SafariPark, resident: SafariResident): Int = Dex.defaultForm(Safari.species(park, resident)).id
@@ -344,7 +354,7 @@ private fun rememberMons(park: SafariPark, buddy: Pair<Int, Boolean>?, extras: L
     val wanted = remember(park.plots, park.shiny, park.grown, park.jobs, buddy, extras, families) {
         (park.plots.values.mapNotNull { it.resident }.map { formOf(park, it) to (it in park.shiny) } +
             SafariWorker.entries.map { formOf(park, it) to false } + extras.map { Dex.defaultForm(it).id to false } +
-            families.values.flatMap { family -> family.animals.map { Dex.defaultForm(it.species).id to it.shiny } } + listOfNotNull(buddy)).distinct()
+            families.values.flatMap { family -> family.animals.map { it.look.id to it.shiny } } + listOfNotNull(buddy)).distinct()
     }
     val strips by produceState(emptyMap<MonKey, Strip>(), wanted) {
         value = wanted.flatMap { (id, shiny) -> FACINGS.mapNotNull { facing -> strip(id, facing, shiny)?.let { MonKey(id, shiny, facing) to it } } }.toMap()
@@ -427,11 +437,14 @@ private fun DrawScope.park(
     park.plots.forEach { (plot, here) ->
         val resident = here.resident
         if (resident != null) {
-            val animals = families[plot]?.animals.orEmpty()
+            val animals = families[plot]?.let(SafariFamilies::faces).orEmpty().map { it.first }
             animals.forEachIndexed { who, animal ->
-                resting(plot, who, animals.size, walks[resident].takeIf { who == 0 }, clock, still)?.let { pose ->
-                    mon(Dex.defaultForm(animal.species).id, animal.shiny, pose, who * 0.4f)
-                    if (who == 0 && resident in riders) person(plot.toLong(), pose, RIDE_LIFT)
+                val rides = who == 0 && resident in riders
+                val place = if (rides && !still) rideAt(plot, clock).let { (at, right) -> Pose(at.x, at.y, if (right) 1f else -1f) }
+                else resting(plot, who, animals.size, walks[resident].takeIf { who == 0 }, clock, still)
+                place?.let { pose ->
+                    mon(animal.look.id, animal.shiny, pose, who * 0.4f)
+                    if (rides) person(plot.toLong(), pose, RIDE_LIFT)
                 }
             }
         }
