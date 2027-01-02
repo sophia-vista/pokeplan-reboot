@@ -156,6 +156,7 @@ import app.pokeplan.app.storage.SavedDocument
 import app.pokeplan.app.storage.Storage
 import app.pokeplan.kit.newId
 import app.pokeplan.app.AppData
+import app.pokeplan.app.GAME_SHINY_ODDS
 import app.pokeplan.app.GameStore
 import app.pokeplan.app.LedgerNote
 import app.pokeplan.app.Origin
@@ -360,7 +361,7 @@ fun GameStore.safariEgg(): OwnedPokemon? {
     val week = weekStart.toEpochDays().toLong()
     return commit { d ->
         val egg = d.world.safari.egg ?: return@commit d to null
-        val (after, hatched) = grantIn(d, Dex.lineRoot(egg.resident.species), SAFARI_EGG_SOURCE, Origin.How.SAFARI_EGG)
+        val (after, hatched) = grantIn(d, Dex.lineRoot(egg.resident.species), SAFARI_EGG_SOURCE, Origin.How.SAFARI_EGG, shiny = rng.nextInt(GAME_SHINY_ODDS) == 0, pity = false)
         after.copy(world = after.world.copy(safari = Safari.takeEgg(after.world.safari, week))) to hatched
     }
 }

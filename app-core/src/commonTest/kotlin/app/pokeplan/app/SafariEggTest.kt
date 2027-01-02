@@ -34,18 +34,21 @@ class SafariEggTest {
     private fun GameStore.owned() = data.player.pokemon.size
 
     @Test
-    fun continuousParkKeepsTheWeeklyTakeHomeEggLimit() {
+    fun continuousParkGivesSixEggsADayWithoutRaisingTheShinyChance() {
         val s = store().also { it.start("Red", 25) }
         assertTrue(s.safariConvert())
-        s.safariAdvance(15 * 60_000L, active = true)
-        assertEquals(SafariResident.NIDORAN_M.species, s.safariEgg()?.speciesId)
-        s.safariAdvance(1, active = true)
-        assertNull(s.safariEgg())
-        now += week
+        val pity = s.data.player.copy(pokemon = emptyList(), caught = emptySet())
+        fun GameStore.eggs(): Int {
+            var taken = 0
+            repeat(60) { safariAdvance(60_000L, active = true); if (safariEgg() != null) taken++ }
+            return taken
+        }
+        assertEquals(6, s.eggs())
+        assertEquals(pity, s.data.player.copy(pokemon = emptyList(), caught = emptySet()))
         val reloaded = store()
-        reloaded.safariAdvance(1, active = true)
-        assertNotNull(reloaded.safariEgg())
-        assertNull(reloaded.safariEgg())
+        assertEquals(0, reloaded.eggs())
+        now += 86_400_000L
+        assertEquals(6, reloaded.eggs())
     }
 
     @Test

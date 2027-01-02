@@ -83,7 +83,7 @@ object SafariContinuous {
     private const val MEMBER_PERCENT = 10
     private const val LINE_PERCENT = 25
     private const val SHINIES_MOST = 3
-    const val EGG_CARE_MILLIS = 15 * 60_000L
+    const val EGG_CARE_MILLIS = 10 * 60_000L
 
     fun staffBonus(park: SafariPark): Int = SafariWorker.entries.sumOf { Safari.stage(park, it) } * 2
 
@@ -134,9 +134,9 @@ object SafariContinuous {
         return progress.copy(park = paid.copy(wish = Safari.nextWish(paid)), live = progress.live.copy(wishDay = park.day))
     }
 
-    private fun toBirth(park: SafariPark, families: Map<Int, SafariFamily>): Long = families.entries.mapNotNull { (plot, family) ->
+    private fun toBirth(park: SafariPark, families: Map<Int, SafariFamily>, active: Boolean): Long = families.entries.mapNotNull { (plot, family) ->
         val level = park.plots[plot]?.place?.let(park::level) ?: 0
-        (SafariFamilies.BREEDING_INTERVAL - family.breedingMillis).takeIf { family.animals.isNotEmpty() && family.animals.size < SafariFamilies.capacity(level) && it > 0 }
+        (SafariFamilies.BREEDING_INTERVAL - family.breedingMillis).takeIf { SafariFamilies.breeds(family, level, active) && it > 0 }
     }.minOrNull() ?: Long.MAX_VALUE
 
     fun advance(progress: SafariProgress, millis: Long, active: Boolean, week: Long? = null, date: Long? = null): SafariProgress {
@@ -146,8 +146,8 @@ object SafariContinuous {
         val automatic = SafariCare.entries.toSet()
         state = state.copy(park = SafariFamilies.record(state.park, state.families))
         while (left > 0) {
-            if (active && week != null) state = leaveEgg(state, week)
-            val toEgg = if (active && week != null && state.park.egg == null && week >= state.park.eggWeek + Safari.WEEK_DAYS) {
+            if (active && week != null && date != null) state = leaveEgg(state, week, date)
+            val toEgg = if (active && week != null && date != null && state.park.egg == null && Safari.eggsLeft(state.park, date) > 0) {
                 state.families.entries.mapNotNull { (plot, family) ->
                     val ready = SafariFamilies.automate(family, automatic)
                     if (state.park.plots[plot]?.resident == null || ready.animals.isEmpty() ||
@@ -159,12 +159,12 @@ object SafariContinuous {
             val interval = if (state.live.open) interval(state.park, state.families, active) else Long.MAX_VALUE
             val toGuest = if (state.live.open) (interval - state.live.arrivalMillis).coerceAtLeast(0) else Long.MAX_VALUE
             val toClock = if (active) CLOCK_MILLIS - state.live.clockMillis else Long.MAX_VALUE
-            val step = minOf(minOf(left, toEgg, toGuest), toClock, if (state.live.open) toBirth(state.park, state.families) else Long.MAX_VALUE)
+            val step = minOf(minOf(left, toEgg, toGuest), toClock, if (state.live.open) toBirth(state.park, state.families, active) else Long.MAX_VALUE)
             var born = 0
             val families = state.families.mapValues { (plot, family) ->
                 val place = state.park.plots[plot]?.place
                 val before = family.animals.size
-                var next = SafariFamilies.advance(family, place?.let(state.park::level) ?: 0, step, active = true, automatic = automatic, countsForEgg = active)
+                var next = SafariFamilies.advance(family, place?.let(state.park::level) ?: 0, step, active = true, automatic = automatic, countsForEgg = active, seed = state.park.seed)
                 if (state.live.autoOffer) {
                     for (i in before until next.animals.size) next = SafariFamilies.designate(next, i, true)
                 }
@@ -184,19 +184,35 @@ object SafariContinuous {
                 else state.copy(live = state.live.copy(clockMillis = clock))
             }
         }
-        if (active && week != null) state = leaveEgg(state, week)
+        if (active && week != null && date != null) state = leaveEgg(state, week, date)
         val park = if (state.mew) SafariFamilies.record(state.park, state.families) else state.park
         return state.copy(park = park, newDiscoveries = progress.newDiscoveries + (park.discovered - progress.park.discovered))
     }
 
-    private fun leaveEgg(progress: SafariProgress, week: Long): SafariProgress {
+    private fun leaveEgg(progress: SafariProgress, week: Long, date: Long): SafariProgress {
         val park = progress.park
-        if (park.egg != null || week < park.eggWeek + Safari.WEEK_DAYS) return progress
-        val plot = progress.families.keys.sorted().firstOrNull { plot ->
+        if (park.egg != null || Safari.eggsLeft(park, date) == 0) return progress
+        val ready = progress.families.keys.sorted().filter { plot ->
             park.plots[plot]?.resident != null && progress.families.getValue(plot).animals.any { SafariFamilies.eggProgress(it) >= EGG_CARE_MILLIS }
-        } ?: return progress
+        }
+        val plot = ready.firstOrNull { it > park.eggPlot } ?: ready.firstOrNull() ?: return progress
         val resident = park.plots.getValue(plot).resident ?: return progress
-        return progress.copy(park = park.copy(egg = SafariEgg(resident, plot, week)))
+        val family = progress.families.getValue(plot)
+        val laid = if (date == park.eggDate) park.eggsToday + 1 else 1
+        return progress.copy(
+            park = park.copy(egg = SafariEgg(resident, plot, week), eggDate = date, eggsToday = laid, eggPlot = plot),
+            families = progress.families + (plot to family.copy(animals = family.animals.map { it.copy(eggMillis = 0) })),
+        )
+    }
+
+    fun welcome(progress: SafariProgress, plot: Int, form: String): SafariProgress {
+        val park = progress.park
+        val here = park.plots[plot]?.takeIf { it.resident != null } ?: return progress
+        val family = progress.families[plot] ?: return progress
+        val level = park.level(here.place)
+        if (park.money < SafariFamilies.VISITOR_PRICE || !SafariFamilies.canWelcome(family, level, form)) return progress
+        val families = progress.families + (plot to SafariFamilies.welcome(family, level, form))
+        return progress.copy(park = SafariFamilies.record(park.copy(money = park.money - SafariFamilies.VISITOR_PRICE), families), families = families)
     }
 
     fun tend(progress: SafariProgress, plot: Int, care: SafariCare): SafariProgress {

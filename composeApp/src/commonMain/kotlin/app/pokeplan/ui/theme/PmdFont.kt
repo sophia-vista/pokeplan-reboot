@@ -133,7 +133,7 @@ class PmdFont(val sheet: ImageBitmap, val glyphs: Map<Char, PmdGlyph>) {
 
         fun cachedOrNull(): PmdFont? = cached
 
-        fun normalize(c: Char): Char = when (c) { '\'' -> '\u2019'; '"' -> '\u201d'; else -> c }
+        fun normalize(c: Char): Char = when (c) { '\'' -> '\u2019'; '"' -> '\u201d'; '\u20bd' -> '\u20b1'; else -> c }
 
         suspend fun load(): PmdFont? = cached ?: orNull {
             val sheet = Res.readBytes("files/fonts/pmd-dialogue.png").decodeToImageBitmap()
