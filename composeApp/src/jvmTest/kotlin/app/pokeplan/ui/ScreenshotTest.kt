@@ -5327,6 +5327,38 @@ class ScreenshotTest {
     }
 
     @Test
+    fun pageMoves() {
+        fun tree(n: androidx.compose.ui.semantics.SemanticsNode): List<androidx.compose.ui.semantics.SemanticsNode> = listOf(n) + n.children.flatMap { tree(it) }
+        listOf(Triple("light", "day", app.pokeplan.app.ThemeMode.LIGHT), Triple("dark", "day", app.pokeplan.app.ThemeMode.DARK), Triple("town", "lush-prairie", app.pokeplan.app.ThemeMode.LIGHT)).forEach { (name, back, theme) ->
+            val store = started()
+            store.changeSettings { it.copy(appBackground = back, theme = theme) }
+            val storage = MemoryStorage(GameStore.json.encodeToString(app.pokeplan.app.AppData.serializer(), store.data))
+            val scene = ImageComposeScene(540, 1080, Density(1.5f)) { App(storage, focusTab = true, fixedClock = clock) }
+            var nanos = 0L
+            fun shot(step: Long): ByteArray { nanos += step; return scene.render(nanos).use { i -> i.encodeToData(EncodedImageFormat.PNG)!!.use { it.bytes } } }
+            try {
+                repeat(40) { shot(50_000_000); Thread.sleep(20) }
+                listOf("start" to "Modules", "open" to "Plan", "back" to "Back", "tab" to "Me", "modules" to "Modules", "gear" to "Gear").forEach { (move, label) ->
+                    val node = scene.semanticsOwners.flatMap { tree(it.unmergedRootSemanticsNode) }.filter { n ->
+                        androidx.compose.ui.semantics.SemanticsActions.OnClick in n.config && tree(n).any { k ->
+                            k.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription)?.any { it == label || it.startsWith("$label,") } == true ||
+                                k.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.any { it.text == label } == true
+                        }
+                    }.last()
+                    node.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
+                    androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
+                    repeat(18) { at ->
+                        val bytes = shot(16_666_667)
+                        if (at in listOf(2, 5, 9)) File("build/screenshots/move-$name-$move-$at.png").apply { parentFile.mkdirs() }.writeBytes(bytes)
+                        Thread.sleep(10)
+                    }
+                    repeat(6) { shot(50_000_000); Thread.sleep(10) }
+                }
+            } finally { scene.close() }
+        }
+    }
+
+    @Test
     fun appWithTownBackground() {
         val store = started()
         store.changeSettings { it.copy(appBackground = "lush-prairie") }

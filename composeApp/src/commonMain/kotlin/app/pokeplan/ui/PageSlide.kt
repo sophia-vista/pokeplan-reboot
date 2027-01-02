@@ -22,18 +22,18 @@ internal object PageSlide {
     fun notch(row: Int, away: Float): Float = ragged[row % ragged.size] * (away * 3f).coerceAtMost(1f)
 }
 
-internal fun Modifier.pageSlide(progress: () -> Float, deeper: Boolean, over: Boolean, above: Float): Modifier {
+internal fun Modifier.pageSlide(progress: () -> Float, deeper: Boolean, over: Boolean, above: () -> Float): Modifier {
     val away = { PageSlide.away(PageSlide.started(progress()), deeper) }
-    val moved = graphicsLayer { translationX = if (progress() >= 1f) 0f else PixelGlide.snap(PageSlide.shift(size.width, away(), over), PixelGlide.artPixel(this)).toFloat() }
+    val moved = graphicsLayer { translationX = if (over && !deeper && progress() >= 1f) size.width else if (progress() >= 1f) 0f else PixelGlide.snap(PageSlide.shift(size.width, away(), over), PixelGlide.artPixel(this)).toFloat() }
     if (!over) return moved
     val edge = Path()
     return moved.drawWithContent {
         val far = away()
-        if (progress() >= 1f || far <= 0f) { drawContent(); return@drawWithContent }
+        if ((deeper && progress() >= 1f) || far <= 0f) { drawContent(); return@drawWithContent }
         val cell = 4.dp.toPx()
         edge.rewind()
         var row = 0
-        var y = -above
+        var y = -above()
         while (y < size.height) {
             edge.addRect(Rect(PixelGlide.snap(PageSlide.notch(row, far) * cell, PixelGlide.artPixel(this)).toFloat(), y, size.width, y + cell))
             row++

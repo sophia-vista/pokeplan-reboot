@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.ui.drawnIn
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.stateDescription
 import app.pokeplan.ui.theme.pixelFrame
@@ -99,7 +100,7 @@ fun <T> PixelDropdown(
             onDismissRequest = { open = false }, properties = androidx.compose.ui.window.PopupProperties(focusable = true),
         ) {
             Column(
-                Modifier.width(if (icon != null) Sizes.DexRegionKey else with(density) { anchor.width.toDp() }).heightIn(max = 320.dp).groupPlate()
+                Modifier.drawnIn().width(if (icon != null) Sizes.DexRegionKey else with(density) { anchor.width.toDp() }).heightIn(max = 320.dp).groupPlate()
                     .verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = Spacing.M, vertical = Spacing.S),
             ) {
                 options.forEach { option ->

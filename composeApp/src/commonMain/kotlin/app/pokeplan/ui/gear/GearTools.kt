@@ -1,5 +1,6 @@
 package app.pokeplan.ui.gear
 
+import app.pokeplan.ui.drawnIn
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
@@ -50,7 +51,7 @@ internal fun OptionPicker(label: String, options: List<String>, selected: Int, m
                 onDismissRequest = { open = false }, properties = androidx.compose.ui.window.PopupProperties(focusable = true),
             ) {
                 Column(
-                    Modifier.width(220.dp).heightIn(max = 320.dp).dialogueBox(fill = Pixel.Panel)
+                    Modifier.drawnIn().width(220.dp).heightIn(max = 320.dp).dialogueBox(fill = Pixel.Panel)
                         .verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = Spacing.M, vertical = Spacing.M),
                 ) {
                     options.forEachIndexed { i, option ->

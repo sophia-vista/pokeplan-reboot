@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan.notes
 
+import app.pokeplan.ui.screens.ScreenSwitch
 import app.pokeplan.ui.screens.SwipeRow
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
@@ -112,7 +113,7 @@ fun NotesView(model: AppModel, onClose: (() -> Unit)? = null) {
     val back = { if (model.notesAt == NotesAt.Listing && list.shelf != NotesShelf.NOTES) list.shelf = NotesShelf.NOTES else if (model.notesAt == NotesAt.Listing && onClose != null) onClose() else model.notesBack() }
     BackHandler { back() }
     if (model.incomingNotes.isNotEmpty()) return ImportBox(model, store)
-    when (val at = model.notesAt) {
+    ScreenSwitch(model.notesAt, depth = { it.depth }, key = { it.screen }, forgets = { it != NotesAt.Listing }) { at -> when (at) {
         NotesAt.Listing -> NoteList(model, store, list, back)
         is NotesAt.Reading -> key(at.id) { NoteScreen(model, store, at.id, fresh = false) }
         is NotesAt.Editing -> key(at.id) { NoteScreen(model, store, at.id, fresh = true, newType = at.type) }
@@ -121,7 +122,20 @@ fun NotesView(model: AppModel, onClose: (() -> Unit)? = null) {
         is NotesAt.Questions -> QuestionList(model, at.id)
         is NotesAt.Viewing -> key(at) { FileViewer(model, store, at.id, at.file) }
         is NotesAt.Asking -> key(at) { QuestionPage(model, store, at.id, at.at) }
-    }
+    } }
+}
+
+private val NotesAt.depth: Int get() = when (this) {
+    NotesAt.Listing -> 0
+    is NotesAt.Reading, is NotesAt.Editing -> 1
+    is NotesAt.Asking -> 3
+    else -> 2
+}
+
+private val NotesAt.screen: Any get() = when (this) {
+    is NotesAt.Quizzing -> "Quizzing $id"
+    is NotesAt.Cards -> "Cards $id"
+    else -> this
 }
 
 private class ListState {

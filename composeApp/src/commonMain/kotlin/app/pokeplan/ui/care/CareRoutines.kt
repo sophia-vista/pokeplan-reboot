@@ -1,5 +1,6 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.theme.LocalPageActive
 import app.pokeplan.ui.gear.formatHms
 import app.pokeplan.ui.screens.kept
 import app.pokeplan.ui.screens.formDraft
@@ -173,7 +174,8 @@ internal fun RoutineStepsPage(model: AppModel, page: CarePage.Steps) {
     val routine = model.careData.routines.firstOrNull { it.id == page.id }
     var at by rememberSaveable(page.id) { mutableStateOf(0) }
     if (routine == null || routine.steps.isEmpty()) {
-        LaunchedEffect(Unit) { model.carePage = page.from }
+        val active = LocalPageActive.current
+        LaunchedEffect(Unit) { if (active) model.carePage = page.from }
         return
     }
     val index = at.coerceIn(0, routine.steps.lastIndex)

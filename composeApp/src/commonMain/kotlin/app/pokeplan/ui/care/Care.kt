@@ -157,11 +157,25 @@ enum class CareSection(val label: String, val icon: String) {
     SETTINGS("Settings", "storage-key"),
 }
 
+@Composable
+internal fun CareScreen(model: AppModel, openPokemon: (String) -> Unit = {}) =
+    ScreenSwitch(CareRoute(model.careSection, model.carePage), depth = { it.depth }, key = { it.key }, forgets = { it.page != null }) { CareRoutePage(model, it, openPokemon) }
+
+private data class CareRoute(val section: CareSection?, val page: CarePage?) {
+    val depth: Int get() = (if (section == null) 0 else 1) + generateSequence(page) { it.from }.count()
+    val key: Any? get() = when (page) {
+        null -> section
+        is CarePage.CheckIn -> "CheckIn"
+        is CarePage.Write -> "Write"
+        else -> page
+    }
+}
+
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-internal fun CareScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
-    val section = model.careSection
-    val page = model.carePage
+private fun CareRoutePage(model: AppModel, route: CareRoute, openPokemon: (String) -> Unit) {
+    val section = route.section
+    val page = route.page
     val up = rememberUpSlot()
     val leave = {
         when {
@@ -201,7 +215,7 @@ internal fun CareScreen(model: AppModel, openPokemon: (String) -> Unit = {}) {
                 is CarePage.Steps -> androidx.compose.runtime.key(page.id) { RoutineStepsPage(model, page) }
                 is CarePage.Skill -> Skills.byId(page.id)?.let { skill -> SkillPage(model, skill) { model.carePage = page.from } }
                 null -> if (section == CareSection.CALM && model.calmBreakStartedAt != null) BreathPage(model)
-                else ScreenSwitch(section) { shown -> SectionPage(model, shown, openPokemon) }
+                else SectionPage(model, section, openPokemon)
             }
         }
     }

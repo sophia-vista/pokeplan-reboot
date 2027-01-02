@@ -1,5 +1,9 @@
 package app.pokeplan.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import app.pokeplan.world.ownsShiny
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.app.GameStore
@@ -108,12 +112,21 @@ fun CutsceneHost(model: AppModel) {
         if (!inWorld) model.momentsLeft = emptySet()
         if (inWorld && model.cutscene == null) model.store.worldMoment(model.momentsLeft)?.let { m -> model.store.worldMomentSeen(m); model.cutscene = Cutscene.World(m) }
     }
-    val scene = model.cutscene ?: return
+    val fade = tween<Float>(if (LocalReduceMotion.current) 0 else SCENE_FADE_MS)
+    AnimatedContent(model.cutscene, transitionSpec = { ContentTransform(fadeIn(fade), fadeOut(fade), sizeTransform = null) }, label = "scene") { scene -> if (scene != null) CutsceneScreen(model, scene) }
+}
+
+private const val SCENE_FADE_MS = 150
+
+@Composable
+private fun CutsceneScreen(model: AppModel, scene: Cutscene) {
     val close = {
-        if (scene is Cutscene.World) model.momentsLeft += scene.moment
-        model.cutscene = null
+        if (model.cutscene === scene) {
+            if (scene is Cutscene.World) model.momentsLeft += scene.moment
+            model.cutscene = null
+        }
     }
-    BackHandler(enabled = true, onBack = close)
+    BackHandler(enabled = model.cutscene === scene, onBack = close)
     when (scene) {
         is Cutscene.Hatch -> if (acquisitionOfSource(scene.source, scene.how) == Acquisition.EGG) {
             val visitor = model.data.origins[scene.pokemon.id]?.visitor?.takeIf { scene.how == app.pokeplan.app.Origin.How.BEFRIENDED }

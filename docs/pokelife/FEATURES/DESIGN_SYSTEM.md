@@ -371,13 +371,15 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers. Keys si
 | A switch | The same, with the green following the knob, 170 ms |
 | Finishing a task or step | The tick is drawn column by column. A row that leaves is crossed out and closes, 330 and 170 ms |
 | A pop-up | Rises in 210 ms, leaves in 150 ms. The page behind darkens in dots |
-| Going deeper or back | The page slides with a ragged pixel edge, 250 ms |
-| Moving sideways | Cross-fade |
+| Going deeper or back | The page slides with a ragged pixel edge, 250 ms. It carries its background and header, so the page under it never shows through |
+| A full page over the tabs (Gear, Quick fill, Notes, something shared in) | The same slide |
+| Moving sideways | The new page fades in over the old one, which stays solid, 120 ms |
+| A dropdown list | Drawn from the left, 210 ms |
 | Something opens under a row | Drawn from the left as it opens, 210 ms in, 170 ms out |
 | A bar changes | Fills column by column in up to 320 ms, with a bright front that blinks out. It never passes its edge, and its first draw does not move |
 | A figure in a chip changes | Its digits roll, 190 ms each |
 | A reward line | Rises and its item hops with six sparks, 430 ms |
-| A scene appears | Fades in over 150 ms |
+| A scene appears | Fades in over 150 ms. A hatch, evolution or story scene fades out the same way |
 
 - Sprites keep their own frame timing.
 - A module's icon or header band does not travel from its card to its page: too busy.

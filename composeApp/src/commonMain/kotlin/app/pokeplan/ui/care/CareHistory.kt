@@ -1,5 +1,6 @@
 package app.pokeplan.ui.care
 
+import app.pokeplan.ui.theme.LocalPageActive
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -42,7 +43,8 @@ import kotlinx.datetime.plus
 internal fun RoutineHistoryPage(model: AppModel, page: CarePage.History) {
     val routine = model.careData.routines.firstOrNull { it.id == page.id }
     if (routine == null) {
-        LaunchedEffect(Unit) { model.carePage = page.from }
+        val active = LocalPageActive.current
+        LaunchedEffect(Unit) { if (active) model.carePage = page.from }
         return
     }
     val today = model.care.today

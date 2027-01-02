@@ -1,5 +1,6 @@
 package app.pokeplan.ui
 
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import app.pokeplan.app.platform.AppLauncher
 import app.pokeplan.app.platform.BackupAccess
 import app.pokeplan.app.platform.CalendarOverlay
@@ -1072,8 +1073,9 @@ fun App(
     PixelTheme(dark) {
         Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
             val clock = store.now
-            AppBackdrop(model.data.settings.appBackground, clock.hour, clock.minute, dark)
-            CompositionLocalProvider(LocalReduceMotion provides reduceMotion, app.pokeplan.ui.theme.LocalPlainText provides model.data.settings.plainLongText) {
+            val backdrop = rememberGraphicsLayer()
+            Box(Modifier.fillMaxSize().recordedIn(backdrop)) { AppBackdrop(model.data.settings.appBackground, clock.hour, clock.minute, dark) }
+            CompositionLocalProvider(LocalPageBackdrop provides backdrop, LocalReduceMotion provides reduceMotion, app.pokeplan.ui.theme.LocalPlainText provides model.data.settings.plainLongText) {
                 if (!model.data.onboarded && utility == null) {
                     PixelBackground("bw12", Modifier.fillMaxSize()) { Box(Modifier.fillMaxSize().safeDrawingPadding()) { OnboardingScreen(store) } }
                 } else {
@@ -1166,11 +1168,19 @@ internal fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launche
     BoxWithConstraints(Modifier.fillMaxSize().imePadding().pixelDissolve({ reveal.value }, PixelMotion.CIRCLE)) {
         val rail = maxWidth >= EXPANDED_WIDTH
         val chrome = remember { androidx.compose.runtime.mutableStateOf(Pixel.Chrome) }
+        val overChrome = remember { androidx.compose.runtime.mutableStateOf(Pixel.Chrome) }
+        val over = model.quickFillOpen || model.pendingShare != null || model.gearOpen
+        val barColor by androidx.compose.animation.animateColorAsState(
+            if (over) overChrome.value else chrome.value,
+            if (reduceMotion) androidx.compose.animation.core.snap() else androidx.compose.animation.core.tween(PixelGlide.PAGE_MS),
+        )
+        val share = remember { arrayOfNulls<PendingShare>(1) }
+        model.pendingShare?.let { share[0] = it }
         val overlayPx = remember { androidx.compose.runtime.mutableIntStateOf(0) }
         val overlayInset = with(LocalDensity.current) { overlayPx.intValue.toDp() }
         val page: @Composable (Modifier) -> Unit = { modifier ->
             Column(modifier) {
-                Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(chrome.value))
+                Spacer(Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(if (over) barColor else chrome.value))
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                     Box(Modifier.widthIn(max = CONTENT_MAX_WIDTH).fillMaxSize()) {
                         androidx.compose.runtime.CompositionLocalProvider(LocalRecordBack provides { d -> model.backOr(d) }, LocalOverlayInset provides overlayInset) {
@@ -1188,14 +1198,14 @@ internal fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launche
                             FeedbackHost(model)
                             UndoBar(model)
                         }
-                        if (model.quickFillOpen) Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                        PageOver(model.quickFillOpen, overChrome) {
                             app.pokeplan.ui.screens.QuickFillScreen(model, model.quickFillModule) { model.quickFillOpen = false }
                         }
-                        if (model.pendingShare != null) Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                        PageOver(model.pendingShare != null, overChrome) {
                             BackHandler { model.pendingShare = null }
-                            ShareScreen(model)
+                            share[0]?.let { ShareScreen(model, it) }
                         }
-                        if (model.gearOpen) Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                        PageOver(model.gearOpen, overChrome) {
                             androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.theme.LocalFrameTone provides app.pokeplan.ui.theme.frameToneOf(app.pokeplan.ui.theme.ModuleAccent.GEAR.accent)) {
                                 app.pokeplan.ui.gear.GearScreen(model) { model.gearOpen = false }
                             }
@@ -1210,7 +1220,7 @@ internal fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launche
         if (rail) Row(Modifier.fillMaxSize()) {
             CompositionLocalProvider(LocalDensity provides navDensity) {
                 Column(
-                    Modifier.width(96.dp).fillMaxHeight().background(chrome.value)
+                    Modifier.width(96.dp).fillMaxHeight().background(barColor)
                         .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.navigationBars)).padding(horizontal = Spacing.S, vertical = Spacing.M),
                     verticalArrangement = Arrangement.spacedBy(Spacing.S),
                 ) {
@@ -1220,8 +1230,8 @@ internal fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launche
             page(Modifier.weight(1f).fillMaxHeight())
         } else Column(Modifier.fillMaxSize()) {
             page(Modifier.weight(1f).fillMaxWidth())
-            if (hidesBar(model, tab)) Spacer(Modifier.fillMaxWidth().background(chrome.value).windowInsetsBottomHeight(WindowInsets.navigationBars))
-            else Column(Modifier.fillMaxWidth().background(chrome.value)) {
+            if (hidesBar(model, tab)) Spacer(Modifier.fillMaxWidth().background(barColor).windowInsetsBottomHeight(WindowInsets.navigationBars))
+            else Column(Modifier.fillMaxWidth().background(barColor)) {
                 CompositionLocalProvider(LocalDensity provides navDensity) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = Spacing.S, vertical = Spacing.S),
@@ -1236,7 +1246,7 @@ internal fun MainShell(model: AppModel, focusTab: Boolean, start: Place, launche
             }
         }
         }
-        if (tab == Tab.MODULES && model.notesOpen) app.pokeplan.ui.plan.notes.NotesFullScreen(model)
+        PageOver(tab == Tab.MODULES && model.notesOpen) { app.pokeplan.ui.plan.notes.NotesFullScreen(model) }
     }
     app.pokeplan.ui.pokemon.EncounterPopupHost(model)
     CutsceneHost(model)

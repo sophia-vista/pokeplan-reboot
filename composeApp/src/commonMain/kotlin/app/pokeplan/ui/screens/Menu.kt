@@ -1,8 +1,15 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.ui.LocalPageBackdrop
+import app.pokeplan.ui.PageSlide
+import app.pokeplan.ui.pageBack
+import app.pokeplan.ui.pageFade
+import app.pokeplan.ui.pageSpot
+import app.pokeplan.ui.rememberPageSpot
+import app.pokeplan.ui.theme.LocalChromeColor
+import app.pokeplan.ui.theme.LocalPageActive
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.runtime.mutableStateListOf
@@ -48,7 +55,6 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -252,39 +258,47 @@ fun app.pokeplan.ui.AppModel.stillMotion(): Boolean = data.settings.reduceMotion
 
 val LocalBuddy = staticCompositionLocalOf<app.pokeplan.core.pokemon.OwnedPokemon?> { null }
 
-private val LocalInsideSwitch = staticCompositionLocalOf { false }
-
 @Composable
-fun <T> ScreenSwitch(target: T, modifier: Modifier = Modifier, depth: (T) -> Int = { 0 }, content: @Composable (T) -> Unit) {
+fun <T> ScreenSwitch(
+    target: T, modifier: Modifier = Modifier, depth: (T) -> Int = { 0 }, key: (T) -> Any? = { it }, forgets: (T) -> Boolean = { false }, content: @Composable (T) -> Unit,
+) {
     val reduce = LocalReduceMotion.current
     val saved = rememberSaveableStateHolder()
     val way = remember { IntArray(1) }
-    val outermost = !LocalInsideSwitch.current
-    val above = if (outermost) WindowInsets.statusBars.getTop(LocalDensity.current) else 0
+    val present = remember { mutableStateListOf<Any>() }
+    val spot = rememberPageSpot()
+    val backdrop = LocalPageBackdrop.current
+    val chrome = LocalChromeColor.current
     AnimatedContent(
         target,
-        modifier.fillMaxSize().drawWithContent { clipRect(top = -above.toFloat()) { this@drawWithContent.drawContent() } },
+        modifier.fillMaxSize().pageSpot(spot).drawWithContent { clipRect(top = -spot.above()) { this@drawWithContent.drawContent() } },
         transitionSpec = {
             val step = depth(targetState).compareTo(depth(initialState))
             way[0] = step
             ContentTransform(EnterTransition.None, ExitTransition.None, targetContentZIndex = if (reduce) 0f else depth(targetState).toFloat(), sizeTransform = null)
         },
+        contentKey = key,
         label = "screen",
     ) { page ->
-        val progress = if (reduce) null else transition.animateFloat(transitionSpec = { tween(PixelGlide.PAGE_MS, easing = LinearEasing) }, label = "pixels") {
+        val progress = if (reduce) null else transition.animateFloat(transitionSpec = { tween(if (way[0] == 0) PixelGlide.FADE_MS else PixelGlide.PAGE_MS, easing = LinearEasing) }, label = "pixels") {
             if (it == androidx.compose.animation.EnterExitState.Visible) 1f else 0f
         }
         val exiting = transition.targetState == androidx.compose.animation.EnterExitState.PostExit
-        val active = app.pokeplan.ui.theme.LocalPageActive.current && !exiting
-        saved.SaveableStateProvider(page.toString()) {
-          CompositionLocalProvider(app.pokeplan.ui.theme.LocalPageActive provides active, LocalInsideSwitch provides true) {
-            Box(
-                when {
-                    progress == null -> Modifier.fillMaxSize()
-                    way[0] == 0 -> Modifier.fillMaxSize().graphicsLayer { alpha = progress.value }
-                    else -> Modifier.fillMaxSize().pageSlide({ if (exiting) 1f - progress.value else progress.value }, deeper = way[0] > 0, over = exiting == (way[0] < 0), above = above.toFloat())
-                },
-            ) {
+        val active = LocalPageActive.current && !exiting
+        val me = remember { Any() }
+        val strip = remember { arrayOfNulls<Color>(1) }
+        if (active) strip[0] = chrome?.value
+        DisposableEffect(me) { present.add(me); onDispose { present.remove(me) } }
+        val id = key(page).toString()
+        if (exiting && way[0] <= 0 && forgets(page)) SideEffect { saved.removeState(id) }
+        saved.SaveableStateProvider(id) {
+          CompositionLocalProvider(LocalPageActive provides active) {
+            val move = when {
+                progress == null -> Modifier
+                way[0] == 0 -> Modifier.pageFade({ if (present.lastOrNull() === me) PageSlide.started(progress.value) else 1f }, spot::above)
+                else -> Modifier.pageSlide({ if (exiting) 1f - progress.value else progress.value }, deeper = way[0] > 0, over = exiting == (way[0] < 0), above = spot::above)
+            }
+            Box(Modifier.fillMaxSize().then(move).pageBack(spot, backdrop, Pixel.Paper, { strip[0] }) { !reduce && present.size > 1 }) {
                 content(page)
             }
           }

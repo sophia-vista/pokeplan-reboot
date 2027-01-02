@@ -1,5 +1,6 @@
 package app.pokeplan.ui.theme
 
+import app.pokeplan.ui.screens.MenuWindow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -46,7 +47,7 @@ import app.pokeplan.ui.screens.LocalReduceMotion
 import kotlin.math.pow
 
 private const val DIM = 0.4f
-private const val DOT_STEPS = 4
+internal const val DOT_STEPS = 4
 private val SheetShape = StairShape(intArrayOf(3, 2, 1, 0), px = 4.dp, roundBottom = false)
 private val DRAG_AWAY = 72.dp
 
@@ -61,7 +62,7 @@ private fun dotTile(step: Int, art: Int): ShaderBrush {
 }
 
 @Composable
-private fun Modifier.pixelDim(shown: () -> Float): Modifier {
+internal fun Modifier.pixelDim(shown: () -> Float): Modifier {
     val density = LocalDensity.current
     val dots = remember(density) { List(DOT_STEPS - 1) { dotTile(it + 1, PixelGlide.artPixel(density) * 2) } }
     return drawBehind {
@@ -95,9 +96,11 @@ fun PixelSheet(onClose: () -> Unit, content: @Composable ColumnScope.(grip: Modi
     val away = with(LocalDensity.current) { DRAG_AWAY.toPx() }
     val drag = rememberDraggableState { by -> sheet.dragged = (sheet.dragged + by).coerceAtLeast(0f) }
     val grip = Modifier.draggable(drag, Orientation.Vertical, enabled = !gone, onDragStopped = { if (sheet.dragged > away) close() else sheet.dragged = 0f })
+    val dim = { if (gone) 1f - leaving.progress else if (opening.moving) opening.progress else 1f }
     Dialog(close, DialogProperties(usePlatformDefaultWidth = false)) { androidx.compose.runtime.CompositionLocalProvider(LocalInBox provides false) {
+        MenuWindow { dimStep(dim()) / DOT_STEPS.toFloat() }
         Box(
-            Modifier.fillMaxSize().pixelDim { if (gone) 1f - leaving.progress else if (opening.moving) opening.progress else 1f }
+            Modifier.fillMaxSize().pixelDim(dim)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClickLabel = "Close", onClick = close)
                 .semantics { contentDescription = "Close" },
             contentAlignment = Alignment.BottomCenter,
