@@ -5,6 +5,7 @@ class PokemonRepository internal constructor(private val store: DataStore) {
     private val q get() = store.db.dataQueries
 
     fun add(p: OwnedPokemonRecord) = store.transaction {
+        store.pokemonTables.changed()
         val position = if (p.position > 0) p.position else q.nextPokemonPosition().executeAsOne().toInt()
         q.insertPokemon(
             p.id, p.speciesId.toLong(), p.formIdentifier, p.nickname, p.nature, p.ability, p.gender,
@@ -23,6 +24,7 @@ class PokemonRepository internal constructor(private val store: DataStore) {
     fun count(): Long = q.pokemonCount().executeAsOne()
 
     fun release(id: String) = store.transaction {
+        store.pokemonTables.changed()
         q.releasePokemon(id)
         compact()
     }

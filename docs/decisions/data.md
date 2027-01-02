@@ -160,6 +160,10 @@ Plan keeps the last written rows to see what changed without reading every table
 
 A module's Guardian slot is that module's index in `GUARDIAN_MODULES` (since 0.158.0). A save that still has the old global Guardian list, for example a restored backup from an older build, has it read into the free module slots in order, which are the slots the old rows had.
 
+### PokemonTables row cache
+
+`PokemonTables` keeps the last written Pokémon rows, so a save need not read every row back to see what changed (about half the time of a save with 1,000 or more). They are kept only after the commit, so a rolled back save is never remembered. Each copy carries a turn number that every other writer moves on (`changed()`), and SQLite's `data_version`, which notices a write from another connection. On any mismatch the rows are read as before. `data_version` needs one lasting write connection, as Android has; the desktop file driver opens one per transaction. New code that writes `owned_pokemon` must call `changed()`.
+
 ### PokemonTables.begin
 
 `PokemonTables.begin` marks the player's side as living in the tables after `write` has put the save in as an opening balance. It refuses tables that already hold Pokémon or ledger rows, because those are a legacy import and not this save; the caller reads the save back and compares it before the transaction ends.
