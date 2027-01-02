@@ -150,9 +150,9 @@ Care, Plan and the player's side (Pokémon, places, Bag, Poké and its ledger) m
 
 Before the newest backup is restored into a fresh database, every Keystore key is installed (`useKeys`), because the backup holds those modules sealed and without the keys they would be set aside as locked. If one key does not answer, nothing is restored yet and the player can try again. The tables are made and sealed while they are still empty, so nothing restored is ever written in clear (REP-301).
 
-### Heal is locked until it is sealed
+### Heal, Care and Link are locked until they are sealed
 
-`healStorage` gives the database only once `heal_sealed` is set, and otherwise a locked storage in memory, as `mintStorage` does. Until 2 January 2027 an install whose Keystore had never answered saved Heal in clear. `LiveDocuments.sealHeal` is the one way out besides a start with the key: a restore and a fresh start call it first, so neither writes a clear row or keeps a clear copy.
+`sealedStorage` gives the database only once the module is sealed, and otherwise a locked storage in memory, as `mintStorage` does. Until 2 January 2027 an install whose Keystore had never answered saved them in clear. `fill` asks for the keys before it imports an old file, so a file waits where it is until its module can be sealed. `LiveDocuments.seal` is the one way out besides a start with the key: a restore and a fresh start call it first, so neither writes a clear row or keeps a clear copy.
 
 ### No key is made over records
 

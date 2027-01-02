@@ -139,7 +139,7 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
             val done = runCatching {
                 s.live.startOver(document)
                 if (document == LiveDocuments.MINT) s.live.moveMintToTables(System.currentTimeMillis())
-                (document != LiveDocuments.HEAL || s.live.sealHeal(System.currentTimeMillis())) && s.live.canOpen(document)
+                (document !in LiveDocuments.SEALED_IN_PLACE || s.live.seal(document, System.currentTimeMillis())) && s.live.canOpen(document)
             }.onFailure { Log.w(tag, "start fresh failed: ${it.javaClass.simpleName}") }.getOrDefault(false)
             activity.runOnUiThread { if (done) activity.recreate() else onDone("That did not work. Nothing was changed.") }
         }.start()

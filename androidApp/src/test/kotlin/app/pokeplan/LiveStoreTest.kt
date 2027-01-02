@@ -398,9 +398,9 @@ class LiveStoreTest : AndroidTestBase() {
     @Test fun startingHealFreshOnAnOldInstallSealsTheOldRecordsAndKeepsThem() {
         anOldInstallWithHealInClear()
         val live = LiveStore.get(context)!!.live
-        assertFalse(live.sealHeal(5), "without a key it stays locked")
+        assertFalse(live.seal("heal", 5), "without a key it stays locked")
         FakeAndroidKeyStore.available = true
-        assertTrue(live.startOver("heal") && live.sealHeal(6))
+        assertTrue(live.startOver("heal") && live.seal("heal", 6))
         assertEquals(listOf("Oldclearnote"), healStore(context, widgetStore(context)).data.activities.map { it.note })
     }
 
@@ -414,6 +414,68 @@ class LiveStoreTest : AndroidTestBase() {
 
         FakeAndroidKeyStore.available = true
         assertEquals(listOf("Oldclearnote"), healStore(context, widgetStore(context)).data.activities.map { it.note })
+    }
+
+    private val careAndLink = setOf(app.pokeplan.ui.screens.Module.CARE, app.pokeplan.ui.screens.Module.LINK)
+    private val oldCare = """{"journalDraft":"Oldcaredraft"}"""
+    private val oldLink = """{"people":[{"id":"p1","name":"Narwhalneighbour"}]}"""
+
+    private fun assertOldCareAndLinkOpen() {
+        val game = widgetStore(context)
+        assertEquals("Oldcaredraft", careStore(context, game).data.journalDraft)
+        assertEquals(listOf("Narwhalneighbour"), linkStore(context, game).data.people.filter { !it.isMe }.map { it.name })
+        assertTrue(lockedModules(context).none { it in careAndLink })
+        assertTrue(careReadable(context))
+    }
+
+    @Test fun aKeyMissingFromTheFirstStartKeepsCareAndLinkLockedAndOffTheDisk() {
+        FakeAndroidKeyStore.available = false
+        val game = widgetStore(context)
+        assertTrue(lockedModules(context).containsAll(careAndLink))
+        assertFalse(careReadable(context))
+        careStore(context, game).write("Typedbeforeanykey")
+        linkStore(context, game).addPerson("Personbeforeanykey")
+        assertEquals(setOf("care", "link"), LiveStore.get(context)!!.live.replaceAll(mapOf("care" to oldCare, "link" to oldLink), 5).toSet())
+        processDeath()
+        for (text in listOf("Typedbeforeanykey", "Personbeforeanykey", "Oldcaredraft", "Narwhalneighbour")) assertFalse(anywhere(text), text)
+
+        FakeAndroidKeyStore.available = true
+        assertEquals(emptyList(), LiveStore.get(context)!!.live.replaceAll(mapOf("care" to oldCare, "link" to oldLink), 6).filter { it in setOf("care", "link") })
+        assertOldCareAndLinkOpen()
+        processDeath()
+        for (text in listOf("Oldcaredraft", "Narwhalneighbour")) assertFalse(anywhere(text), text)
+    }
+
+    @Test fun oldCareAndLinkRecordsInClearWaitForTheKeyThenOpenSealed() {
+        FakeAndroidKeyStore.available = false
+        LiveStore.get(context)!!.live.run {
+            write("care", oldCare, 1); moveCareToTables(2)
+            write("link", oldLink, 1); moveLinkToTables(2)
+        }
+        processDeath()
+        val game = widgetStore(context)
+        assertTrue(lockedModules(context).containsAll(careAndLink))
+        assertEquals("", careStore(context, game).data.journalDraft)
+        assertTrue(linkStore(context, game).data.people.none { it.name == "Narwhalneighbour" })
+        processDeath()
+
+        FakeAndroidKeyStore.available = true
+        assertOldCareAndLinkOpen()
+        processDeath()
+        for (text in listOf("Oldcaredraft", "Narwhalneighbour")) assertFalse(anywhere(text), text)
+    }
+
+    @Test fun oldCareAndLinkFilesWaitForTheKey() {
+        val care = File(files, "care.json").apply { writeText(oldCare) }
+        val link = File(files, "link.json").apply { writeText(oldLink) }
+        FakeAndroidKeyStore.available = false
+        widgetStore(context)
+        processDeath()
+        assertEquals(listOf(oldCare, oldLink), listOf(care, link).map { it.readText() }, "the old files are not touched")
+        for (text in listOf("Oldcaredraft", "Narwhalneighbour")) assertFalse(text in databaseBytes(), text)
+
+        FakeAndroidKeyStore.available = true
+        assertOldCareAndLinkOpen()
     }
 
     @Test fun careJournalRowsAreSealedOnTheDiskAndFailClosedWithoutTheKey() {
