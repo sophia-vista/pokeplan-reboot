@@ -41,7 +41,13 @@ class AffectedTest(unittest.TestCase):
         return affected.affected_tasks(self.root, list(changed), self.modules, self.dependents)
 
     def test_docs_only_run_no_module_tests(self):
-        self.assertEqual([], self.tasks("docs/design.md", "changes/foo.md", "README.md"))
+        self.assertEqual([], self.tasks("docs/design.md", "README.md"))
+
+    def test_a_changelog_fragment_runs_the_version_check(self):
+        self.assertEqual([":versionToolTest"], self.tasks("changes/foo.md"))
+
+    def test_a_check_script_runs_its_own_tests(self):
+        self.assertEqual([":captionCheck", ":checksToolTest"], self.tasks("tools/checks/captions.py"))
 
     def test_a_rule_change_runs_the_module_and_its_dependents(self):
         self.assertEqual([

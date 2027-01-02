@@ -11,6 +11,7 @@ import app.pokeplan.world.SafariLive
 import app.pokeplan.world.SafariPark
 import app.pokeplan.world.SafariProgress
 import app.pokeplan.world.SafariReport
+import app.pokeplan.world.TimeAway
 
 fun GameStore.safariAdvance(millis: Long, active: Boolean) {
     val now = nowMillis
@@ -61,9 +62,8 @@ fun GameStore.safariSettleAway() {
         if (now <= before) return@update data
         val park = world.safari
         val live = oldLive
-        val elapsedRaw = now - before
-        val elapsed = minOf(elapsedRaw, SafariIdle.AWAY_MILLIS)
-        val capped = elapsedRaw > elapsed
+        val elapsed = TimeAway.counted(before, now, SafariIdle.AWAY_MILLIS)
+        val capped = now - before > elapsed
         val base = SafariProgress(park, families, live)
         val after = if (elapsed > 0L) SafariContinuous.advance(base, elapsed, active = false, week = week, date = null) else base
         val earned = (after.park.money.toLong() - originalMoney.toLong()).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()

@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 
-IGNORED_PREFIXES = ("docs/", "changes/", ".claude/", ".agents/", ".idea/", ".vscode/")
+IGNORED_PREFIXES = ("docs/", ".githooks/", ".claude/", ".agents/", ".idea/", ".vscode/")
 IGNORED_FILES = {"AGENTS.md", "CLAUDE.md", "README.md", "CHANGELOG.md", "VERSION", ".gitignore", "local.properties", "gradlew", "gradlew.bat"}
 BUILD_FILES = {"build.gradle.kts", "settings.gradle.kts", "gradle.properties"}
 TEST_SOURCE = re.compile(r"/src/(?:[^/]*Test|test)/")
@@ -79,6 +79,9 @@ def affected_selection(root, changed, modules, dependents):
     all_modules = False
     for path in changed:
         path = path.replace("\\", "/")
+        if path.startswith("changes/"):
+            tasks.add(":versionToolTest")
+            continue
         if path in IGNORED_FILES or path.startswith(IGNORED_PREFIXES) or ("/" not in path and path.endswith(".md")):
             continue
         if path in BUILD_FILES or path.startswith("gradle/"):
@@ -96,6 +99,8 @@ def affected_selection(root, changed, modules, dependents):
                 tasks.update({":versionToolTest", ":releaseWorkflowTest"})
             elif path.startswith("tools/comments/"):
                 tasks.update({":commentRatchet", ":commentToolTest"})
+            elif path.startswith("tools/checks/"):
+                tasks.update({":captionCheck", ":checksToolTest"})
             elif path.startswith("tools/testing/"):
                 tasks.add(":affectedToolTest")
             elif path.startswith(("tools/assets/", "tools/sprites/")):

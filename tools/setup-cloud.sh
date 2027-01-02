@@ -3,6 +3,7 @@ set -euo pipefail
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$REPO"
+git config core.hooksPath .githooks
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/android-sdk}}"
 if [ -f local.properties ]; then
   configured=$(sed -n 's/^sdk[.]dir[[:space:]]*=[[:space:]]*//p' local.properties | head -1)
