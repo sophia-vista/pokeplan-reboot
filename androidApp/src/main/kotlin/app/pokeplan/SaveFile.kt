@@ -33,7 +33,10 @@ fun careStore(context: Context, world: GameStore = widgetStore(context)): CareSt
         weekStart = { world.data.settings.weekStart },
     )
 
-fun healStorage(context: Context): Storage = guarded(context, "heal", "heal.json")
+fun healStorage(context: Context): Storage {
+    val s = LiveStore.get(context)
+    return if (s != null && s.healTables.isSealed()) GuardedStorage(DatabaseStorage(s.live, "heal")) { s.live.canOpen("heal") } else GuardedStorage(MemoryStorage()) { false }
+}
 
 fun baseStorage(context: Context): Storage = LiveStore.storage(context, "home", "home.json")
 
@@ -88,6 +91,7 @@ fun lockedModules(context: Context): Set<Module> {
     val live = LiveStore.get(context)?.live ?: return emptySet()
     return buildSet {
         for ((name, module) in listOf("care" to Module.CARE, "heal" to Module.HEAL, "link" to Module.LINK)) if (!live.canOpen(name)) add(module)
+        if (LiveStore.get(context)?.healTables?.isSealed() != true) add(Module.HEAL)
         if (LiveStore.get(context)?.let { it.mintCipher == null || !it.mintTables.isActive() } != false || !live.canOpen("mint")) add(Module.MINT)
     }
 }
