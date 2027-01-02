@@ -4,6 +4,7 @@ import app.pokeplan.ui.launcher.TownScenes
 import app.pokeplan.ui.launcher.TownTiles
 import app.pokeplan.world.Dungeons
 import app.pokeplan.world.DiveRun
+import app.pokeplan.world.WorldLayer
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -48,7 +49,12 @@ class RescueRoomTest {
     @Test
     fun everyPlaceThatDrawsAFloorHasItsOwnSettings() {
         val scenes = (TownScenes.dungeons + TownScenes.rescueTeam + TownScenes.explorers).map { it.first }
-        val places = scenes + Dungeons.all.map { dungeonTiles(it.id) } + DiveRun.places.map { it.tiles }
+        val places = scenes + Dungeons.all.map { dungeonTiles(it.id) } + DiveRun.places.map { it.tiles } + WorldLayer.entries.map { regionFace(it).tiles }
         assertEquals(emptyList(), places.filter { TownTiles.place(it) == null })
+    }
+
+    @Test
+    fun everyRegionShowsALegendInOneOfItsOwnPlaces() {
+        for (layer in WorldLayer.entries) assertTrue(regionFace(layer).place in Dungeons.of(layer).map { it.id }, layer.id)
     }
 }

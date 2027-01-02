@@ -124,6 +124,19 @@ object FloorGenerator {
         return GeneratedFloor(cols, rows, tiles, listOf(FloorRect(0, firstFloor, cols, floorRows)), null)
     }
 
+    fun hall(cols: Int, rows: Int, seed: Long): GeneratedFloor {
+        val random = Random(seed)
+        val tiles = Array(cols * rows) { FloorTile.FLOOR }
+        for (left in listOf(true, false)) {
+            fun wall(y: Int, across: Int) = repeat(across) { tiles[y * cols + if (left) it else cols - 1 - it] = FloorTile.WALL }
+            val top = random.nextInt(2, 4)
+            wall(0, top)
+            wall(1, random.nextInt(top - 1, top + 1))
+            wall(rows - 1, random.nextInt(1, 3))
+        }
+        return GeneratedFloor(cols, rows, tiles, listOf(FloorRect(0, 0, cols, rows)), null)
+    }
+
     fun arena(cols: Int, rows: Int, seed: Long): GeneratedFloor {
         val random = Random(seed)
         val tiles = Array(cols * rows) { FloorTile.FLOOR }
