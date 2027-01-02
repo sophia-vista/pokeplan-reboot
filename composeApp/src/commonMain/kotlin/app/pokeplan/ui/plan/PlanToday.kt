@@ -77,10 +77,8 @@ private fun TodayRow(model: AppModel, task: Task, late: Boolean) {
         TaskCheck(model, task, Modifier.bleedStart(Spacing.M))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             Text(task.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(
-                if (late) "From before" else task.plannedTime?.let(::clock) ?: "Any time",
-                style = MaterialTheme.typography.bodyMedium, color = if (late) Pixel.Warning else Pixel.InkSoft,
-            )
+            val line = if (late) "From before" else task.plannedTime?.let(::clock)
+            if (line != null) Text(line, style = MaterialTheme.typography.bodyMedium, color = if (late) Pixel.Warning else Pixel.InkSoft)
         }
     }
 }

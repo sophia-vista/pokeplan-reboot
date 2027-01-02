@@ -373,7 +373,7 @@ private fun PcHighlightRow(highlight: PcHighlight, onHighlight: (PcHighlight) ->
 @Composable
 private fun PcSparesRow(highlight: PcHighlight, spares: Int, chooseSpares: () -> Unit) {
     if (highlight != PcHighlight.OFF) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-        Text(if (spares == 0) "No spares here." else if (spares == 1) "1 spare: every copy but your best." else "$spares spares: every copy but your best.", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
+        Text(if (spares == 0) "No spares here." else if (spares == 1) "1 spare" else "$spares spares", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = Pixel.InkSoft)
         if (spares > 0) PixelButton("Choose them", chooseSpares, color = Pixel.InkSoft, compact = true)
     }
 }

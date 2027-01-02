@@ -29,8 +29,8 @@ internal fun NotesSettingsGroups(model: AppModel) {
         PixelDropdown(listOf(0, 5, 10, 20), s.perRun, { if (it == 0) "All" else "$it" }, { v -> if (v != null) store.settings(s.copy(perRun = v)) }, Modifier.fillMaxWidth(), label = "Questions in a run")
         ToggleRow("Shuffle questions", s.shuffleQuestions) { store.settings(s.copy(shuffleQuestions = it)) }
         ToggleRow("Shuffle choices", s.shuffleChoices) { store.settings(s.copy(shuffleChoices = it)) }
-        ToggleRow("Show each answer", s.showAnswers, detail = "Off shows the missed answers at the end") { store.settings(s.copy(showAnswers = it)) }
-        ToggleRow("Ask AI for multiple choice only", s.choiceOnly, detail = "Changes the text from Copy format for AI") { store.settings(s.copy(choiceOnly = it)) }
+        ToggleRow("Show each answer right away", s.showAnswers) { store.settings(s.copy(showAnswers = it)) }
+        ToggleRow("Ask AI for multiple choice only", s.choiceOnly) { store.settings(s.copy(choiceOnly = it)) }
     }
     val goals = model.data.goals
     if (goals.isNotEmpty() && model.notesData.notes.none { it.title == GoalExport.TITLE }) SettingsGroup("Old goals") {

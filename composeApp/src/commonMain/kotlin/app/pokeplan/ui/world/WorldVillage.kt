@@ -131,7 +131,7 @@ internal fun VillageView(model: AppModel, onBack: () -> Unit) {
         if (run?.phase == VillagePhase.FIGHT) paused = true
     }, leave = { run?.let { model.store.villageSave(it) } })
 
-    val subtitle = run?.let { "Jubilife Village   Wave ${it.wave} of ${Village.WAVES}" } ?: "Jubilife Village"
+    val subtitle = run?.let { "Wave ${it.wave} of ${Village.WAVES}" }
     SectionScaffold("Village Defence", subtitle, onBack = onBack, color = Module.WORLD.look.header, trailing = { VillagePurse(run, village) }, scroll = false) {
         if (post != null) UpTo { post = null }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -295,7 +295,6 @@ private fun Briefing(run: VillageRun) {
     GamePanel(Modifier.fillMaxWidth()) {
         Text("Next: ${coming(run.wave)}", style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
         BookLine("Gate", "${run.gate} of ${Village.GATE}")
-        Text("Tap a post to place or train.", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
     }
 }
 

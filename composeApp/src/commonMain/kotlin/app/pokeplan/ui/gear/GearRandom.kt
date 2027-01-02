@@ -144,7 +144,7 @@ private fun PickFromList(model: AppModel, onUse: () -> Unit) {
             PixelButton("Shuffle the order", { store.setPickerOptions(Randomizer.shuffle(options, Random)) }, Modifier.fillMaxWidth(), Pixel.InkSoft, enabled = options.size >= 2)
             Accordion("Options") {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    ToggleRow("Skip the last pick", skipLast, detail = if (count == 1) null else "Only when picking one") { skipLast = it }
+                    ToggleRow("Skip the last pick", skipLast) { skipLast = it }
                     ToggleRow("Keep the last picks", gear.pickerHistoryOn) { on -> if (!on && gear.pickerHistory.isNotEmpty()) clearPicks = true else store.changeGear { it.copy(pickerHistoryOn = on) } }
                 }
             }

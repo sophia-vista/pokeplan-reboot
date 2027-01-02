@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.padding
 import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
+import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.ui.theme.PixelShape
 import androidx.compose.ui.draw.clip
@@ -105,13 +106,12 @@ internal fun WorldMapView(model: AppModel) {
             val trial = d.id in trials
             val mine = if (job && trial) "job and trial" else if (job) "job" else if (trial) "trial" else ""
             val plain = when {
-                world.rank < d.needs -> "${d.floors} floors, opens at ${d.needs.label}"
+                world.rank < d.needs -> "Opens at ${d.needs.label}"
                 lock.isNotEmpty() -> lock.first()
-                (world.clears[d.id] ?: 0) > 0 -> "${d.floors} floors, cleared"
-                mine.isNotEmpty() -> "${d.floors} floors"
-                else -> "${d.floors} floors, ${d.needs.label} rank"
+                (world.clears[d.id] ?: 0) > 0 -> "Cleared"
+                else -> ""
             }
-            val state = if (mine.isEmpty()) plain else "$plain, $mine"
+            val state = listOf(plain, mine).filter { it.isNotEmpty() }.joinToString(", ").replaceFirstChar(Char::uppercase)
             FactRow(d.name, state, chevron = true, value = lacking(missing.at(d).size), trail = if (mine.isEmpty()) null else ({
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                     if (job) ItemIcon("town-map", size = Sizes.Icon, description = null)
@@ -359,7 +359,6 @@ internal fun PlaceFinds(d: DungeonDef, missing: Missing) {
     val finds = Dungeons.finds(d)
     if (finds.isEmpty()) return
     val caught = finds.map { !missing.lacks(d.layer, it) }
-    Text("Pokémon found here: ${caught.count { it }} of ${finds.size} caught", style = MaterialTheme.typography.bodyMedium)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
         finds.forEachIndexed { i, id ->
             val name = Dex.species(id).name

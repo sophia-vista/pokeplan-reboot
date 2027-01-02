@@ -87,7 +87,6 @@ internal fun ImageConverterTool(model: AppModel, onUse: () -> Unit) {
 
     ToolBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text("Pictures stay on this phone. Nothing is uploaded, and the originals are never changed.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             PixelButton(if (picked.isEmpty()) "Choose pictures" else "Choose different pictures", {
                 if (!busy) images.pick(PictureMath.CONVERT_MAX_PICTURES) { list, problem ->
                     if (list != null) { picked.clear(); picked.addAll(list); lines.clear(); note = ""; onUse() } else if (problem != null) note = problem
@@ -106,13 +105,11 @@ internal fun ImageConverterTool(model: AppModel, onUse: () -> Unit) {
             if (format.lossy) {
                 Text("Quality ${quality.roundToInt()}", style = MaterialTheme.typography.bodyLarge)
                 PixelSlider(quality, { quality = it }, Modifier.fillMaxWidth(), valueRange = 30f..100f)
-            } else Text("PNG keeps every pixel exactly, so the file can be large.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            if (format == ImageFormat.JPEG) Text("JPEG has no see-through parts: they are filled with white.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            }
             PixelDropdown(
                 PictureMath.EDGES, edge, { if (it == null || it == 0) "Keep the size (up to $KEEP_SIDE_CAP px)" else "Longest side $it px" }, { e -> if (e != null) edge = e },
                 Modifier.fillMaxWidth(), label = "Size",
             )
-            Text("Pictures are only ever made smaller, never enlarged. Location and camera details are left out of the new file.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
     }
     ToolBody {
@@ -212,7 +209,6 @@ internal fun GifMakerTool(model: AppModel, onUse: () -> Unit) {
                 PixelButton("Pictures", { if (!busy) { fromVideo = false; result = null; note = ""; aspect = null; firstHandle?.let { h -> scope.launch { aspect = withContext(Dispatchers.Default) { images.decode(h, 64)?.let { it.width to it.height } } } } } }, Modifier.weight(1f), if (!fromVideo) Pixel.Tone else Pixel.InkSoft)
                 PixelButton("A video", { if (!busy) { fromVideo = true; result = null; note = ""; aspect = info?.let { it.width to it.height } } }, Modifier.weight(1f), if (fromVideo) Pixel.Tone else Pixel.InkSoft)
             }
-            Text("Everything stays on this phone. GIFs are limited to 256 colours, so photos and video look a little rougher than they do in the gallery.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             if (!fromVideo) {
                 PixelButton(if (picked.isEmpty()) "Choose pictures" else "Choose different pictures", {
                     if (!busy) images.pick(PictureMath.GIF_MAX_FRAMES) { list, problem ->
@@ -245,8 +241,8 @@ internal fun GifMakerTool(model: AppModel, onUse: () -> Unit) {
                         PixelSlider(startMs, { startMs = it; result = null }, Modifier.fillMaxWidth(), valueRange = 0f..(info.durationMs - 1000L).coerceAtLeast(1L).toFloat())
                         PixelDropdown(PictureMath.VIDEO_LENGTHS_MS, clipMs, { "${(it ?: 0L) / 1000} seconds long" }, { l -> if (l != null) { clipMs = l; result = null } }, Modifier.fillMaxWidth(), label = "Length of the clip")
                         PixelDropdown(PictureMath.VIDEO_FPS, fps, { "${it ?: 0} pictures a second" }, { f -> if (f != null) { fps = f; result = null } }, Modifier.fillMaxWidth(), label = "Smoothness")
-                        if (frames < minFrames) Text("That clip is too short to make a GIF. Move the start earlier or make it longer.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
-                        else Text("$frames pictures from ${PictureMath.clock(startMs.toLong())}; long, smooth clips make big files.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                        if (frames < minFrames) Text("That clip is too short", style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
+                        else Text("$frames pictures", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     }
                 }
             }

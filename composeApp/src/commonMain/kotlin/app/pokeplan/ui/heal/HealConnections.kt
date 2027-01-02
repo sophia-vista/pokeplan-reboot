@@ -73,7 +73,7 @@ internal fun HealConnectionsView(model: AppModel) {
 
     if (health != null && availability == ProviderAvailability.AVAILABLE) {
         OpenSection {
-            Accordion("Health Connect", summary = if (settings.healthKinds.isNotEmpty()) "On" else "Optional", startOpen = settings.healthKinds.isNotEmpty() || model.huawei == null) {
+            Accordion("Health Connect", summary = if (settings.healthKinds.isNotEmpty()) "On" else "", startOpen = settings.healthKinds.isNotEmpty() || model.huawei == null) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 HealthKind.entries.forEach { k ->
                     ToggleRow(k.label, k in draft) { on -> draft = if (on) draft + k else draft - k }

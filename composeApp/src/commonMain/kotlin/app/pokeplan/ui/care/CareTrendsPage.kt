@@ -102,7 +102,6 @@ private fun TagMoodList(model: AppModel, month: LocalDate) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         SectionLabel("Tags and mood, $name")
         CareTrends.tagMoods(data, month).forEach { Figure(it.tag, "Mostly ${moodNames[it.mood - 1].lowercase()}, ${count(it.days, "day")}") }
-        Text("A tag shows here after ${CareTrends.TAG_DAYS_NEEDED} days with a mood.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
 }
 

@@ -279,7 +279,6 @@ private fun RepeatEnd(series: PlanEvent, shown: PlanEvent, set: (LocalDate?) -> 
     val open = series.copy(until = null)
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (until == null) {
-            Text("Never ends.", Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
             PixelButton("Set an end", {
                 set(open.startDates(shown.day, shown.day.plus(DatePeriod(years = 20))).filter { it >= shown.day }.take(END_AFTER).lastOrNull())
             }, color = Pixel.InkSoft, compact = true)

@@ -337,7 +337,7 @@ private fun BattleDetails(view: AceView, team: List<AceMon>, foe: AceFoe, moves:
         }
         if (view.field.isNotEmpty()) Text(view.field.joinToString(", "), style = MaterialTheme.typography.bodyMedium, color = Pixel.Ink)
         if (moves.isNotEmpty()) {
-            GroupBox("Moves", footer = "Multipliers show type matchups only.") { moves.forEachIndexed { i, move ->
+            GroupBox("Moves") { moves.forEachIndexed { i, move ->
                 if (i > 0) Rule()
                 Column(Modifier.fillMaxWidth().padding(vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                     Text("${move.name}  ${move.info.match}", style = MaterialTheme.typography.titleSmall, color = Pixel.Ink)

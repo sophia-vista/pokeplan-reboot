@@ -82,7 +82,6 @@ internal fun SpecialView(model: AppModel) {
     if (invitations.isNotEmpty()) TextBox {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             Text("An invitation from WORLD", style = MaterialTheme.typography.titleSmall)
-            Text("Choose whom to visit.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             Choices(invitations) { model.told(store.visitInvitation(it)) }
         }
     }
@@ -135,7 +134,6 @@ internal fun SpecialView(model: AppModel) {
             Text("$met of ${set.members.size} met", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
     }
-    Text("More wait in WORLD.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
 }
 
 @Composable

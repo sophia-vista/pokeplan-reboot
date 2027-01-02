@@ -362,7 +362,7 @@ private fun FrameworkDetail(
         result.problems.forEach { problem -> Text(problem, style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) }
         result.checks.forEach { SafetyNote("Added to the steps: $it") }
         if (result.stepsStateAmounts) Text("Check step amounts for $servings servings.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning)
-        if (framework.personal) Text("Untested combination. Check taste and timing.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning)
+        if (framework.personal) Text("Untested combination", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning)
         PixelButton("Reset choices", { state.resetChoices(slots.map { it.id }.toSet()) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         LearningLinks(library, framework.tipIds, framework.guideIds, onOpenGuide)
         NoteEditor(model, framework.id, data.cookingNotes)
@@ -407,7 +407,6 @@ private fun SlotChoices(
                 select(FrameworkSelection(chosen, text.lines()))
             }, Modifier.fillMaxWidth(), label = "My own choice, one per line", singleLine = false, minLines = 1)
             if (hasCustom) {
-                Text("Add quantities and instructions when you review.", style = MaterialTheme.typography.bodyMedium)
                 PixelButton("Remove my entries", {
                     state.customFields.remove(slot.id)
                     select(sel.copy(custom = emptyList()))
@@ -569,7 +568,6 @@ internal fun GuideDetailPage(
                 }
             }
         }
-        if (guide.reviewed.isNotBlank()) Text("Reviewed ${guide.reviewed}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         if (guide.sources.isNotEmpty()) FormGroup(title = "Sources") {
             guide.sources.forEach { source ->
                 PixelButton(source.title, { uri.openUri(source.url) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true, maxLines = 2)
@@ -664,7 +662,6 @@ internal fun LearningLinks(library: CookingLibrary?, tipIds: List<String>, guide
     if (safety.isNotEmpty()) FormGroup(title = "Safety") {
         safety.forEach { tip ->
             Text(tip.text, style = MaterialTheme.typography.bodyLarge, color = Pixel.Danger)
-            if (tip.reviewed.isNotBlank()) Text("Reviewed ${tip.reviewed}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
     }
     val guides = guideIds.mapNotNull { id -> library.guides.firstOrNull { it.id == id } }
@@ -734,7 +731,6 @@ internal fun RecipeContext(library: CookingLibrary?, r: Recipe, data: BaseData, 
     if (r.safety.isNotEmpty()) FormGroup(title = "Safety") {
         r.safety.forEach { note ->
             SafetyNote(note.text)
-            if (note.reviewed.isNotBlank()) Text("Reviewed ${note.reviewed}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
     }
     LearningLinks(library, tipIds, guideIds, onOpenGuide)

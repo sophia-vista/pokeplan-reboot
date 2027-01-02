@@ -236,7 +236,6 @@ private fun HelperSheet(model: AppModel, tool: GearTool, onClose: () -> Unit, on
             onClose()
             onRemoved()
         }, Modifier.fillMaxWidth(), Pixel.InkSoft)
-        Text("Nothing is deleted. Add it back from Removed tools at the foot of Gear.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         val candidates = store.gearCandidates(tool)
         if (candidates.isNotEmpty()) Text("Helper", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall)
         candidates.forEach { p ->

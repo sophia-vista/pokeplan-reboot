@@ -85,7 +85,6 @@ internal fun LureSetup(model: AppModel, itemId: String, close: () -> Unit) {
     val scope = scopes.firstOrNull { it.id == chosen } ?: scopes.first()
     val busy = model.store.lureAt(itemId, scope.id)
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        Text("Where should it work?", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         PillFlow {
             scopes.filter { it.id == Lures.ALL || it.id == it.module?.id || it.id == Lures.OUTBREAK }.forEach { s ->
                 ScopeKey(s.label, s.id == scope.id || (s.module != null && s.module == scope.module)) { chosen = s.id }

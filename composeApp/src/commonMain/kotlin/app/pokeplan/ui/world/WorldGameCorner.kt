@@ -111,15 +111,15 @@ internal fun WorldGameCornerView(model: AppModel, onBack: () -> Unit) {
     val scroll = rememberScrollState()
     LaunchedEffect(game) { scroll.scrollTo(0) }
     SectionScaffold(
-        open?.title ?: "Game Corner", if (open == null) "${Game.entries.size} games" else world.gameBest[open.name.lowercase()]?.takeIf { it > 0 }?.let { "Best $it" } ?: open.short,
+        open?.title ?: "Game Corner", open?.let { world.gameBest[it.name.lowercase()] }?.takeIf { it > 0 }?.let { "Best $it" },
         onBack = if (open == null) onBack else ::leave, color = Module.WORLD.look.header, scroll = false,
     ) {
         Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = if (open == null) Spacing.L else Spacing.S, vertical = Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (open == null) {
                 if (team != null && place != null) FactRow("Helps", value = "${team.title}, ${place.name}", chevron = out.size > 1, onClick = if (out.size > 1) ({ teamId = out[(out.indexOf(team) + 1) % out.size].id }) else null)
-                else Text("No team is out, so a round is just for fun. A round shortens a trip by 3 to 18 minutes.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                else FactRow("Helps", value = "No team out")
                 GroupBox {
-                    Game.entries.forEach { g -> val best = world.gameBest[g.name.lowercase()] ?: 0; FactRow(g.title, if (g == Game.FLIP && best > 0) "Best $best points" else g.short, lead = { Portrait(Dex.defaultForm(g.face).id, false, "", size = pagePortraitSize()) }, chevron = true) { seed = model.store.nowMillis; game = g } }
+                    Game.entries.forEach { g -> val best = world.gameBest[g.name.lowercase()] ?: 0; FactRow(g.title, value = if (best > 0) "Best $best" else "", lead = { Portrait(Dex.defaultForm(g.face).id, false, "", size = pagePortraitSize()) }, chevron = true) { seed = model.store.nowMillis; game = g } }
                 }
             } else {
                 if (team != null && place != null) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically) {
@@ -152,7 +152,6 @@ internal fun WorldGameCornerView(model: AppModel, onBack: () -> Unit) {
                         Game.SUDOKU -> SudokuGame(model, seed, teamId, roundId, done)
                     }
                 }
-                Text("${open.rules} Going back still counts what you have.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
         }
     }

@@ -95,7 +95,7 @@ internal fun PelagoView(model: AppModel, onBack: () -> Unit) {
             delay(TICK_MILLIS)
         }
     }
-    val subtitle = if (step == PelagoStep.GROW) "Grow ${isle.label}" else "${isle.label}   ${isle.short}"
+    val subtitle = if (step == PelagoStep.GROW) "Grow ${isle.label}" else isle.label
     SectionScaffold("Poké Pelago", subtitle, onBack = onBack, color = Module.WORLD.look.header, trailing = { Beans(state.beans) }, scroll = false) {
         if (step != PelagoStep.ISLE) UpTo { step = PelagoStep.ISLE }
         when (step) {
@@ -269,7 +269,6 @@ private fun Residents(state: PelagoState, isle: Isle, onTap: (Int) -> Unit) {
     val ordered = remember(isle, state.met) { state.met.sortedByDescending { it in here } }
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = Spacing.L), contentPadding = PaddingValues(vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         item { Text("Who lives here? ${here.size} of ${Pelago.seats(state, isle)}", style = MaterialTheme.typography.titleLarge, color = Pixel.Ink) }
-        item { Text("${state.met.size} of ${Pelago.natives.size} Alolan Pokémon met", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft) }
         items(ordered, key = { it }) { species ->
             val away = Isle.entries.firstOrNull { it != isle && species in state.on(it) }
             val note = when {

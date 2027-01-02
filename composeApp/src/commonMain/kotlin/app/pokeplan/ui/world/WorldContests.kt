@@ -174,7 +174,7 @@ private fun Hall(model: AppModel, resume: () -> Unit, pages: (ContestPage) -> Un
     ContestKind.entries.forEach { k ->
         val best = Contests.rank(world, k)
         HallCard(
-            k, "${k.label} contest", if (best == 0) "No ribbon yet" else "Best ribbon: ${Contests.RANKS[best - 1]}", { open(k) },
+            k, "${k.label} contest", if (best == 0) "" else Contests.RANKS[best - 1], { open(k) },
             badge = { if (best > 0) RibbonIcon(ribbon(k, best), null, size = 56.dp) },
         )
     }

@@ -139,7 +139,7 @@ internal fun TimerTool(model: AppModel, onUse: () -> Unit) {
                 Modifier.fillMaxWidth(), Pixel.Tone, enabled = typedSeconds != null && room, main = true,
             )
         }
-        Text(if (room) "Tap a time to start it at once. Tap a timer to name or delete it." else "That is ${GearTimers.MAX_TIMERS} timers. Delete one to start another.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        if (!room) Text("${GearTimers.MAX_TIMERS} timers at most", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
 }
 

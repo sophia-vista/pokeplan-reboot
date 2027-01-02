@@ -66,6 +66,5 @@ internal fun PdfTool(model: AppModel, onUse: () -> Unit) {
                 PixelButton("Save as a text file", { workshop.save("${doc.noteName()}.txt", doc.text) { note = it.orEmpty(); if (it == "Saved.") model.confirmFeel(Sfx.SELECT) } }, Modifier.fillMaxWidth(), Pixel.InkSoft)
             }
         }
-        Text("Works with typed PDFs. A scanned page is a picture and has no text to take.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
 }
