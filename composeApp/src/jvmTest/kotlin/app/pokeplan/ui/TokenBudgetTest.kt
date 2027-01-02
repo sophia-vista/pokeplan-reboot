@@ -19,7 +19,7 @@ class TokenBudgetTest {
         "DayBackground.kt" to 10, "Scene.kt" to 1, "gear/GearLight.kt" to 1, "launcher/LauncherScreen.kt" to 1,
         "launcher/PmdUi.kt" to 2, "mint/Accounts.kt" to 1, "mint/CardColor.kt" to 3,
         "screens/BuddyStage.kt" to 2, "screens/Cutscenes.kt" to 1, "world/StoryPlayer.kt" to 12, "world/World.kt" to 5,
-        "world/WorldArt.kt" to 13, "world/WorldGames2.kt" to 3,
+        "world/WorldArt.kt" to 9, "world/WorldGames2.kt" to 3,
     )
     private val spBudget = mapOf("plan/DayPlan.kt" to 1)
 
