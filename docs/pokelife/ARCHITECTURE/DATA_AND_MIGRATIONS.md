@@ -201,7 +201,7 @@ After an old install is sealed, the file is compacted so the clear text does not
 - A backup dated in the future does not stop the daily one, and is the last to be put back.
 - When CARE, HEAL, MINT or LINK cannot be opened on this run, the copy is made without that module and says so: after the action, on the backup's line, and after restoring it.
 - A LINK photo, note file or recipe photo that is gone or cannot be read is counted and said the same way, and the rest of the copy is still made. After a restore the app says how many files are on neither the phone nor the backup. A daily backup does not carry note files and recipe photos themselves; it only says which are gone.
-- **Gap:** the daily backups and the copy kept aside by a restore still hold LINK's photos inside one document, so a very large photo archive can run the phone out of memory there.
+- A daily backup and the copy kept aside by a restore keep LINK photo files separately, one sealed image at a time. An older backup with inline images still restores. A restore never overwrites an existing photo with different bytes. A second local backup started at the same millisecond must use its own folder.
 
 - The archive holds every document and photo, not the raw database file: its private rows are sealed with keys that never leave the phone, so the file would not open anywhere else.
 - An off-phone copy older than three days shows its age in Backups, where making a new one becomes the main key. From seven days on, a phone notice says it too, at most once a week. It holds the number of days and nothing else.

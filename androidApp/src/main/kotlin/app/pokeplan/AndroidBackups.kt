@@ -188,11 +188,12 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
             val made = madeFile
             var without = ""
             val problem = runCatching {
-                val docs = (if (millis != null) backups?.documentsOf(millis) else s.live.snapshot(photosApart = true)) ?: return@runCatching "That backup is gone."
+                val copy = if (millis == null) null else backups?.open(millis) ?: return@runCatching "That backup is gone."
+                val docs = copy?.documents ?: s.live.snapshot(photosApart = true)
                 PassphraseSealer.refusal(passphrase)?.let { return@runCatching it }
                 val leftOut = if (millis == null) s.live.leftOutOf(docs) else backups?.list()?.firstOrNull { it.millis == millis }?.leftOut.orEmpty()
                 val whole = s.live.withFiles(docs)
-                val written = BackupArchive.write(made, whole.documents, keys, passphrase, Pbkdf2Sealer(), DataStore.SCHEMA_VERSION, millis ?: System.currentTimeMillis(), leftOut, s.live::linkPhoto)
+                val written = BackupArchive.write(made, whole.documents, keys, passphrase, Pbkdf2Sealer(), DataStore.SCHEMA_VERSION, millis ?: System.currentTimeMillis(), leftOut, copy?.photo ?: s.live::linkPhoto)
                 without = BackupNotes.without(leftOut, whole.missing + (if (written != null && written.missingPhotos > 0) mapOf(LiveDocuments.LINK to written.missingPhotos) else emptyMap()))
                 if (written != null) null else "Mint, Heal, Care, Link or Notes in that backup was sealed on another phone, or its key is not open on this run, so this phone cannot open it to re-seal it."
             }.getOrElse { Log.w(tag, "copy failed: ${it.javaClass.simpleName}"); "The copy could not be made." }

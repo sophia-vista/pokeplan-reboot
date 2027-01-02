@@ -17,8 +17,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -35,6 +38,7 @@ import app.pokeplan.integrations.AgendaInPlan
 import app.pokeplan.integrations.LinkInPlan
 import app.pokeplan.plan.CalendarEvent
 import app.pokeplan.plan.DayTimeline
+import app.pokeplan.plan.DeviceCalendar
 import app.pokeplan.plan.Task
 import app.pokeplan.plan.isDevice
 import app.pokeplan.plan.isOpenable
@@ -42,6 +46,7 @@ import app.pokeplan.plan.isOwn
 import app.pokeplan.plan.Countdown
 import app.pokeplan.plan.Countdowns
 import app.pokeplan.ui.AppModel
+import app.pokeplan.ui.rememberInForeground
 import app.pokeplan.ui.screens.dayMonth
 import app.pokeplan.ui.screens.dayNames
 import app.pokeplan.ui.screens.short
@@ -51,6 +56,8 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelShape
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.focusRing
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -70,9 +77,22 @@ internal fun sourceOf(e: CalendarEvent, google: Set<Long>): EntrySource = when {
 }
 
 @Composable
-internal fun googleCalendars(model: AppModel): Set<Long> = remember(model.calendars, model.calendarRevision) {
-    model.calendars?.calendars()?.filter { it.google }?.map { it.id }?.toSet().orEmpty()
+internal fun deviceCalendars(model: AppModel): List<DeviceCalendar>? {
+    val source = model.calendars
+    val revision = model.calendarRevision
+    val foreground = rememberInForeground()
+    var loaded by remember(source) { mutableStateOf<Pair<Int, List<DeviceCalendar>>?>(null) }
+    LaunchedEffect(source, revision, foreground) {
+        if (source == null || !foreground) return@LaunchedEffect
+        val calendars = withContext(Dispatchers.Default) { source.calendars() }
+        if (model.calendars == source && model.calendarRevision == revision) loaded = revision to calendars
+    }
+    return loaded?.takeIf { it.first == revision && source != null }?.second
 }
+
+@Composable
+internal fun googleCalendars(model: AppModel): Set<Long> =
+    deviceCalendars(model)?.filter { it.google }?.map { it.id }?.toSet().orEmpty()
 
 internal class AgendaEntry(
     val key: String, val day: LocalDate, val rank: Int, val title: String, val detail: String, val color: Color,

@@ -234,7 +234,6 @@ class LinkTablesTest {
         assertEquals(listOf("", ""), live.map { it.dataOf() })
         assertEquals(listOf("c-ph1", "c-ph2"), live.map { (it["caption"] as kotlinx.serialization.json.JsonPrimitive).content }, "the rest of the record is kept")
         assertEquals(listOf(b64(1, 2, 3), b64(9, 9)), photos(s.linkTables.snapshot()!!).map { it.dataOf() })
-        assertEquals(listOf(b64(1, 2, 3), b64(9, 9)), photos(s.linkTables.withPhotosInline(s.linkTables.read()!!)).map { it.dataOf() })
     }
 
     @Test
@@ -317,6 +316,8 @@ class LinkTablesTest {
         s.linkTables.write(photoDoc("ph1" to b64(1, 2, 3)))
         s.live.replaceAll(mapOf(LiveDocuments.LINK to photoDoc()), 5_000L)
         val aside = assertNotNull(s.db.dataQueries.liveRead("${LiveDocuments.ASIDE}${LiveDocuments.LINK}:5000").executeAsOneOrNull())
-        assertEquals(listOf(b64(1, 2, 3)), photos(aside).map { it.dataOf() }, "the kept copy stands alone, so a later sweep of the file loses nothing")
+        assertEquals(listOf(""), photos(aside).map { it.dataOf() })
+        s.live.sweepLinkPhotos(emptySet(), 10000, 0)
+        assertEquals(b64(1, 2, 3), s.live.read("aside:link:5000:photo:0"))
     }
 }

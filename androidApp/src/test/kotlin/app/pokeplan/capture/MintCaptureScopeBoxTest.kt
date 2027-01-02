@@ -16,6 +16,14 @@ import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 class MintCaptureScopeBoxTest : AndroidTestBase() {
+    @Test
+    fun notificationWorkLeavesTheCallbackThread() {
+        val callback = Thread.currentThread()
+        val worker = java.util.concurrent.CompletableFuture<Thread>()
+        AlertReader.submit { worker.complete(Thread.currentThread()) }
+        assertTrue(worker.get(5, java.util.concurrent.TimeUnit.SECONDS) !== callback)
+    }
+
     private fun file() = File(context.filesDir, "mint-capture-scope.sealed")
 
     @Test

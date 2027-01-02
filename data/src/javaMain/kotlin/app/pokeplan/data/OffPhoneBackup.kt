@@ -39,12 +39,17 @@ class OffPhoneBackup(
         val docs = whole.documents
         val missing: Map<String, Int>
         if (docs.isEmpty()) return Result.Failed("There is nothing to copy yet.")
-        val name = nameOf(nowMillis)
-        if (name in folder.names()) return Result.Done(nowMillis)
+        val existing = folder.names().toSet()
+        var stamp = nowMillis
+        while (nameOf(stamp) in existing) {
+            if (stamp == Long.MAX_VALUE) return Result.Failed("The folder already has a copy with that name.")
+            stamp++
+        }
+        val name = nameOf(stamp)
         val made = File.createTempFile("offphone", ".zip", scratch)
         val back = File.createTempFile("offphone-read", ".zip", scratch)
         try {
-            val written = try { BackupArchive.write(made, docs, devices, passphrase, sealer, schema, nowMillis, leftOut, live::linkPhoto) } catch (e: Exception) { return Result.Failed("The copy could not be made.") }
+            val written = try { BackupArchive.write(made, docs, devices, passphrase, sealer, schema, stamp, leftOut, live::linkPhoto) } catch (e: Exception) { return Result.Failed("The copy could not be made.") }
                 ?: return Result.Failed("Mint, Heal, Care, Link or Notes could not be opened on this phone, so no copy was made.")
             missing = whole.missing + (if (written.missingPhotos > 0) mapOf(LiveDocuments.LINK to written.missingPhotos) else emptyMap())
             val accepted = try { folder.write(name, made) } catch (e: Exception) { false }
@@ -59,7 +64,7 @@ class OffPhoneBackup(
             back.delete()
         }
         copies().filter { it.millis <= nowMillis }.drop(keep).filterNot { leftOut.isNotEmpty() && mayHoldAny(it, leftOut, schema) }.forEach { runCatching { folder.delete(it.name) } }
-        return Result.Done(nowMillis, leftOut, missing)
+        return Result.Done(stamp, leftOut, missing)
     }
 
     private fun mayHoldAny(copy: Copy, modules: List<String>, schema: Int): Boolean {

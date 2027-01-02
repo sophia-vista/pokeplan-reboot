@@ -246,11 +246,18 @@ class LiveDocuments(private val store: DataStore) {
         }
     }
 
-    fun keepAside(name: String, json: String, nowMillis: Long) {
-        // A kept copy of LINK must stand alone: its photos' bytes go back inline, since the files may be swept later.
-        val text = if (name == LINK && store.linkTables.isActive()) store.linkTables.withPhotosInline(json) else json
-        write("$ASIDE$name:$nowMillis", asideText(name, text), nowMillis)
+    fun keepAside(name: String, json: String, nowMillis: Long) = store.transaction {
+        val key = "$ASIDE$name:$nowMillis"
+        if (name == LINK && store.linkTables.isActive()) {
+            for ((index, id) in store.linkTables.fileIds(json).withIndex()) {
+                val bytes = linkPhoto(id) ?: continue
+                q.liveWrite("$key:photo:$index", asideText(LINK, Base64.encode(bytes)), nowMillis)
+            }
+        }
+        q.liveWrite(key, asideText(name, json), nowMillis)
     }
+
+    internal fun linkFileIds(json: String) = store.linkTables.fileIds(json)
 
     /** A LINK photo's bytes from its file, or null. */
     fun linkPhoto(id: String): ByteArray? = store.linkTables.photoBytes(id)
@@ -311,11 +318,18 @@ class LiveDocuments(private val store: DataStore) {
     fun leftOutOf(docs: Map<String, String>): List<String> = (unopenable() + listOf(CARE, HEAL, MINT, LINK).filter { it !in docs && inTables(it) && read(it) != null }).distinct()
 
     fun restore(docs: Map<String, String>, photos: List<String>, photo: (String) -> ByteArray?, nowMillis: Long): List<String> {
-        for (id in photos) {
-            val bytes = checkNotNull(photo(id)) { "a Link photo could not be read from the backup" }
-            check(store.linkTables.putPhoto(id, bytes)) { "there is nowhere to put a Link photo" }
+        val created = mutableListOf<String>()
+        val left = try {
+            replaceDocuments(docs, nowMillis) { text ->
+                store.linkTables.restorePhotos(text, photos.toSet(), photo, created)
+            }
+        } catch (failure: Throwable) {
+            store.linkTables.discardCachedRows()
+            created.forEach { id -> runCatching { store.photoFiles?.delete(id) } }
+            throw failure
         }
-        return replaceAll(docs, nowMillis)
+        docs[BackupBundle.LAUNCHER]?.let { phoneLayout?.write(it) }
+        return left
     }
 
     class WithFiles(val documents: Map<String, String>, val missing: Map<String, Int>)
@@ -387,7 +401,10 @@ class LiveDocuments(private val store: DataStore) {
         return JSON.encodeToString(JsonObject.serializer(), JsonObject(doc - BLOBS))
     }
 
-    fun replaceAll(docs: Map<String, String>, nowMillis: Long): List<String> {
+    fun replaceAll(docs: Map<String, String>, nowMillis: Long): List<String> =
+        restore(docs, emptyList(), { null }, nowMillis)
+
+    private fun replaceDocuments(docs: Map<String, String>, nowMillis: Long, restoreLink: (String) -> String): List<String> {
         val left = listOf(SAVE, CARE, HEAL, MINT, BASE, LINK, NOTES, PLACES).filter { it !in docs && (if (it in NOTES_SEALED) q.liveRead(it).executeAsOneOrNull() != null else read(it) != null || !canOpen(it)) }.toMutableList()
         store.transaction {
             for ((name, json0) in docs - BackupBundle.LAUNCHER) {
@@ -398,11 +415,10 @@ class LiveDocuments(private val store: DataStore) {
                     cipherFor(name)?.open(json0) ?: run { q.liveWrite("$ASIDE$name:locked:$nowMillis", json0, nowMillis); left += name; continue }
                 } else json0
                 if (!startOver(name) && !canOpen(name)) { left += name; continue }
-                val ready = when (name) { NOTES -> takeNoteFiles(json); BASE -> takePhotos(json); else -> json }
+                val ready = when (name) { NOTES -> takeNoteFiles(json); BASE -> takePhotos(json); LINK -> restoreLink(json); else -> json }
                 write(name, if (pokemonSplit(name)) normalizer?.invoke(ready, nowMillis) ?: ready else ready, nowMillis)
             }
         }
-        docs[BackupBundle.LAUNCHER]?.let { phoneLayout?.write(it) }
         return left
     }
 

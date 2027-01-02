@@ -343,7 +343,9 @@ Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md`, "Sealing". Ph
 
 ### LINK in a snapshot
 
-`snapshot(linkClear = true)` is only for a backup that seals every whole file itself: LINK with its photos is too large to seal twice in memory. `LiveBackup` deletes an old backup only if it holds `link.json` with no seal at all.
+`snapshot(linkClear = true)` is only for a backup that seals every whole file itself. Daily copies keep a sealed list of photo IDs with the LINK document. Each numbered photo file carries its ID inside the seal. Opening checks every file before replacing records. A saved copy exported later reads those files, even when the live collection has changed.
+
+When a restore keeps the old LINK document aside, it stores each file separately under `aside:link:<time>:photo:<index>` in the same transaction. The index is the position among distinct file IDs in document order. A conflicting incoming photo gets a new ID so the old file survives both rollback and a later undo. If the transaction fails, only files created for that attempt are removed.
 
 ## Note attachments
 

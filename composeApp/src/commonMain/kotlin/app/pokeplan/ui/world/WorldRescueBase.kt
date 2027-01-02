@@ -29,9 +29,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -736,11 +734,6 @@ private fun Face(form: Int, label: String, modifier: Modifier, pick: () -> Unit,
 @Composable
 private fun Types(types: List<PokemonType>) {
     types.forEach { TypePlate(it, width = Sizes.SpriteS) }
-}
-
-@Composable
-private fun MoreBelow(scroll: ScrollState) {
-    if (scroll.maxValue > 0) Text(if (scroll.canScrollForward) "More below" else " ", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft, textAlign = TextAlign.Center)
 }
 
 @Composable

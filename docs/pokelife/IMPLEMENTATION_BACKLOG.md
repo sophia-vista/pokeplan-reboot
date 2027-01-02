@@ -193,7 +193,7 @@ CARE and LINK have no rows of their own.
 
 | Id | Still open | Needs |
 |---|---|---|
-| REP-165 | **Backup edges, the rest:** daily backups and the copy kept aside by a restore still hold LINK's photos inside one document, so a very large archive can run out of memory there | A real archive large enough to show it |
+| REP-165 | **Large LINK archives:** daily backups and copies kept aside now store photo files separately. Check memory use on a phone with a large archive. | Device check pending |
 | REP-328 | **Bring back records a version up to 0.525 set aside.** A module that could not be opened used to have its rows moved aside, sealed, at the next save. They are still in the database under `aside:<module>:locked:`, and nothing in the app opens them. Offer it only when one can be opened with the phone's key | Ask first: sealed data |
 | REP-020 | **One storage system.** The old single-document copies and the plain-file fallback are still there behind the per-module tables | Ask first |
 | REP-105 | **Four repeat formats.** `Recurrence.kt` and `PlanEvents.kt` (PLAN), BASE and MINT each store "every week" their own way, so an option added in one is missing in the others. Start with PLAN and BASE. It needs a converter that runs before BASE's data is read, with backup and restore tests: read directly, every repeating chore would silently become a one-time one | Ask first, with the owner there to check a restore |

@@ -108,6 +108,10 @@ class OffPhoneBackupTest {
         assertIs<OffPhoneBackup.Result.Failed>(OffPhoneBackup(throwing, sealer = sealer).run(home.live, mapOf("mint" to key(1)), phrase, DataStore.SCHEMA_VERSION, t0 + day))
         assertEquals(listOf(OffPhoneBackup.nameOf(t0)), f.names(), "the bad files were removed, the good one is there")
         assertEquals(before, File(f.dir, OffPhoneBackup.nameOf(t0)).readBytes().toList())
+        val second = assertIs<OffPhoneBackup.Result.Done>(b.run(home.live, mapOf("mint" to key(1)), phrase, DataStore.SCHEMA_VERSION, t0))
+        assertEquals(t0 + 1, second.millis)
+        assertEquals(listOf(t0 + 1, t0), b.copies().map { it.millis })
+        assertEquals(before, File(f.dir, OffPhoneBackup.nameOf(t0)).readBytes().toList())
     }
 
     @Test fun aCopyIsNotMadeWhenMintCannotBeOpenedHereOrThePassphraseIsShort() {

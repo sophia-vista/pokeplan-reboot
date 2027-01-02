@@ -21,6 +21,11 @@ class LinkTables(private val store: DataStore) {
 
     @Volatile private var openChecked = false
 
+    internal fun discardCachedRows() {
+        cache = null
+        openChecked = false
+    }
+
     private fun fingerprint(): List<Pair<Long, Long>> = (SLICES.map { it.table } + STATE).map { t ->
         var n = 0L; var len = 0L
         store.driver.executeQuery(null, "SELECT COUNT(*), COALESCE(SUM(LENGTH(json)), 0) FROM $t", { c -> if (c.next().value) { n = c.getLong(0) ?: 0L; len = c.getLong(1) ?: 0L }; QueryResult.Unit }, 0)
@@ -198,17 +203,7 @@ class LinkTables(private val store: DataStore) {
 
     fun needsScrub(): Boolean = isSealed() && q.meta(META_LINK_SCRUBBED).executeAsOneOrNull() != SCRUBBED
 
-    /** The document as a backup, an export or a kept copy carries it: every photo's bytes back inline as base64 (`MODULES/LINK.md` 3.3A). */
     fun snapshot(): String? = store.transaction { assembleText(inlinePhotos = true) }
-
-    /** A document text (as read from the live tables) with the photos' bytes put back inline, for a copy kept aside; unchanged when it has no photo files to put back. */
-    fun withPhotosInline(document: String): String {
-        val files = photos() ?: return document
-        val parsed = runCatching { parse(document) }.getOrNull() ?: return document
-        val array = parsed["photos"] as? JsonArray ?: return document
-        if (array.none { needsBytes(it) }) return document
-        return JSON.encodeToString(JsonElement.serializer(), JsonObject(parsed + ("photos" to JsonArray(array.map { inlinePhoto(files, it) }))))
-    }
 
     /** The bytes of a photo kept as a file, or null. */
     fun photoBytes(id: String): ByteArray? = photos()?.get(id)
@@ -219,10 +214,40 @@ class LinkTables(private val store: DataStore) {
         return array.filter { needsBytes(it) }.map { ((it as JsonObject)["id"] as JsonPrimitive).content }.distinct().count { store.photoFiles?.size(it) == null }
     }
 
-    fun putPhoto(id: String, bytes: ByteArray): Boolean {
-        val files = photos() ?: return false
-        files.put(id, bytes)
-        return files.size(id) == bytes.size.toLong()
+    internal fun fileIds(text: String): List<String> {
+        val array = (JSON.parseToJsonElement(text) as? JsonObject)?.get("photos") as? JsonArray ?: return emptyList()
+        return array.filter(::needsBytes).map { ((it as JsonObject).getValue("id") as JsonPrimitive).content }.distinct()
+    }
+
+    internal fun restorePhotos(text: String, ids: Set<String>, photo: (String) -> ByteArray?, created: MutableList<String>): String {
+        val files = photos() ?: return text.also { check(ids.isEmpty()) }
+        val document = JSON.parseToJsonElement(text) as JsonObject
+        val array = document["photos"] as? JsonArray ?: return text.also { check(ids.isEmpty()) }
+        val pending = ids.toMutableSet()
+        val seen = mutableSetOf<String>()
+        val restored = array.map { element ->
+            val item = element as JsonObject
+            val id = (item.getValue("id") as JsonPrimitive).content
+            require(id.isNotEmpty() && id.none { it == '/' || it == '\\' || it == '.' } && seen.add(id))
+            val bytes = when {
+                pending.remove(id) -> checkNotNull(photo(id)) { "a Link photo could not be read from the backup" }
+                hasInlineBytes(item) -> Base64.decode((item.getValue("data") as JsonPrimitive).content)
+                else -> return@map item
+            }
+            var target = id
+            if (!files.get(id).contentEquals(bytes)) {
+                if (store.photoFiles?.size(id) != null) {
+                    target = "restore_${kotlin.random.Random.nextLong().toULong().toString(16)}"
+                    check(store.photoFiles?.size(target) == null && target !in pending && seen.add(target))
+                }
+                created += target
+                files.put(target, bytes)
+                check(files.get(target).contentEquals(bytes)) { "could not save a Link photo" }
+            }
+            JsonObject(item + mapOf("id" to JsonPrimitive(target), "data" to JsonPrimitive("")))
+        }
+        check(pending.isEmpty())
+        return JsonObject(document + ("photos" to JsonArray(restored))).toString()
     }
 
     private fun needsBytes(photo: JsonElement): Boolean {

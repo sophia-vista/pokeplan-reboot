@@ -68,6 +68,65 @@ class BackupArchiveTest {
         assertTrue("Quokka Reyes" in phone.live.read("link")!!)
     }
 
+    @Test fun restoreNeverReplacesExistingPhotoBytesEvenWhenAnotherPhotoFails() {
+        val files = Files()
+        val phone = JvmDatabase.open().also { it.photoFiles = files; it.linkCipher = key(); it.live.activate(null, null, 1); it.live.moveLinkToTables(2); it.linkTables.seal(3) }
+        phone.linkTables.write(link)
+        val original = phone.linkTables.read()
+        val opened = assertNotNull(BackupArchive.unlock(made(), phrase, sealer, schema))
+        val other = picture.reversedArray()
+        kotlin.test.assertFails {
+            phone.live.restore(opened.documents, opened.photos, { if (it == "ph1") other else null }, 10)
+        }
+        assertEquals(original, phone.linkTables.read())
+        assertEquals(setOf("ph1"), files.kept.keys)
+        assertContentEquals(picture, phone.live.linkPhoto("ph1"))
+        phone.driver.execute(null, "CREATE TRIGGER stop BEFORE INSERT ON live_document WHEN NEW.name = 'save' BEGIN SELECT RAISE(ABORT, 'disk full'); END", 0)
+        kotlin.test.assertFails {
+            phone.live.restore(linkedMapOf("link" to opened.documents.getValue("link"), "save" to "{}"), opened.photos, { other }, 10)
+        }
+        phone.driver.execute(null, "DROP TRIGGER stop", 0)
+        assertEquals(original, phone.linkTables.read())
+        assertEquals(setOf("ph1"), files.kept.keys)
+        assertNull(phone.live.read("aside:link:10:photo:0"))
+        phone.live.restore(opened.documents, opened.photos, { other }, 11)
+        assertContentEquals(picture, phone.live.linkPhoto("ph1"))
+        val id = phone.live.linkFileIds(phone.linkTables.read()!!).first()
+        assertTrue(id != "ph1")
+        assertContentEquals(other, phone.live.linkPhoto(id))
+        val held = assertNotNull(phone.live.read("aside:link:11:photo:0"))
+        assertTrue(RowCipher.isSealed(held))
+        assertEquals(Base64.encode(picture), key().open(held))
+        phone.close()
+    }
+
+    @Test fun dailyCopiesSealPhotosSeparatelyAndKeepSameTimeWritesIndependent() {
+        val files = Files()
+        val phone = JvmDatabase.open().also { it.photoFiles = files; it.linkCipher = key(); it.live.activate(null, null, 1); it.live.moveLinkToTables(2); it.linkTables.seal(3) }
+        val opened = assertNotNull(BackupArchive.unlock(made(), phrase, sealer, schema))
+        phone.live.restore(opened.documents, opened.photos, opened.photo, 10)
+        val dir = kotlin.io.path.createTempDirectory("daily").toFile()
+        try {
+            val b = LiveBackup(dir, sealWith = key(), requireSeal = true)
+            val earlier = assertNotNull(b.take(phone.live, 100))
+            val later = assertNotNull(b.take(phone.live, 100))
+            assertTrue(earlier != later)
+            assertEquals(2, earlier.listFiles()!!.count { it.extension == "photo" && it.readText().startsWith(LiveBackup.SEALED) })
+            assertTrue(File(earlier, "link.json").length() < picture.size)
+            files.kept.clear()
+            val copy = assertNotNull(b.open(100))
+            assertContentEquals(picture, copy.photo("ph1"))
+            assertTrue(File(later, "0.photo").delete())
+            assertNull(b.open(101))
+            assertTrue(b.restoreNewest(phone.live, 200))
+            assertContentEquals(picture, phone.live.linkPhoto("ph1"))
+            assertContentEquals(picture.reversedArray(), phone.live.linkPhoto("ph2"))
+        } finally {
+            dir.deleteRecursively()
+            phone.close()
+        }
+    }
+
     @Test fun aWrongPassphraseOpensNothing() {
         assertNull(BackupArchive.unlock(made(), "not the passphrase at all", sealer, schema))
     }

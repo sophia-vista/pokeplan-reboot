@@ -2,6 +2,8 @@ package app.pokeplan.data
 
 import java.io.File
 import java.io.IOException
+import kotlin.io.encoding.Base64
+import kotlinx.serialization.json.Json
 
 class LiveBackup(
     private val dir: File,
@@ -20,7 +22,7 @@ class LiveBackup(
     data class Info(val millis: Long, val documents: List<String>, val bytes: Long, val leftOut: List<String> = emptyList(), val missing: Map<String, Int> = emptyMap())
 
     fun list(): List<Info> = complete().sortedByDescending { it.name.toLong() }.map { f ->
-        Info(f.name.toLong(), namesOf(f), f.listFiles()?.filter { it.name.endsWith(".json") }?.sumOf { it.length() } ?: 0L, leftOutOf(f), missingOf(f))
+        Info(f.name.toLong(), namesOf(f), f.listFiles()?.filter { it.name.endsWith(".json") || it.name.endsWith(".photo") }?.sumOf { it.length() } ?: 0L, leftOutOf(f), missingOf(f))
     }
 
     private fun namesOf(folder: File): List<String> = File(folder, DONE).readText().split(",").filter { it.isNotEmpty() }
@@ -44,20 +46,42 @@ class LiveBackup(
 
     fun take(live: LiveDocuments, nowMillis: Long): File? {
         if (keyMissing) return null
-        val docs = live.snapshot(linkClear = requireSeal && sealWith != null)
+        val separate = requireSeal && sealWith != null
+        val docs = live.snapshot(linkClear = separate, photosApart = separate)
         if (docs.isEmpty()) return null
         lowStorage = !hasRoomFor(docs.values.sumOf { it.length.toLong() })
         if (lowStorage) return null
-        val folder = File(dir, nowMillis.toString())
-        folder.mkdirs()
+        var stamp = nowMillis
+        var folder = File(dir, stamp.toString())
+        while (!folder.mkdir()) {
+            if (!folder.exists() || stamp == Long.MAX_VALUE) return null
+            folder = File(dir, (++stamp).toString())
+        }
         try {
+            val missing = live.missingFiles().toMutableMap()
             for ((name, json) in docs) {
                 val temp = File(folder, "$name.json.tmp")
-                temp.writeText(sealWith?.let { SEALED + it.seal(json) } ?: json)
+                val text = if (separate && name == LiveDocuments.LINK) {
+                    val ids = live.linkFileIds(json)
+                    val saved = mutableListOf<String>()
+                    for (id in ids) {
+                        val bytes = live.linkPhoto(id) ?: continue
+                        if (!hasRoomFor(bytes.size.toLong())) {
+                            lowStorage = true
+                            folder.deleteRecursively()
+                            return null
+                        }
+                        File(folder, "${saved.size}.photo").writeText(SEALED + sealWith!!.seal("$id\n${Base64.encode(bytes)}"))
+                        saved += id
+                    }
+                    if (saved.size < ids.size) missing[name] = ids.size - saved.size
+                    if (saved.isEmpty()) json else PHOTOS + Json.encodeToString(saved.toList()) + "\n" + json
+                } else json
+                temp.writeText(sealWith?.let { SEALED + it.seal(text) } ?: text)
                 check(temp.renameTo(File(folder, "$name.json"))) { "could not finish the backup of '$name'" }
             }
             live.leftOutOf(docs).takeIf { it.isNotEmpty() }?.let { File(folder, LEFT).writeText(it.joinToString(",")) }
-            live.missingFiles().takeIf { it.isNotEmpty() }?.let { gone -> File(folder, MISSING).writeText(gone.entries.joinToString(",") { "${it.key}=${it.value}" }) }
+            missing.takeIf { it.isNotEmpty() }?.let { gone -> File(folder, MISSING).writeText(gone.entries.joinToString(",") { "${it.key}=${it.value}" }) }
             val marker = File(folder, "$DONE.tmp")
             marker.writeText(docs.keys.sorted().joinToString(","))
             check(marker.renameTo(File(folder, DONE))) { "could not finish the backup" }
@@ -65,7 +89,7 @@ class LiveBackup(
             folder.deleteRecursively()
             throw e
         }
-        prune(nowMillis)
+        if (stamp == nowMillis) prune(nowMillis)
         return folder
     }
 
@@ -86,28 +110,45 @@ class LiveBackup(
         return sealWith?.open(text.removePrefix(SEALED))
     }
 
-    fun documentsOf(millis: Long): Map<String, String>? = documentsOf(File(dir, millis.toString()))
+    fun documentsOf(millis: Long): Map<String, String>? = open(millis)?.documents
 
-    private fun documentsOf(folder: File): Map<String, String>? {
+    fun open(millis: Long): BackupArchive.Unlocked? = open(File(dir, millis.toString()))
+
+    private fun open(folder: File): BackupArchive.Unlocked? {
         return try {
             val names = File(folder, DONE).readText().split(",")
             if (names.any { it.isBlank() || '/' in it || '\\' in it }) return null
-            names.associateWith { name ->
+            val docs = names.associateWith { name ->
                 read(File(folder, "$name.json"))?.takeIf { it.isNotBlank() } ?: return null
+            }.toMutableMap()
+            val link = docs[LiveDocuments.LINK]
+            if (link == null || !link.startsWith(PHOTOS)) return BackupArchive.Unlocked(docs, emptyList()) { null }
+            val ids = Json.decodeFromString<List<String>>(link.removePrefix(PHOTOS).substringBefore('\n'))
+            docs[LiveDocuments.LINK] = link.substringAfter('\n', "").takeIf { it.isNotBlank() } ?: return null
+            val indices = ids.withIndex().associate { it.value to it.index }
+            fun photo(id: String): ByteArray? {
+                val index = indices[id] ?: return null
+                val text = read(File(folder, "$index.photo")) ?: return null
+                if (text.substringBefore('\n') != id) return null
+                return Base64.decode(text.substringAfter('\n'))
             }
+            if (ids.size != indices.size || ids.any { photo(it) == null }) return null
+            BackupArchive.Unlocked(docs, ids, ::photo)
         } catch (_: IOException) {
+            null
+        } catch (_: IllegalArgumentException) {
             null
         }
     }
 
-    fun bundleOf(millis: Long, schema: Int): String? = documentsOf(millis)?.let { BackupBundle.encode(it, schema, millis) }
+    fun bundleOf(millis: Long, schema: Int): String? = open(millis)?.takeIf { it.photos.isEmpty() }?.let { BackupBundle.encode(it.documents, schema, millis) }
 
     var leftByLastRestore: List<String> = emptyList()
         private set
 
     fun restore(live: LiveDocuments, millis: Long, nowMillis: Long): Boolean {
-        val docs = documentsOf(millis) ?: return false
-        leftByLastRestore = live.replaceAll(docs, nowMillis)
+        val copy = open(millis) ?: return false
+        leftByLastRestore = live.restore(copy.documents, copy.photos, copy.photo, nowMillis)
         return true
     }
 
@@ -131,8 +172,8 @@ class LiveBackup(
 
     fun restoreNewest(live: LiveDocuments, nowMillis: Long): Boolean {
         val (past, ahead) = complete().sortedByDescending { it.name.toLong() }.partition { it.name.toLong() <= nowMillis }
-        val docs = (past + ahead).firstNotNullOfOrNull { documentsOf(it) } ?: return false
-        live.replaceAll(docs, nowMillis)
+        val copy = (past + ahead).firstNotNullOfOrNull { open(it) } ?: return false
+        leftByLastRestore = live.restore(copy.documents, copy.photos, copy.photo, nowMillis)
         return true
     }
 
@@ -145,6 +186,7 @@ class LiveBackup(
         private const val DONE = "DONE"
         private const val LEFT = "LEFT"
         private const val MISSING = "MISSING"
+        private const val PHOTOS = "PH1:"
 
         const val SEALED = "BK1:"
 
