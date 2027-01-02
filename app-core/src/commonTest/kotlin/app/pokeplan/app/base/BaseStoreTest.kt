@@ -155,6 +155,19 @@ class BaseStoreTest {
     }
 
     @Test
+    fun aWheneverChoreStaysPaidAfterAThousandOtherHomePayments() {
+        val s = setup()
+        val c = s.chore("Sort the cables")
+        val first = s.home.complete(c.id)
+        assertTrue(first.rewards.isNotEmpty())
+        s.home.undo(assertNotNull(first.record).id)
+        repeat(GameStore.HOME_PAID_KEPT + 1) { assertNotNull(s.game.base(BaseEvent("home:chore:other:$it", BaseKind.CHORE, s.clock.nowMillis(), "other"))) }
+
+        assertEquals(emptyList(), s.home.complete(c.id).rewards)
+        assertEquals(GameStore.HOME_PAID_KEPT + 1, s.game.data.basePaid.size)
+    }
+
+    @Test
     fun eachWheneverChorePaysForItselfAndARepeatingOneForEachDay() {
         val s = setup()
         val a = s.chore("Water the plants")
