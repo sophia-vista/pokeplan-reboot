@@ -246,7 +246,7 @@ class LiveDocuments(private val store: DataStore) {
         }
     }
 
-    fun keepAside(name: String, json: String, nowMillis: Long) = store.transaction {
+    fun keepAside(name: String, json: String, nowMillis: Long): Unit = store.transaction {
         val key = "$ASIDE$name:$nowMillis"
         if (name == LINK && store.linkTables.isActive()) {
             for ((index, id) in store.linkTables.fileIds(json).withIndex()) {
