@@ -310,6 +310,17 @@ class LinkTablesTest {
         assertTrue(files.bytes.isEmpty())
     }
     @Test
+    fun aLegacyInlineRestoreKeepsDifferentBytesOfTheSameLength() {
+        val s = live()
+        s.photoFiles = FakeFiles()
+        s.linkTables.write(photoDoc("ph1" to b64(1, 2, 3)))
+        s.live.replaceAll(mapOf("link" to photoDoc("ph1" to b64(3, 2, 1))), 5000)
+        assertEquals(b64(3, 2, 1), photos(s.linkTables.snapshot()!!).single().dataOf())
+        assertEquals(b64(1, 2, 3), s.live.read("aside:link:5000:photo:0"))
+        s.close()
+    }
+
+    @Test
     fun aRestoreKeepsTheLinkItReplacesAsideWithItsPhotosBytes() {
         val s = live()
         FakeFiles().also { s.photoFiles = it }

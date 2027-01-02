@@ -127,6 +127,35 @@ class BackupArchiveTest {
         }
     }
 
+    @Test fun aLargeAlbumNeverBecomesOneBackupDocumentOrOneKeptRow() {
+        val phone = JvmDatabase.open()
+        val dir = kotlin.io.path.createTempDirectory("album").toFile()
+        try {
+            phone.photoFiles = Files()
+            phone.linkCipher = key()
+            phone.live.activate(null, null, 1)
+            phone.live.moveLinkToTables(2)
+            phone.linkTables.seal(3)
+            val ids = List(32) { "p$it" }
+            val album = ids.joinToString(",", """{"photos":[""", "]}") { """{"id":"$it","data":""}""" }
+            val bytes = ByteArray(256 * 1024) { it.toByte() }
+            phone.live.restore(mapOf("link" to album), ids, { bytes }, 4)
+            val backups = LiveBackup(dir, sealWith = key(), requireSeal = true)
+            val copy = assertNotNull(backups.take(phone.live, 5))
+            assertEquals(ids.size, copy.listFiles()!!.count { it.extension == "photo" })
+            assertTrue(File(copy, "link.json").length() < bytes.size)
+            phone.live.replaceAll(mapOf("link" to "{}"), 6)
+            assertTrue(phone.live.read("aside:link:6")!!.length < bytes.size)
+            assertEquals(ids.size, phone.live.names().count { it.startsWith("aside:link:6:photo:") })
+            phone.live.sweepLinkPhotos(emptySet(), 10000, 0)
+            assertTrue(backups.restore(phone.live, 5, 7))
+            ids.forEach { assertContentEquals(bytes, phone.live.linkPhoto(it)) }
+        } finally {
+            phone.close()
+            dir.deleteRecursively()
+        }
+    }
+
     @Test fun aWrongPassphraseOpensNothing() {
         assertNull(BackupArchive.unlock(made(), "not the passphrase at all", sealer, schema))
     }
