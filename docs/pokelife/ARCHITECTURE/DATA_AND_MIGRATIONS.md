@@ -178,6 +178,8 @@ The shared save opens before the first frame. Module stores open in the backgrou
 
 A locked module leaves its records off every other screen, and links to its records are kept. It opens again when the key answers, when a passphrase copy is restored, or when the player chooses to start it fresh. Only a restore or a fresh start sets its rows aside, sealed and with their places.
 
+**Known privacy gap:** the never-sealed HEAL fallback above describes existing behaviour, not an exception to the sealing rule. It conflicts with the rule that HEAL is never written unsealed and must fail closed without its key. See the [test quality audit](../../test-quality-audit.md) before changing this path; ask the owner before changing sealed HEAL data.
+
 After an old install is sealed, the file is compacted so the clear text does not remain in it, and older daily backups that hold it in clear are deleted. The files from before the database are deleted too: `link.json` once LINK is sealed, `heal.json`, `home.json` and their `.bak` copies once a daily backup holds those records. They stay if the player started fresh after damage. `save.json` and `care.json` stay, because they are the older data a damaged phone may offer. Blocks the phone's storage chip keeps after a delete are out of reach.
 
 ### Backups

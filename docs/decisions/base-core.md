@@ -46,7 +46,7 @@ The private `view` overload takes a chore's own entries already picked out, so l
 
 ### BaseRules.wheneverView
 
-A chore with no date has one occurrence for good, so its payment id ends in `whenever`, not in the day it was done. A skip holds for its own day only, because the key says "Skip today" and a one-time chore would otherwise be lost. A put off day that has passed counts for nothing: older saves hold such entries from when the keys did nothing, and they must not appear as overdue.
+A chore with no date has one occurrence for good, so its payment id ends in `whenever`, not in the day it was done. `basePaid` keeps those ids when it drops the oldest after 1,000, or undoing and redoing such a chore months later would pay again. There are only as many as chores without a date, so the list stays small. A skip holds for its own day only, because the key says "Skip today" and a one-time chore would otherwise be lost. A put off day that has passed counts for nothing: older saves hold such entries from when the keys did nothing, and they must not appear as overdue.
 
 ### BaseRules.chorePays
 

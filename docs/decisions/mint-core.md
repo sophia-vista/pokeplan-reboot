@@ -104,7 +104,7 @@ With Hide amounts on, a search by digits must not reveal which record holds a fi
 
 ### MintRules.targetsReached
 
-A target counts as reached only when the records or accounts changed and the target itself did not, so an edited target never pays by its new figure. `MintStore.restore`, `undoTo` and the erase calls write without this check: putting an old copy back or clearing records is not saving. The once-only mark is the event id in `mintPaid`, which holds no money fact; `payMintAll` keeps those ids when it trims the list, because a target may dip and be reached again after thousands of records.
+A target counts as reached only when the records or accounts changed and the target itself did not, so an edited target never pays by its new figure. `MintStore.restore`, `undoTo` and the erase calls write without this check: putting an old copy back or clearing records is not saving. The once-only mark is the event id in `mintPaid`, which holds no money fact; `paidWith` keeps those ids when it trims the list, because a target may dip and be reached again after thousands of records.
 
 ## `mint-core/src/commonMain/kotlin/app/pokeplan/mint/Money.kt`
 
