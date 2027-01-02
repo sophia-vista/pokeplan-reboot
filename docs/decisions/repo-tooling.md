@@ -59,7 +59,7 @@ The [test tiers](../pokelife/ARCHITECTURE/TEST_STRATEGY.md) keep the standard pr
 
 ### Quick checks before a push
 
-`.githooks/pre-push` runs `tools/checks/prepush.py`: changelog fragments, captions, comments and the asset list. Turn it on once for each clone with `git config core.hooksPath .githooks` (the cloud setup does it). It reads the working tree and starts no Gradle, so it does not replace the gate. Only assets changed since `origin/main` are compared with `assets-manifest.tsv`, because hashing all 51,000 takes minutes on Windows. The caption rule moved from `CopyBudgetTest` to `tools/checks/captions.py`, so the hook and `jvmTest` (through `captionCheck`) share one copy.
+`.githooks/pre-push` runs `tools/checks/prepush.py`: changelog fragments, captions, comments and the asset list. Turn it on once for each clone with `git config core.hooksPath .githooks` (the cloud setup does it). It reads the working tree and starts no Gradle, so it does not replace the gate. Comments and assets are checked only in files changed since `origin/main`, because reading every source file takes half a minute and hashing all 51,000 assets takes many minutes on Windows. The caption rule moved from `CopyBudgetTest` to `tools/checks/captions.py`, so the hook and `jvmTest` (through `captionCheck`) share one copy.
 
 ### An old commit cannot replace a newer app
 

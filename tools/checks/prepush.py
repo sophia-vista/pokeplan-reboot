@@ -4,7 +4,7 @@
 """
 import hashlib
 import importlib.util
-import subprocess
+import os
 import sys
 from pathlib import Path
 
@@ -49,6 +49,20 @@ def asset_problems(root, changed, packaged):
     return problems + (["Run python3 -I tools/assets/manifest.py"] if problems else [])
 
 
+def comment_problems(changed):
+    comments = load("tools/comments/comments.py")
+    allowed = comments.baseline() or {}
+    problems = []
+    for path in changed:
+        text = comments.read(path) if path.endswith(comments.EXTENSIONS) and not path.startswith(comments.SKIPPED) else None
+        if text is None:
+            continue
+        found = len(comments.lines_of(path, text))
+        if found > allowed.get(path, 0):
+            problems.append(f"{path}: {found} comment lines, {allowed.get(path, 0)} allowed. Record a reason in docs/decisions/ instead")
+    return problems
+
+
 def packaged_paths():
     return {path.relative_to(ROOT).as_posix() for _, path in load("tools/assets/manifest.py").packaged()}
 
@@ -56,14 +70,13 @@ def packaged_paths():
 def main():
     changed = load("tools/testing/affected.py").changed_files(ROOT)
     if changed is None:
-        print("Could not compare with origin/main, so the asset list was not checked.", file=sys.stderr)
-    problems = fragment_problems(ROOT) + asset_problems(ROOT, changed or [], packaged_paths)
+        print("Could not compare with origin/main, so comments and the asset list were not checked.", file=sys.stderr)
+        changed = []
+    problems = fragment_problems(ROOT) + load("tools/checks/captions.py").run(ROOT) + comment_problems(changed) + asset_problems(ROOT, changed, packaged_paths)
     print("\n".join(problems), file=sys.stderr, end="\n" if problems else "")
-    failed = bool(problems)
-    for script in ("tools/checks/captions.py", "tools/comments/comments.py"):
-        failed |= subprocess.run([sys.executable, script, "check"], cwd=ROOT).returncode != 0
-    return 1 if failed else 0
+    return 1 if problems else 0
 
 
 if __name__ == "__main__":
+    os.chdir(ROOT)
     sys.exit(main())

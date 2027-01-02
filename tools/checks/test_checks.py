@@ -1,5 +1,6 @@
 import hashlib
 import importlib.util
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -56,6 +57,14 @@ class ChecksTest(unittest.TestCase):
         self.assertEqual([], prepush.fragment_problems(self.root))
         self.put("changes/bad.md", "change\n- b\n")
         self.assertEqual(1, len(prepush.fragment_problems(self.root)))
+
+    def test_a_new_comment_in_a_changed_file_fails(self):
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(self.root)
+        self.put("config/comment-baseline.txt", "1 Old.kt\n")
+        self.put("Old.kt", "// kept\nval a = 1\n")
+        self.put("New.kt", "// added\nval b = 1\n")
+        self.assertEqual(["New.kt"], [line.split(":")[0] for line in prepush.comment_problems(["Old.kt", "New.kt", "Gone.kt", "notes.md"])])
 
     def test_changed_new_and_dropped_assets_must_match_the_list(self):
         def row(path, text):
