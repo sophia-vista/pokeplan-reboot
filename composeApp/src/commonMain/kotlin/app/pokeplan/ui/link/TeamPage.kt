@@ -151,7 +151,6 @@ internal fun PersonTeamPage(model: AppModel, p: Person, onAdd: () -> Unit) {
     team.firstOrNull { it.id == chosen }?.let { member ->
         PixelButton("Send ${member.nickname} to the PC", { if (model.store.sendToPc(member.id)) { model.effect(Sfx.TO_PC); chosen = null } }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
     }
-    Text("They grow a little each day, and more with every memory you keep with $who. Nothing is lost if you do not.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     val growth = model.data.teamGrowth[p.id]
     if (team.isNotEmpty() && growth != null) {
         val week = TeamRules.thisWeek(growth, model.store.today.toEpochDays().toLong())
@@ -168,7 +167,6 @@ internal fun TeamPicker(model: AppModel, p: Person, onDone: () -> Unit) {
     var pages by remember(p.id) { mutableStateOf(1) }
     val free = model.data.player.pokemon.filter { model.store.placeOf(it.id) == Place.Pc }.sortedWith(compareByDescending<OwnedPokemon> { it.level }.thenBy { it.nickname.lowercase() })
     Column(Modifier.fillMaxWidth()) {
-        Text(if (free.isEmpty()) "Your PC box is empty. A Pokémon is in one place at a time." else "From your PC box. A Pokémon is in one place at a time.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         val shown = free.take(pages * PICK_PAGE)
         shown.forEach { member ->
             RecordRow(

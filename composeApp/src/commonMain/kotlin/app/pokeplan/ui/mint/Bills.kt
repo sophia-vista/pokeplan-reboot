@@ -306,8 +306,8 @@ internal fun BillsView(model: AppModel, openInstallments: Boolean = false, start
                         }
                         FormDisclosure("Additional details", moreEditBill, { moreEditBill = !moreEditBill }) {
                             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                                ToggleRow("Move to a working day", editWorkday, detail = "Paid on the nearest weekday on or before, skipping holidays") { editWorkday = it }
-                                if (b.income) ToggleRow("Estimated amount", editEstimate, detail = "You enter the real amount when it arrives") { editEstimate = it }
+                                ToggleRow("Move to the working day before", editWorkday) { editWorkday = it }
+                                if (b.income) ToggleRow("Estimated amount", editEstimate) { editEstimate = it }
                             }
                         }
                         Text(
@@ -402,8 +402,8 @@ internal fun MintBillForm(model: AppModel, startIncome: Boolean = false, startFr
                     val incomeCategories = data.categories.filter { it.kind == CategoryKind.INCOME && !it.archived }
                     PixelDropdown(listOf<String?>(null) + incomeCategories.map { it.id }, incomeCategory, { id -> incomeCategories.firstOrNull { it.id == id }?.name ?: "None" }, { incomeCategory = it }, Modifier.fillMaxWidth(), key = accent, label = "Category")
                 }
-                ToggleRow("Move to a working day", workday, detail = "Paid on the nearest weekday on or before, skipping holidays") { workday = it }
-                if (incomeNew) ToggleRow("Estimated amount", estimate, detail = "You enter the real amount when it arrives") { estimate = it }
+                ToggleRow("Move to the working day before", workday) { workday = it }
+                if (incomeNew) ToggleRow("Estimated amount", estimate) { estimate = it }
             }
         }
         message?.let { Report(model, it, NoticeTone.WARNING) }

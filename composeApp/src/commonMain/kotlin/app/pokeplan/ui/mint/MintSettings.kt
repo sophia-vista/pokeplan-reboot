@@ -144,7 +144,7 @@ private fun NewCategoryRow(mint: app.pokeplan.app.mint.MintStore, kind: Category
     var name by remember { mutableStateOf("") }
     var refused by remember { mutableStateOf(false) }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-        PixelField(name, { name = it.take(MintRules.NAME_MAX); refused = false }, Modifier.weight(1f), label = "Add category", placeholder = "Category name", singleLine = true)
+        PixelField(name, { name = it.take(MintRules.NAME_MAX); refused = false }, Modifier.weight(1f), label = "Add category", singleLine = true)
         PixelButton("Add", { mint.addCategory(name, kind)?.let(onAdded) ?: run { refused = true } }, color = ModuleAccent.MINT.accent, enabled = name.isNotBlank())
     }
     if (refused) Text("There is already one with that name.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

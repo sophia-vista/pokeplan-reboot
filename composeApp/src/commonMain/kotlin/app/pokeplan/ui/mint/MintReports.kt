@@ -402,10 +402,9 @@ private fun MonthFigures(model: AppModel, from: LocalDate, end: LocalDate) {
             LabelValueRow("Spent", mint.show(spent.coerceAtLeast(0), currency))
             LabelValueRow("Difference", mint.show(earned - spent, currency))
             val flow = Installments.cashFlow(data, from, end, currency)
-            LabelValueRow("Cash in", mint.show(flow.inflowMinor, currency))
-            LabelValueRow("Cash out", mint.show(flow.outflowMinor, currency))
+            LabelValueRow("Cash in, cards left out", mint.show(flow.inflowMinor, currency))
+            LabelValueRow("Cash out, repayments too", mint.show(flow.outflowMinor, currency))
             LabelValueRow("Net movement", mint.show(flow.netMinor, currency))
-            Text("Money that really moved through your wallets and banks; repaying a card or pay later counts as out.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             MintRules.spendingByCategory(data, from, end, currency).take(6).forEach { (id, minor) ->
                 LabelValueRow(data.categories.firstOrNull { it.id == id }?.name ?: "No category", mint.show(minor, currency), soft = true)
             }

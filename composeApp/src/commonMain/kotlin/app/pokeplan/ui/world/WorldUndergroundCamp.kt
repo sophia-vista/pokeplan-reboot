@@ -86,7 +86,7 @@ internal fun DigCamp(progress: DigProgress, open: DigState?, onDig: () -> Unit, 
                 "Deep seam", if (deep) "Deepest: wall ${progress.deepBest}" else "Opens after wall ${DeepSeam.OPENS_AT}",
                 lead = { DigPicture(DigFind.LARGE_PRISM, Sizes.IconL) }, chevron = deep, onClick = if (deep) ({ onOpen(DigPage.SEAM) }) else null,
             )
-            FactRow("Secret base", "Set out your finds", lead = { ItemIcon("explorer-kit", size = Sizes.IconL, description = null) }, chevron = true, onClick = { onOpen(DigPage.BASE) })
+            FactRow("Secret base", lead = { ItemIcon("explorer-kit", size = Sizes.IconL, description = null) }, chevron = true, onClick = { onOpen(DigPage.BASE) })
         }
         ModuleTabs(DigTab.entries.map { it.label }, tab.ordinal, Module.WORLD.look.accent) { tab = DigTab.entries[it] }
         when (tab) {

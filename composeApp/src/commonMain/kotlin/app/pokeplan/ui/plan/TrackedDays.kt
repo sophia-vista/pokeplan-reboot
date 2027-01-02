@@ -178,7 +178,6 @@ internal fun TrackersPage(model: AppModel, editing: String?, edit: (String?) -> 
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.Page, vertical = Spacing.M)) {
-                if (trackers.isEmpty()) Text("Name what a day can be, such as Office or WFH, and see it in Month.", style = MaterialTheme.typography.bodyLarge, color = Pixel.InkSoft)
                 trackers.forEach { t ->
                     androidx.compose.runtime.key(t.id) {
                         SwipeRow({ deleteTracker(model, t.id) }, "Delete tracker", model.stillMotion()) {

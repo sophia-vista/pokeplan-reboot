@@ -72,7 +72,6 @@ internal fun ExifTool(model: AppModel, onUse: () -> Unit) {
 
     ToolBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text("Everything stays on this phone. Your photo is never changed: the edits are saved in a copy.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             PixelButton(if (picked == null) "Choose a photo" else "Choose a different photo", {
                 if (!busy) exif.pick { p, problem -> if (p != null) { picked = p; saved = null; note = ""; onUse() } else if (problem != null) note = problem }
             }, Modifier.fillMaxWidth(), Pixel.Tone, enabled = !busy)
@@ -87,7 +86,7 @@ internal fun ExifTool(model: AppModel, onUse: () -> Unit) {
                 ExifFormat.lines(t).forEach { (label, value) -> Text("$label: $value", style = MaterialTheme.typography.bodyMedium, color = if (label == "Location") Pixel.Danger else Pixel.Ink) }
                 if (t.hasLocation) Text("Anyone you send this photo to can see where it was taken.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
                 else Text("No location was found. Android can hide a photo's location from apps; if this photo should have one, choose it from Files instead of the gallery.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                if (!t.canWrite) Text("This kind of photo can be read but not edited here. Only JPEG, PNG and WebP can be changed.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
+                if (!t.canWrite) Text("Only JPEG, PNG and WebP can be changed.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
             }
         }
         if (t.canWrite) {
@@ -95,8 +94,7 @@ internal fun ExifTool(model: AppModel, onUse: () -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     SwitchRow("Remove the location", removeLocation) { removeLocation = it; saved = null }
                     SwitchRow("Remove every detail (camera, date, place, notes)", removeAll) { removeAll = it; saved = null }
-                    Text("Changes below are added to the copy after anything removed.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                    PixelField(date, { date = it.take(19); saved = null }, Modifier.fillMaxWidth(), label = "Date and time taken", placeholder = "2026-11-30 14:05", singleLine = true, error = if (dateWrong) "Use a real date and time, like 2026-11-30 14:05." else null)
+                    PixelField(date, { date = it.take(19); saved = null }, Modifier.fillMaxWidth(), label = "Date and time taken", singleLine = true, error = if (dateWrong) "Use a real date and time, like 2026-11-30 14:05." else null)
                     PixelField(description, { description = it.take(200); saved = null }, Modifier.fillMaxWidth(), label = "Description", singleLine = true)
                     PixelField(make, { make = it.take(60); saved = null }, Modifier.fillMaxWidth(), label = "Camera maker", singleLine = true)
                     PixelField(cameraModel, { cameraModel = it.take(60); saved = null }, Modifier.fillMaxWidth(), label = "Camera model", singleLine = true)
@@ -120,7 +118,6 @@ internal fun ExifTool(model: AppModel, onUse: () -> Unit) {
                             } finally { busy = false }
                         }
                     }, Modifier.fillMaxWidth(), Pixel.Tone, enabled = anything && !dateWrong && !busy, main = true)
-                    if (!anything) Text("Turn something on or change a detail to save a copy.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     saved?.let { s ->
                         if (s.problem != null) Text(s.problem!!, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)
                         else {

@@ -1320,7 +1320,7 @@ internal fun AreasBox(model: AppModel, startOpen: String? = null) {
             }
             if (adding && data.areas.isNotEmpty()) app.pokeplan.ui.screens.UpTo { adding = false; name = "" }
             if (adding || data.areas.isEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
-                PixelField(name, { name = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Area", placeholder = "Add an area", singleLine = true, keyboardOptions = wordKeys)
+                PixelField(name, { name = it.take(BaseRules.TITLE_MAX) }, Modifier.fillMaxWidth(), label = "Area", singleLine = true, keyboardOptions = wordKeys)
                 FormSave("Add area", { if (home.addArea(name) != null) { name = ""; adding = false; model.saved() } else model.refused("Could not save. Try again.") }, accent, enabled = name.isNotBlank())
             } else PixelButton("Add area", { adding = true }, Modifier.fillMaxWidth(), accent, main = true)
         }

@@ -66,7 +66,6 @@ private fun HealMethodRow(model: AppModel, method: PokemonMethod) {
             val progress = store.methodProgress(method).coerceAtMost(method.needed)
             Meter(method.icon, method.label, figureOf(method, progress), progress.toFloat() / method.needed)
         }
-        if (method == PokemonMethod.FISHING_ROD && waiting.isEmpty()) Text("The first drink of a day casts the line.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
 }
 

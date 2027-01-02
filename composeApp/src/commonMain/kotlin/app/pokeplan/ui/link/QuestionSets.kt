@@ -76,7 +76,6 @@ internal fun QuestionSetsBox(model: AppModel) {
                 }
             }
         }
-        Text("Tap a question to move or hide it. Answers are always kept.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
         if (hidden.isNotEmpty()) {
             FieldLabel("Hidden")
             PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {

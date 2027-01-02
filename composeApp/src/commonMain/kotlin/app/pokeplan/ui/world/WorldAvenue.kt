@@ -327,7 +327,7 @@ private fun MoreSheet(state: AvenueState, shop: AvenueShop, onClose: () -> Unit,
                 val ready = Avenue.affords(state, price)
                 FactRow("Bigger room", "$extra more of each", value = if (ready) amount(price) else needs(price), chevron = ready, onClick = if (ready) ({ onClose(); onRoom() }) else null)
             }
-            FactRow("Change the shop", "Level, keeper or place", chevron = true, onClick = { onClose(); onChange() })
+            FactRow("Change the shop", chevron = true, onClick = { onClose(); onChange() })
         }
     }
 }
@@ -552,5 +552,4 @@ private fun AwaySheet(state: AvenueState, away: AvenueAway, double: Boolean) {
             gone.take(RAN_OUT_SHOWN).forEach { PlainItemIcon(it.item, size = Sizes.IconL, description = null) }
         }
     }
-    if (double) Text("Double rank points this Rush Hour.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
 }

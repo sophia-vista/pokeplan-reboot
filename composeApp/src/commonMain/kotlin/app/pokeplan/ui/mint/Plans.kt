@@ -662,7 +662,6 @@ internal fun InstallmentTerms(model: AppModel, a: FinancialAccount, t: TermsStat
             FieldLabel("Schedule")
             ScheduleTable(model, schedule, cur)
         }
-        Text("Counts once as spending today; repayments are not spending.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
 }
 
@@ -731,7 +730,7 @@ private fun ExistingScheduleForm(model: AppModel, a: FinancialAccount, amounts: 
             }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
         }
         if (rows.any { it.fee.isNotBlank() }) PixelChoice(listOf(false, true), interest, { if (it == true) "Interest" else "Fee" }, { if (it != null) interest = it }, label = "Charged as", key = ModuleAccent.MINT.accent)
-        ToggleRow("Add to starting balance owed", addTo, detail = "The account owes ${mint.show(total, cur)} more. Turn off if you already entered what you owe as the starting balance.") { addTo = it }
+        ToggleRow("Add to starting balance owed", addTo, detail = "Owes ${mint.show(total, cur)} more") { addTo = it }
         Text("Total ${mint.show(total, cur)} over $months ${if (months == 1) "month" else "months"}", style = MaterialTheme.typography.titleSmall)
         Text("Not spending: these were bought before you started tracking.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         refused?.let { Report(model, it, NoticeTone.WARNING) }

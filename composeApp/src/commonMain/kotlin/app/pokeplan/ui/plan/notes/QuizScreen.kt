@@ -103,7 +103,7 @@ internal fun QuizScreen(model: AppModel, store: NotesStore, id: String, overview
                 val listed = session.questions.indices.filter { session.finished || it in session.answers }
                 item {
                     Text(if (session.finished) "All questions" else "Answered", Modifier.padding(top = Spacing.M), style = MaterialTheme.typography.titleSmall)
-                    if (listed.isEmpty()) Text("Nothing answered yet. Tap a number to go to a question.", Modifier.padding(top = Spacing.S), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                    if (listed.isEmpty()) Text("Nothing answered yet", Modifier.padding(top = Spacing.S), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 }
                 items(listed) { i ->
                     val q = session.questions[i]

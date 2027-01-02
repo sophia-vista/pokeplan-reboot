@@ -164,9 +164,8 @@ private fun YearOfMoods(model: AppModel, openTrends: () -> Unit) {
     val moods = remember(data.diary, year) { CareTrends.yearMoods(data, year) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.L)) {
         Stepper("$year", "year", if (year > first) ({ year-- }) else null, if (year < today.year) ({ year++ }) else null)
-        if (moods.isEmpty()) Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+        if (moods.isEmpty()) Column {
             Text("No moods saved in $year", style = MaterialTheme.typography.bodyLarge)
-            Text("Add one with the Mood widget.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         } else {
             MoodYear(year, moods, today)
             MoodLegend()

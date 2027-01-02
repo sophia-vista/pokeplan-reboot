@@ -429,7 +429,6 @@ private fun MoreActions(model: AppModel, task: Task, close: () -> Unit) {
             KeepRepeat(store, rec.repeat, rec.start)
             if (open && task.link == null) {
                 Action("Use this for future repeats", "repeat") { if (store.applyToFutureRepeats(task.id)) model.say("Later repeats now match this one."); close() }
-                Text("Copies the title, notes, steps, list, time and the rest to the later repeats you haven't touched. Done ones stay as they were.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
         }
         Action("Delete", "trash", tint = Pixel.Danger) { deleteTaskWithUndo(model, task); leave() }

@@ -66,7 +66,6 @@ internal fun AiPromptPage(model: AppModel, onBack: () -> Unit) {
         },
     ) {
         Column(Modifier.fillMaxWidth().padding(vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text("Paste once into your AI app.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             GroupBox {
                 shown.forEach { (module, detail) ->
                     val locked = locks.locked(module.name)
@@ -76,7 +75,7 @@ internal fun AiPromptPage(model: AppModel, onBack: () -> Unit) {
                     }
                     Rule()
                 }
-                CheckRow("Include my own names", names, detail = "Accounts, categories, lists, people.", color = ModuleAccent.LINK.accent) { names = it }
+                CheckRow("Include my own names", names, color = ModuleAccent.LINK.accent) { names = it }
                 if (names) {
                     CheckRow("Censor them", censor, Modifier.padding(start = Spacing.XL), detail = "GCash shows as ${AiNames.mask("GCash")}.", color = ModuleAccent.LINK.accent) { censor = it }
                     if (leftOut > 0) Text("$leftOut too alike to censor. Left out.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)

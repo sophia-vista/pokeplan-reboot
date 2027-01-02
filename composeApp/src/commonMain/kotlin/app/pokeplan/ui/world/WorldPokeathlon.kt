@@ -139,7 +139,7 @@ private sealed interface Athlon {
     data class Over(val course: Course, val entrants: List<String>, val finish: AthlonFinish) : Athlon
 }
 
-private fun medalName(level: Int): String = if (level == 0) "No medal yet" else Pokeathlon.MEDALS[level - 1]
+private fun medalName(level: Int): String = if (level == 0) "" else Pokeathlon.MEDALS[level - 1]
 
 private fun eventNames(events: List<AthlonEvent>): String = events.joinToString { it.label }
 
@@ -163,29 +163,27 @@ internal fun WorldAthlonView(model: AppModel) {
 private fun CourseList(model: AppModel, go: (Athlon) -> Unit) {
     val world = model.data.world
     val run = world.athlon
-    val large = LocalDensity.current.fontScale >= LARGE_TEXT
     var givingUp by remember { mutableStateOf(false) }
     if (run != null) {
         GroupBox("Waiting for you") {
-            FactRow("${run.course.label} festival", "Event ${run.heats.size + 1} of ${run.events.size}: ${run.next?.label.orEmpty()}", lead = { Theirs(courseHosts.getValue(run.course)) }, chevron = true, onClick = { go(Athlon.Festival) })
+            FactRow("${run.course.label} festival", value = "${run.heats.size + 1} of ${run.events.size}", lead = { Theirs(courseHosts.getValue(run.course)) }, chevron = true, onClick = { go(Athlon.Festival) })
         }
         if (givingUp) Confirm("Give up? Berries fed are lost.", "Give up", "Keep it", { givingUp = false; model.store.athlonLeave() }, { givingUp = false })
         else PixelButton("Give up this festival", { givingUp = true }, Modifier.fillMaxWidth(), Pixel.InkSoft)
     }
     if (run == null && Pokeathlon.championOpen(world)) {
         GroupBox("Champion's relay") {
-            FactRow("Three legs, one champion", if (world.athlonProgress.champion) "Won" else "Win it to meet Celebi", lead = { Theirs(251) }, chevron = true, onClick = { go(Athlon.Pick(Course.STAMINA, true)) })
+            FactRow("Three legs, one champion", if (world.athlonProgress.champion) "Won" else "", lead = { Theirs(251) }, chevron = true, onClick = { go(Athlon.Pick(Course.STAMINA, true)) })
         }
     }
     GroupBox("Five courses") {
         Course.entries.forEach { c ->
-            val events = eventNames(Pokeathlon.lineup(c, Pokeathlon.opened(world)))
             val medal = medalName(Pokeathlon.best(world, c))
-            FactRow("${c.label} course", if (large) "$events. $medal" else events, lead = { Theirs(courseHosts.getValue(c)) }, value = if (large) "" else medal, chevron = run == null, onClick = if (run == null) ({ go(Athlon.Pick(c)) }) else null)
+            FactRow("${c.label} course", lead = { Theirs(courseHosts.getValue(c)) }, value = medal, chevron = run == null, onClick = if (run == null) ({ go(Athlon.Pick(c)) }) else null)
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        Soft(if (run == null) "Three events with one team." else "Finish or give up your festival first.")
+        if (run != null) Soft("Finish or give up your festival first.")
         Pokeathlon.OPENS.firstOrNull { it.second > Pokeathlon.medals(world) }?.let { (event, at) -> Soft("${event.label} opens at $at ${if (at == 1) "medal" else "medals"}.") }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {

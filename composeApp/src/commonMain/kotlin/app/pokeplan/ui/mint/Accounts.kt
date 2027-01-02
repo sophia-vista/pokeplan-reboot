@@ -470,7 +470,6 @@ private fun QuickBalance(model: AppModel, a: FinancialAccount) {
                     if (out.record == null) note = out.refused ?: "Could not save. Try again."
                     else { note = null; open = false; reason = ""; text = ""; model.say("Adjustment recorded."); model.haptic() }
                 }, ModuleAccent.MINT.accent, enabled = reason.isNotBlank())
-                if (reason.isBlank()) Text("Say what the difference is for.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
@@ -529,7 +528,6 @@ private fun CreditStatements(model: AppModel, account: FinancialAccount) {
                         statementBalance, { statementBalance = it }, 16, Modifier.fillMaxWidth(), label = "Statement balance",
                         prefix = account.currency, placeholder = if (cycleBalance != null) HIDDEN_AMOUNT else null,
                     )
-                    Text("Saving a statement does not change your balance.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     DecimalField(
                         minimumPayment, { minimumPayment = it }, 16, Modifier.fillMaxWidth(), label = "Minimum payment",
                         prefix = account.currency,

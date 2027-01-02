@@ -101,7 +101,6 @@ internal fun WaypointsTool(model: AppModel, onUse: () -> Unit) {
             here?.let { Text("You: ${Geo.coordinates(it.latitude, it.longitude)}", style = MaterialTheme.typography.bodyLarge) }
         }
     }
-    if (gear.waypoints.isEmpty()) Text("No places saved yet. Stand where you want it and tap Mark this place.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     gear.waypoints.forEach { w ->
         ToolBody {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -232,7 +231,6 @@ internal fun QrTool(model: AppModel, onUse: () -> Unit) {
                 Text(reading.kind.label, style = MaterialTheme.typography.titleSmall)
                 Text(r, style = MaterialTheme.typography.bodyLarge)
                 reading.warnings.forEach { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) }
-                Text("Nothing was opened. Check it before you use it.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     PixelIconButton("copy", "Copy what was scanned", { clipboard.setText(AnnotatedString(r)); model.confirmFeel(Sfx.SELECT) })
                     PixelIconButton("arrow-up", "Make a code from it", { text = r.take(400) })

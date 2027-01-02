@@ -171,7 +171,6 @@ internal fun PlaceReminderLines(model: AppModel, task: Task) {
     LaunchedEffect(Unit) { model.openPlaces() }
     var choosing by remember(task.id) { mutableStateOf<Boolean?>(null) }
     if (model.placesData.places.isEmpty()) {
-        Text("To be reminded at a place, save one first in Events, Places.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         return
     }
     Column(Modifier.fillMaxWidth()) {

@@ -203,7 +203,7 @@ Not built (REP-221): a single line for every setting inside the module Settings 
 
 **The tab bar.** Every tab icon is drawn in the same 32 dp box. The selected tab has a full-strength icon and label, a lighter wash and a short bar above the icon. The others are dimmed. The bar sits above the system bar, and every page can scroll its last card clear of it. Tab icons are real item sprites: Town Map, Explorer Kit, Poké Ball, Member Card.
 
-A header has no icon beside a page's name, apart from a module's own on its today screen. A header's second line is a fact, never a breadcrumb.
+A header has no icon beside a page's name, apart from a module's own on its today screen. A header's second line is live progress or money the page does not show elsewhere (a wave, guests, coins), never a breadcrumb or a count of what is listed below.
 
 ### Spacing
 
@@ -395,6 +395,7 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers. Keys si
 ### Wording
 
 - **A caption says something the screen does not already show.** No restating the title, no reassurance ("Only you see this"), no tutorial paragraph, no "tap here". A rule that matters goes in Help, once.
+- **No taglines, helper text or second labels** (owner, 2 January 2027). If a screen needs one to make sense, fix the layout: the price goes on the key, the limit in the label, the state in the value. A row shows nothing for "not yet" and "any time". Food safety, privacy, "cannot be undone", errors, the games' own lines and the owner's own records stay.
 - No sentence-length text outside Help, What's New and the story. Errors, confirmations, feedback and screen reader labels are exempt.
 - Plain, specific words, using the games' own terms: "Send a team into a dungeon", not "Unleash your team's potential". No made-up terms and no internal names.
 - **Verbs:** Add, Save, Delete, Cancel. Not New, Create, Record or Log for the same actions. **Cancel** leaves a form that has a Save; **Close** shuts a panel with nothing to save.
