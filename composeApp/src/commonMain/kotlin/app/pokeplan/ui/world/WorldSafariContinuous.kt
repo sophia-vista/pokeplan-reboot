@@ -234,7 +234,7 @@ private fun ContinuousSafari(model: AppModel, onBack: () -> Unit) {
                                 BookLine("Staff bonus", "+${SafariContinuous.staffBonus(park)}%")
                             }
                         }
-                        GroupBox("Safari Pass", footer = "Guests can catch offered Pokémon. One of each stage stays in each habitat.") {
+                        GroupBox("Safari Pass", footer = "Each habitat keeps one of each stage.") {
                             app.pokeplan.ui.theme.ToggleRow("Sell passes", live.safariPass) { act { model.store.safariPass(it) } }
                             app.pokeplan.ui.theme.ToggleRow("Auto-offer newborns", live.autoOffer, detail = "Only new duplicates, including while away.") { act { model.store.safariAutoOffer(it) } }
                             Rule()
@@ -390,7 +390,7 @@ private fun ExtraOffers(
     }
     SafariLines {
         Text(extras.groupingBy { it.species }.eachCount().entries.joinToString { (id, count) -> "${Dex.species(id).name} × $count" })
-        Text("Caught Pokémon leave permanently. One of each stage stays.", style = MaterialTheme.typography.bodyMedium)
+        Text("Pokémon caught by guests leave permanently.", style = MaterialTheme.typography.bodyMedium)
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
             PixelButton("Offer ${extras.size}", confirm, Modifier.weight(1f), color = Module.WORLD.look.accent)
             PixelButton("Cancel", { review(false) }, Modifier.weight(1f), color = Pixel.InkSoft)
