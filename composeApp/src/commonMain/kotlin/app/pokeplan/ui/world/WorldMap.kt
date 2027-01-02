@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.padding
 import app.pokeplan.ui.theme.GroupBox
 import app.pokeplan.ui.screens.rowTap
 import app.pokeplan.ui.screens.Rule
+import app.pokeplan.ui.screens.stillMotion
 import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.ui.theme.PixelShape
 import androidx.compose.ui.draw.clip
