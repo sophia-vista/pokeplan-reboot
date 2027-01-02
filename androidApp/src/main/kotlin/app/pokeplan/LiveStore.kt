@@ -154,11 +154,14 @@ object LiveStore {
         s.live.normalizer = GameStore::normalizeDocument
         s.live.phoneLayout = LauncherLayout(app)
         s.newKey = { name -> runCatching { keyFor(name, create = true) }.onFailure { Log.w(TAG, "no new key for $name: ${it.javaClass.simpleName}") }.getOrNull() }
-        s.live.activate(legacy("save.json"), legacy("care.json"), now)
-        runCatching { s.live.moveCareToTables(now) }.onFailure { Log.w(TAG, "Care tables not active this run: ${it.javaClass.simpleName}") }
-        runCatching { s.live.movePlanToTables(now) }.onFailure { Log.w(TAG, "Plan tables not active this run: ${it.javaClass.simpleName}") }
         useKeys(s)
-        runCatching {
+        s.live.activate(legacy("save.json"), null, now)
+        if (s.careCipher != null) runCatching {
+            legacy("care.json")?.let { legacy -> if (!s.careTables.isActive() && s.live.read("care") == null) s.live.write("care", legacy, now) }
+            s.live.moveCareToTables(now)
+        }.onFailure { Log.w(TAG, "Care tables not active this run: ${it.javaClass.simpleName}") }
+        runCatching { s.live.movePlanToTables(now) }.onFailure { Log.w(TAG, "Plan tables not active this run: ${it.javaClass.simpleName}") }
+        if (s.healCipher != null) runCatching {
             legacy("heal.json")?.let { legacy -> if (!s.healTables.isActive() && s.live.read("heal") == null) s.live.write("heal", legacy, now) }
             s.live.moveHealToTables(now)
         }.onFailure { Log.w(TAG, "Heal tables not active this run: ${it.javaClass.simpleName}") }
@@ -176,12 +179,12 @@ object LiveStore {
             legacy("home.json")?.let { legacy -> if (!s.baseTables.isActive() && s.live.read("home") == null) s.live.write("home", legacy, now) }
             s.live.moveBaseToTables(now)
         }.onFailure { Log.w(TAG, "Base tables not active this run: ${it.javaClass.simpleName}") }
-        runCatching {
+        if (s.linkCipher != null) runCatching {
             legacy("link.json")?.let { legacy -> if (!s.linkTables.isActive() && s.live.read("link") == null) s.live.write("link", legacy, now) }
             s.live.moveLinkToTables(now)
         }.onFailure { Log.w(TAG, "Link tables not active this run: ${it.javaClass.simpleName}") }
         // LINK photos stored inline move to files once (a copy of the old text is kept aside first); a failure leaves the document as it was and is tried again at the next start.
-        runCatching { s.live.moveLinkPhotosToFiles(now) }.onFailure { Log.w(TAG, "Link photos not moved this run: ${it.javaClass.simpleName}") }
+        if (s.linkCipher != null) runCatching { s.live.moveLinkPhotosToFiles(now) }.onFailure { Log.w(TAG, "Link photos not moved this run: ${it.javaClass.simpleName}") }
         val linkSealedNow = runCatching {
             val sealedNow = s.linkTables.seal(now)
             if (s.linkTables.needsScrub() && !s.linkTables.scrub()) Log.w(TAG, "The Link file scrub did not finish; it is tried again at the next start")

@@ -347,6 +347,137 @@ class LiveStoreTest : AndroidTestBase() {
         assertEquals(listOf("Sealedbank"), mintStore(context, back).data.accounts.map { it.name })
     }
 
+    private fun anywhere(text: String) = text in databaseBytes() || files.walk().any { it.isFile && text in it.readBytes().toString(Charsets.ISO_8859_1) }
+
+    @Test fun aKeyMissingFromTheFirstStartKeepsHealLockedAndOffTheDisk() {
+        FakeAndroidKeyStore.available = false
+        val locked = healStore(context, widgetStore(context))
+        assertTrue(app.pokeplan.ui.screens.Module.HEAL in lockedModules(context))
+        locked.logActivity(ActivityType.entries.first(), 10, note = "Typedbeforeanykey")
+        assertEquals(listOf("heal"), LiveStore.get(context)!!.live.replaceAll(mapOf("heal" to """{"activities":[{"id":"r1","note":"Restoredwithoutakey"}]}"""), 5))
+        processDeath()
+        assertFalse(anywhere("Typedbeforeanykey"), "nothing is written in clear while there is no key")
+        assertFalse(anywhere("Restoredwithoutakey"), "a restore does not write Heal in clear either")
+
+        FakeAndroidKeyStore.available = true
+        assertFalse(app.pokeplan.ui.screens.Module.HEAL in lockedModules(context))
+        healStore(context, widgetStore(context)).logActivity(ActivityType.entries.first(), 10, note = "Typedwithakey")
+        processDeath()
+        assertFalse(anywhere("Typedwithakey"))
+        assertEquals(listOf("Typedwithakey"), healStore(context, widgetStore(context)).data.activities.map { it.note })
+    }
+
+    private val oldHeal = """{"activities":[{"id":"a1","type":"${ActivityType.entries.first().name}","minutes":30,"startMillis":1000,"day":"2026-10-01","note":"Oldclearnote"}]}"""
+
+    private fun anOldInstallWithHealInClear() {
+        FakeAndroidKeyStore.available = false
+        val live = LiveStore.get(context)!!.live
+        live.write("heal", oldHeal, 1)
+        live.moveHealToTables(2)
+        processDeath()
+    }
+
+    @Test fun oldHealRecordsInClearStayLockedAndUntouchedUntilTheKeyAnswersThenOpenSealed() {
+        anOldInstallWithHealInClear()
+        val locked = healStore(context, widgetStore(context))
+        assertTrue(app.pokeplan.ui.screens.Module.HEAL in lockedModules(context))
+        assertTrue(locked.data.activities.isEmpty(), "Heal shows nothing without its key")
+        locked.logActivity(ActivityType.entries.first(), 10, note = "Typedwhilelocked")
+        processDeath()
+        assertFalse(anywhere("Typedwhilelocked"))
+        assertTrue("Oldclearnote" in assertNotNull(LiveStore.get(context)!!.live.read("heal")), "the old records are still there")
+        processDeath()
+
+        FakeAndroidKeyStore.available = true
+        assertEquals(listOf("Oldclearnote"), healStore(context, widgetStore(context)).data.activities.map { it.note })
+        assertFalse(app.pokeplan.ui.screens.Module.HEAL in lockedModules(context))
+        processDeath()
+        assertFalse(anywhere("Oldclearnote"), "no clear copy is left once they are sealed")
+    }
+
+    @Test fun startingHealFreshOnAnOldInstallSealsTheOldRecordsAndKeepsThem() {
+        anOldInstallWithHealInClear()
+        val live = LiveStore.get(context)!!.live
+        assertFalse(live.seal("heal", 5), "without a key it stays locked")
+        FakeAndroidKeyStore.available = true
+        assertTrue(live.startOver("heal") && live.seal("heal", 6))
+        assertEquals(listOf("Oldclearnote"), healStore(context, widgetStore(context)).data.activities.map { it.note })
+    }
+
+    @Test fun anOldHealFileIsNotCopiedIntoTheDatabaseWithoutTheKey() {
+        val old = File(files, "heal.json").apply { writeText(oldHeal) }
+        FakeAndroidKeyStore.available = false
+        healStore(context, widgetStore(context)).logActivity(ActivityType.entries.first(), 10, note = "Typedwhilelocked")
+        processDeath()
+        assertFalse("Oldclearnote" in databaseBytes())
+        assertEquals(oldHeal, old.readText(), "the old file is not touched")
+
+        FakeAndroidKeyStore.available = true
+        assertEquals(listOf("Oldclearnote"), healStore(context, widgetStore(context)).data.activities.map { it.note })
+    }
+
+    private val careAndLink = setOf(app.pokeplan.ui.screens.Module.CARE, app.pokeplan.ui.screens.Module.LINK)
+    private val oldCare = """{"journalDraft":"Oldcaredraft"}"""
+    private val oldLink = """{"people":[{"id":"p1","name":"Narwhalneighbour"}]}"""
+
+    private fun assertOldCareAndLinkOpen() {
+        val game = widgetStore(context)
+        assertEquals("Oldcaredraft", careStore(context, game).data.journalDraft)
+        assertEquals(listOf("Narwhalneighbour"), linkStore(context, game).data.people.filter { !it.isMe }.map { it.name })
+        assertTrue(lockedModules(context).none { it in careAndLink })
+        assertTrue(careReadable(context))
+    }
+
+    @Test fun aKeyMissingFromTheFirstStartKeepsCareAndLinkLockedAndOffTheDisk() {
+        FakeAndroidKeyStore.available = false
+        val game = widgetStore(context)
+        assertTrue(lockedModules(context).containsAll(careAndLink))
+        assertFalse(careReadable(context))
+        careStore(context, game).write("Typedbeforeanykey")
+        linkStore(context, game).addPerson("Personbeforeanykey")
+        assertEquals(setOf("care", "link"), LiveStore.get(context)!!.live.replaceAll(mapOf("care" to oldCare, "link" to oldLink), 5).toSet())
+        processDeath()
+        for (text in listOf("Typedbeforeanykey", "Personbeforeanykey", "Oldcaredraft", "Narwhalneighbour")) assertFalse(anywhere(text), text)
+
+        FakeAndroidKeyStore.available = true
+        assertEquals(emptyList(), LiveStore.get(context)!!.live.replaceAll(mapOf("care" to oldCare, "link" to oldLink), 6).filter { it in setOf("care", "link") })
+        assertOldCareAndLinkOpen()
+        processDeath()
+        for (text in listOf("Oldcaredraft", "Narwhalneighbour")) assertFalse(anywhere(text), text)
+    }
+
+    @Test fun oldCareAndLinkRecordsInClearWaitForTheKeyThenOpenSealed() {
+        FakeAndroidKeyStore.available = false
+        LiveStore.get(context)!!.live.run {
+            write("care", oldCare, 1); moveCareToTables(2)
+            write("link", oldLink, 1); moveLinkToTables(2)
+        }
+        processDeath()
+        val game = widgetStore(context)
+        assertTrue(lockedModules(context).containsAll(careAndLink))
+        assertEquals("", careStore(context, game).data.journalDraft)
+        assertTrue(linkStore(context, game).data.people.none { it.name == "Narwhalneighbour" })
+        processDeath()
+
+        FakeAndroidKeyStore.available = true
+        assertOldCareAndLinkOpen()
+        processDeath()
+        for (text in listOf("Oldcaredraft", "Narwhalneighbour")) assertFalse(anywhere(text), text)
+    }
+
+    @Test fun oldCareAndLinkFilesWaitForTheKey() {
+        val care = File(files, "care.json").apply { writeText(oldCare) }
+        val link = File(files, "link.json").apply { writeText(oldLink) }
+        FakeAndroidKeyStore.available = false
+        widgetStore(context)
+        processDeath()
+        assertEquals(listOf(oldCare, oldLink), listOf(care, link).map { it.readText() }, "the old files are not touched")
+        for (text in listOf("Oldcaredraft", "Narwhalneighbour")) assertFalse(text in databaseBytes(), text)
+
+        FakeAndroidKeyStore.available = true
+        assertOldCareAndLinkOpen()
+    }
+
     @Test fun careJournalRowsAreSealedOnTheDiskAndFailClosedWithoutTheKey() {
         val game = widgetStore(context)
         val care = careStore(context, game)

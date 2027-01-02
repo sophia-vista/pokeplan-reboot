@@ -130,6 +130,7 @@ class LockedRecordsTest {
         val s = phone(keyed(1))
         val json = RecordRows(s).records("heal_hydration").single().json
         s.careCipher = null; s.healCipher = null; s.linkCipher = null; s.mintCipher = null
+        s.newKey = null
         for (name in documents.keys) assertFalse(s.live.startOver(name), "without a way to make a key nothing moves: $name")
         s.newKey = keyed(2)
         for ((name, text) in documents) {

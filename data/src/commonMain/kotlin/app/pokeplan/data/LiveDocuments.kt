@@ -95,6 +95,23 @@ class LiveDocuments(private val store: DataStore) {
         return true
     }
 
+    fun isSealed(name: String): Boolean = when (name) {
+        CARE -> store.careTables.isSealed()
+        HEAL -> store.healTables.isSealed()
+        LINK -> store.linkTables.isSealed()
+        else -> error("$name is not sealed in place")
+    }
+
+    fun seal(name: String, nowMillis: Long): Boolean {
+        if (isSealed(name)) return true
+        if (cipherFor(name) == null) giveCipher(name, store.newKey?.invoke(name) ?: return false)
+        return when (name) {
+            CARE -> { moveCareToTables(nowMillis); store.careTables.seal(nowMillis) }
+            HEAL -> { moveHealToTables(nowMillis); store.healTables.seal(nowMillis) }
+            else -> { moveLinkToTables(nowMillis); moveLinkPhotosToFiles(nowMillis); store.linkTables.seal(nowMillis) }
+        }
+    }
+
     private fun giveCipher(name: String, cipher: RowCipher) = when (name) {
         MINT -> store.mintCipher = cipher
         HEAL -> store.healCipher = cipher
@@ -408,6 +425,7 @@ class LiveDocuments(private val store: DataStore) {
         val left = listOf(SAVE, CARE, HEAL, MINT, BASE, LINK, NOTES, PLACES).filter { it !in docs && (if (it in NOTES_SEALED) q.liveRead(it).executeAsOneOrNull() != null else read(it) != null || !canOpen(it)) }.toMutableList()
         store.transaction {
             for ((name, json0) in docs - BackupBundle.LAUNCHER) {
+                if (name in SEALED_IN_PLACE && !seal(name, nowMillis)) { left += name; continue }
                 // Notes are kept aside as they are stored, so a copy this phone cannot open is kept too.
                 if (name in NOTES_SEALED) q.liveRead(name).executeAsOneOrNull()?.let { q.liveWrite("$ASIDE$name:$nowMillis", it, nowMillis) }
                 else read(name)?.let { keepAside(name, it, nowMillis) }
@@ -447,6 +465,7 @@ class LiveDocuments(private val store: DataStore) {
         private const val META_IN_USE = "opened"
         private const val IN_USE = "yes"
         const val ASIDE = "aside:"
+        val SEALED_IN_PLACE = setOf("care", "heal", "link")
         const val SAVE = "save"
         const val CARE = "care"
         const val HEAL = "heal"

@@ -155,7 +155,7 @@ class LinkTablesTest {
         s.live.replaceAll(snap, 11)
         assertEquals(1, count(s, "link_note"))
         assertEquals(obj(doc), obj(s.live.read("link")!!))
-        assertTrue(s.live.read("aside:link:11")!!.contains("Zorblax Quux"), "the replaced document is kept aside")
+        assertTrue(s.linkCipher!!.open(s.live.read("aside:link:11")!!)!!.contains("Zorblax Quux"), "the replaced document is kept aside")
     }
 
     @Test
@@ -316,7 +316,7 @@ class LinkTablesTest {
         s.linkTables.write(photoDoc("ph1" to b64(1, 2, 3)))
         s.live.replaceAll(mapOf("link" to photoDoc("ph1" to b64(3, 2, 1))), 5000)
         assertEquals(b64(3, 2, 1), photos(s.linkTables.snapshot()!!).single().dataOf())
-        assertEquals(b64(1, 2, 3), s.live.read("aside:link:5000:photo:0"))
+        assertEquals(b64(1, 2, 3), s.linkCipher!!.open(s.live.read("aside:link:5000:photo:0")!!))
         s.close()
     }
 
@@ -327,8 +327,8 @@ class LinkTablesTest {
         s.linkTables.write(photoDoc("ph1" to b64(1, 2, 3)))
         s.live.replaceAll(mapOf(LiveDocuments.LINK to photoDoc()), 5_000L)
         val aside = assertNotNull(s.db.dataQueries.liveRead("${LiveDocuments.ASIDE}${LiveDocuments.LINK}:5000").executeAsOneOrNull())
-        assertEquals(listOf(""), photos(aside).map { it.dataOf() })
+        assertEquals(listOf(""), photos(s.linkCipher!!.open(aside)!!).map { it.dataOf() })
         s.live.sweepLinkPhotos(emptySet(), 10000, 0)
-        assertEquals(b64(1, 2, 3), s.live.read("aside:link:5000:photo:0"))
+        assertEquals(b64(1, 2, 3), s.linkCipher!!.open(s.live.read("aside:link:5000:photo:0")!!))
     }
 }
