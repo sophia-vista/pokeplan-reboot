@@ -105,10 +105,17 @@ internal fun HomeSheet(model: AppModel, plot: Int, flush: () -> Unit, onMove: ()
         val capacity = SafariFamilies.most(park.level(here.place))
         GroupBox("Family, ${family.animals.size} of $capacity", trail = "Draws ${SafariContinuous.familyPercent(family)}% more") {
             FactRow(SafariFamilies.missing(family)?.let { "${Dex.species(it).name} completes the line" } ?: "Line complete", chevron = true, below = {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) { family.animals.forEach { AnimalFace(it) } }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                    SafariFamilies.faces(family).forEach { (animal, count) ->
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            AnimalFace(animal)
+                            if (count > 1) Text("×$count", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+                        }
+                    }
+                }
             }, onClick = { listing = true })
             NextEvolution(family, { listing = true }) { index, to -> onFamily(family) { model.store.safariEvolve(plot, index, to) } }
-            WeeklyEgg(model, plot, family) { flush(); model.store.safariEgg() }
+            NextEgg(model, plot, family) { flush(); model.store.safariEgg() }
             val needs = minOf(family.fed, family.clean, family.cared, family.enriched)
             FactRow("Care, $needs of ${SafariFamilies.CARE_MAX}", "Helping trains your staff", action = "Help out".takeIf { needs < SafariFamilies.CARE_MAX }, onClick = if (needs < SafariFamilies.CARE_MAX) ({
                 flush()
@@ -187,16 +194,17 @@ private fun NextEvolution(family: SafariFamily, onList: () -> Unit, onEvolve: (I
 private fun minutes(done: Long, of: Long): String = "${done / MINUTE_MILLIS} of ${of / MINUTE_MILLIS} min"
 
 @Composable
-private fun WeeklyEgg(model: AppModel, plot: Int, family: SafariFamily, onTake: () -> Unit) {
+private fun NextEgg(model: AppModel, plot: Int, family: SafariFamily, onTake: () -> Unit) {
     val park = model.data.world.safari
     val egg = park.egg
+    val left = Safari.eggsLeft(park, model.store.today.toEpochDays().toLong())
     when {
         egg?.plot == plot -> PixelButton("Take the egg", onTake, Modifier.fillMaxWidth(), color = Pixel.Green)
-        egg != null -> FactRow("Weekly egg", value = "In another home")
-        model.store.weekStart.toEpochDays() < park.eggWeek + Safari.WEEK_DAYS -> FactRow("Weekly egg", value = "Next week")
+        egg != null -> FactRow("Next egg", value = "One waits in another home")
+        left == 0 -> FactRow("Next egg", value = "Tomorrow")
         else -> {
             val done = family.animals.maxOf { SafariFamilies.eggProgress(it) }
-            SafariGauge("Weekly egg", minutes(done, SafariContinuous.EGG_CARE_MILLIS), done / SafariContinuous.EGG_CARE_MILLIS.toFloat())
+            SafariGauge("Next egg, $left left today", minutes(done, SafariContinuous.EGG_CARE_MILLIS), done / SafariContinuous.EGG_CARE_MILLIS.toFloat())
         }
     }
 }

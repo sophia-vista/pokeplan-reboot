@@ -130,9 +130,9 @@ class SafariContinuousTest {
         val home = SafariFamily(listOf(SafariAnimal(32, founder = true, happyMillis = 60_000)))
         val away = SafariContinuous.advance(start.copy(families = mapOf(0 to home)), 3_600_000, false, 700)
         assertEquals(listOf(60_000L, 0L, 0L), away.families.getValue(0).animals.map { SafariFamilies.eggProgress(it) })
-        val almost = SafariContinuous.advance(away, 14 * 60_000L - 1, true, 700)
+        val almost = SafariContinuous.advance(away, 9 * 60_000L - 1, true, 700, 701)
         assertNull(almost.park.egg)
-        assertNotNull(SafariContinuous.advance(almost, 1, true, 700).park.egg)
+        assertNotNull(SafariContinuous.advance(almost, 1, true, 700, 701).park.egg)
     }
 
     @Test
@@ -163,19 +163,23 @@ class SafariContinuousTest {
     }
 
     @Test
-    fun takeHomeEggWaitsAndIsLimitedToOnePerWeek() {
-        val home = SafariFamily(listOf(SafariAnimal(SafariResident.NIDORAN_M.species, founder = true)))
-        val initial = SafariProgress(park, mapOf(0 to home), SafariLive())
-        val almost = SafariContinuous.advance(initial, SafariContinuous.EGG_CARE_MILLIS - 1, true, 700)
+    fun homesTakeTurnsToLeaveSixEggsADay() {
+        fun home(resident: SafariResident) = SafariFamily(listOf(SafariAnimal(resident.species, founder = true)))
+        val initial = SafariProgress(park, mapOf(0 to home(SafariResident.NIDORAN_M), 3 to home(SafariResident.DODUO)), SafariLive())
+        val almost = SafariContinuous.advance(initial, SafariContinuous.EGG_CARE_MILLIS - 1, true, 700, 701)
         assertNull(almost.park.egg)
         assertNull(SafariContinuous.advance(almost, 60_000, false, 700).park.egg)
-        val laid = SafariContinuous.advance(almost, 1, true, 700)
-        assertEquals(SafariResident.NIDORAN_M, assertNotNull(laid.park.egg).resident)
-        assertEquals(laid.park.egg, SafariContinuous.advance(laid, 60_000, true, 707).park.egg)
-        val taken = laid.copy(park = Safari.takeEgg(laid.park, 700))
-        assertNull(SafariContinuous.advance(taken, 1, true, 700).park.egg)
-        assertNull(SafariContinuous.advance(taken, 1, true, 693).park.egg)
-        assertNotNull(SafariContinuous.advance(taken, 1, true, 707).park.egg)
+        var state = SafariContinuous.advance(almost, 1, true, 700, 701)
+        assertEquals(state.park.egg, SafariContinuous.advance(state, 60_000, true, 700, 702).park.egg)
+        val from = mutableListOf<Int>()
+        repeat(60) {
+            state.park.egg?.let { egg -> from += egg.plot; state = state.copy(park = Safari.takeEgg(state.park, 700)) }
+            state = SafariContinuous.advance(state, 60_000, true, 700, 701)
+        }
+        assertEquals(listOf(0, 3, 0, 3, 0, 3), from)
+        assertEquals(0, Safari.eggsLeft(state.park, 701))
+        assertNull(SafariContinuous.advance(state, 1, true, 700, 700).park.egg)
+        assertNotNull(SafariContinuous.advance(state, 1, true, 700, 702).park.egg)
     }
 
     @Test
@@ -183,9 +187,9 @@ class SafariContinuousTest {
         val first = SafariFamily(listOf(SafariAnimal(32, founder = true, happyMillis = 60_000)))
         val second = SafariFamily(listOf(SafariAnimal(84, founder = true, happyMillis = 120_000)))
         val start = SafariProgress(park, mapOf(0 to first, 3 to second), SafariLive())
-        val whole = SafariContinuous.advance(start, 15 * 60_000L, true, 700)
+        val whole = SafariContinuous.advance(start, 15 * 60_000L, true, 700, 701)
         var split = start
-        repeat(15) { split = SafariContinuous.advance(split, 60_000L, true, 700) }
+        repeat(15) { split = SafariContinuous.advance(split, 60_000L, true, 700, 701) }
         assertEquals(3, whole.park.egg?.plot)
         assertEquals(whole, split)
     }

@@ -123,6 +123,9 @@ data class SafariPark(
     val wish: SafariWish = SafariWish(SafariWishKind.HAPPY, count = 1),
     val egg: SafariEgg? = null,
     val eggWeek: Long = 0,
+    val eggDate: Long = 0,
+    val eggsToday: Int = 0,
+    val eggPlot: Int = -1,
     val jobs: Map<SafariWorker, Int> = emptyMap(),
     val grown: Set<SafariResident> = emptySet(),
     val happyDays: Map<SafariResident, Int> = emptyMap(),
@@ -199,6 +202,7 @@ object Safari {
     const val GUESTS_LEAST = 4
     const val GUESTS_MOST = 20
     const val EGG_DAYS = 3
+    const val EGGS_A_DAY = 6
     const val WEEK_DAYS = 7
     const val SHINY_MINUTES = 60
     const val SHINY_GROWTH = 0.005
@@ -497,6 +501,12 @@ object Safari {
             prize = prize, rides = rides, mew = mew,
         )
         return after.copy(wish = nextWish(after)) to day.copy(books = books)
+    }
+
+    fun eggsLeft(park: SafariPark, date: Long): Int = when {
+        date > park.eggDate -> EGGS_A_DAY
+        date < park.eggDate -> 0
+        else -> (EGGS_A_DAY - park.eggsToday).coerceAtLeast(0)
     }
 
     fun takeEgg(park: SafariPark, week: Long): SafariPark = park.egg?.let { park.copy(egg = null, eggWeek = maxOf(it.week, week, park.eggWeek)) } ?: park

@@ -63,6 +63,7 @@ import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.world.Safari
 import app.pokeplan.world.SafariCourier
+import app.pokeplan.world.SafariFamilies
 import app.pokeplan.world.SafariFamily
 import app.pokeplan.world.SafariPark
 import app.pokeplan.world.SafariPlace
@@ -436,7 +437,7 @@ private fun DrawScope.park(
     park.plots.forEach { (plot, here) ->
         val resident = here.resident
         if (resident != null) {
-            val animals = families[plot]?.animals.orEmpty()
+            val animals = families[plot]?.let(SafariFamilies::faces).orEmpty().map { it.first }
             animals.forEachIndexed { who, animal ->
                 val rides = who == 0 && resident in riders
                 val place = if (rides && !still) rideAt(plot, clock).let { (at, right) -> Pose(at.x, at.y, if (right) 1f else -1f) }

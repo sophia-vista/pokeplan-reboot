@@ -33,7 +33,7 @@ fun GameStore.transferMany(ids: Collection<String>): Int {
     }
 }
 
-private val GAME_ORIGINS = setOf(Origin.How.RESCUE_BASE, Origin.How.DEEP_DIVE, Origin.How.CHALLENGER)
+private val GAME_ORIGINS = setOf(Origin.How.RESCUE_BASE, Origin.How.DEEP_DIVE, Origin.How.CHALLENGER, Origin.How.SAFARI_EGG)
 
 fun AppData.transferQuote(p: OwnedPokemon): TransferQuote = Transfer.quote(p, origins[p.id]?.how in GAME_ORIGINS)
 

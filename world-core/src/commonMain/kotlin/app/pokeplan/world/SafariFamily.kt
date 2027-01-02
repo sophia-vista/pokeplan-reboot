@@ -140,6 +140,12 @@ object SafariFamilies {
         else -> 8
     }
 
+    private fun alike(a: SafariAnimal, b: SafariAnimal): Boolean = !a.special && !b.special && a.species == b.species && a.shiny == b.shiny
+
+    fun faces(family: SafariFamily): List<Pair<SafariAnimal, Int>> = family.animals
+        .filterIndexed { i, animal -> family.animals.take(i).none { alike(it, animal) } }
+        .map { animal -> animal to if (animal.special) 1 else family.animals.count { alike(it, animal) } }
+
     fun most(level: Int): Int = if (level >= Safari.LEVEL_MOST) MOST else capacity(level)
 
     private fun canBear(family: SafariFamily, level: Int, shiny: Boolean): Boolean {
@@ -186,7 +192,7 @@ object SafariFamilies {
         return state
     }
 
-    fun eggProgress(animal: SafariAnimal): Long = animal.eggMillis ?: minOf(animal.happyMillis, SafariContinuous.EGG_CARE_MILLIS)
+    fun eggProgress(animal: SafariAnimal): Long = minOf(animal.eggMillis ?: animal.happyMillis, SafariContinuous.EGG_CARE_MILLIS)
 
     fun advance(family: SafariFamily, level: Int, millis: Long, active: Boolean, automatic: Set<SafariCare> = emptySet(), countsForEgg: Boolean = active, seed: Long = 0): SafariFamily {
         if (!active || millis <= 0) return family

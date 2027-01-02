@@ -135,6 +135,16 @@ class SafariFamilyTest {
     }
 
     @Test
+    fun facesGroupOrdinaryDuplicatesButShowEveryShinyAndVisitor() {
+        val family = SafariFamily(listOf(
+            SafariAnimal(37, founder = true), SafariAnimal(37), SafariAnimal(38), SafariAnimal(37, shiny = true), SafariAnimal(37, shiny = true),
+            SafariAnimal(37, form = "vulpix-alola"), SafariAnimal(37),
+        ))
+        assertEquals(listOf(3, 1, 1, 1, 1), SafariFamilies.faces(family).map { it.second })
+        assertEquals(family.animals.size, SafariFamilies.faces(family).sumOf { it.second })
+    }
+
+    @Test
     fun offersKeepOneOfEachStageEvenAfterEvolutionAndLegacyOffers() {
         val family = SafariFamily(listOf(
             SafariAnimal(34, founder = true),
