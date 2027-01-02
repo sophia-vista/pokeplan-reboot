@@ -97,6 +97,9 @@ private const val LEAVE_SPEED = 60f
 private const val RIDE_LIFT = 14f
 private const val RIDE_SPEED = 30f
 private const val RIDE_MARGIN = 14f
+private const val RIDE_LANE = 4.8f
+private const val BEHIND_TOP = 30f
+private const val BEHIND_SHARE = 0.3f
 
 internal class SafariGuestFriend(val species: Int, val from: String)
 private const val GUEST_GAP = 18f
@@ -114,7 +117,7 @@ private val CALLERS = listOf(25, 39, 52, 175, 194, 1, 35, 4, 172, 7)
 private val FACINGS = listOf(SpriteAction.IDLE, SpriteAction.WALK_SIDE, SpriteAction.WALK_DOWN, SpriteAction.WALK_UP)
 
 private val THING_SPOTS = listOf(1.8f, 4.5f, 7.2f)
-private const val TOY_SPOT = 1.6f
+private const val TOY_SPOT = 0.9f
 private val EMOTES = listOf("alert", "smile", "wonder")
 
 private val safariArt = BitmapCache(12 * 1024 * 1024)
@@ -300,8 +303,10 @@ internal fun rideAt(plot: Int, seconds: Float): Pair<Offset, Boolean> {
     val from = (left(plot) + 1) * CELL + RIDE_MARGIN
     val wide = (HOME_WIDTH - 2) * CELL - 2 * RIDE_MARGIN
     val gone = (seconds * RIDE_SPEED).mod(2 * wide)
-    return Offset(from + if (gone < wide) gone else 2 * wide - gone, (top(plot) + 4f) * CELL) to (gone < wide)
+    return Offset(from + if (gone < wide) gone else 2 * wide - gone, (top(plot) + RIDE_LANE) * CELL) to (gone < wide)
 }
+
+internal fun behindRide(plot: Int, y: Float): Float = top(plot) * CELL + BEHIND_TOP + (y - (top(plot) + 2) * CELL) * BEHIND_SHARE
 
 private fun formOf(park: SafariPark, resident: SafariResident): Int = Dex.defaultForm(Safari.species(park, resident)).id
 
@@ -433,8 +438,9 @@ private fun DrawScope.park(
             val animals = families[plot]?.let(SafariFamilies::faces).orEmpty().map { it.first }
             animals.forEachIndexed { who, animal ->
                 val rides = who == 0 && resident in riders
-                val place = if (rides && !still) rideAt(plot, clock).let { (at, right) -> Pose(at.x, at.y, if (right) 1f else -1f) }
+                val place = if (rides) rideAt(plot, if (still) 0f else clock).let { (at, right) -> Pose(at.x, at.y, if (right) 1f else -1f) }
                 else resting(plot, who, animals.size, walks[resident].takeIf { who == 0 }, clock, still)
+                    ?.let { if (who > 0 && resident in park.rides) Pose(it.x, behindRide(plot, it.y), it.dx, it.dy * BEHIND_SHARE) else it }
                 place?.let { pose ->
                     mon(animal.look.id, animal.shiny, pose, who * 0.4f)
                     if (rides) caller(plot.toLong(), pose, RIDE_LIFT)
