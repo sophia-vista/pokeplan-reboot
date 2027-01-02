@@ -1,5 +1,6 @@
 package app.pokeplan.data
 
+import app.cash.sqldelight.db.QueryResult
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -18,12 +19,24 @@ class PokemonTables(private val store: DataStore) {
     private val q get() = store.db.dataQueries
     private val rows = RecordRows(store)
 
+    private class Kept(val turn: Long, val dataVersion: Long, val records: Map<String, OwnedPokemonRecord>)
+
+    @Volatile private var kept: Kept? = null
+    @Volatile private var turn = 0L
+
+    internal fun changed() { turn++ }
+
+    private fun dataVersion(): Long =
+        store.driver.executeQuery(null, "PRAGMA data_version", { c -> QueryResult.Value(if (c.next().value) c.getLong(0) else null) }, 0).value ?: -1L
+
+    private fun known(): Map<String, OwnedPokemonRecord>? = kept?.takeIf { it.turn == turn && it.dataVersion == dataVersion() }?.records
+
     fun isActive(): Boolean = q.meta(META_POKEMON_TABLES).executeAsOneOrNull() == ACTIVE
 
     fun split(document: JsonObject): Pair<JsonObject, JsonObject> =
         JsonObject(document.filterKeys { it in PART_FIELDS }) to JsonObject(document.filterKeys { it !in PART_FIELDS })
 
-    fun write(part: JsonObject, rest: JsonObject, nowMillis: Long, opening: Boolean = false) {
+    fun write(part: JsonObject, rest: JsonObject, nowMillis: Long, opening: Boolean = false) = store.db.transaction {
         val player = part["player"] as? JsonObject ?: JsonObject(emptyMap())
         val owned = (player["pokemon"] as? JsonArray).orEmpty().map { it as? JsonObject ?: throw SaveNotRepresentableException("a Pokémon is not an object") }
         val ids = owned.map { it.text("id") ?: throw SaveNotRepresentableException("a Pokémon has no id") }
@@ -59,7 +72,8 @@ class PokemonTables(private val store: DataStore) {
 
         val favorites = part.textList("favorites").toSet()
         val origins = part["origins"] as? JsonObject ?: JsonObject(emptyMap())
-        val have = store.pokemon.all().associateBy { it.id }
+        val have = known() ?: store.pokemon.all().associateBy { it.id }
+        changed()
         val positions = positionsFor(ids, have)
         val wanted = owned.mapIndexed { i, o -> record(o, positions[i], ids[i] in favorites, origins[ids[i]] as? JsonObject) }
         for (gone in have.keys - idSet) q.releasePokemon(gone)
@@ -85,6 +99,8 @@ class PokemonTables(private val store: DataStore) {
         val counts = ((player["inventory"] as? JsonObject)?.get("counts") as? JsonObject).orEmpty().mapValues { (_, v) -> (v as? JsonPrimitive)?.longOrNull ?: throw SaveNotRepresentableException("a Bag count is not a number") }
         if (!opening) settleNotes(rest["ledgerNotes"], nowMillis)
         settleChange(coins, counts, nowMillis, opening, rest["pokeMigration"])
+        val next = Kept(turn, dataVersion(), wanted.associateBy { it.id })
+        afterCommit { kept = next }
     }
 
     private fun settleNotes(notes: JsonElement?, nowMillis: Long) {
@@ -165,6 +181,7 @@ class PokemonTables(private val store: DataStore) {
     }
 
     fun clear() {
+        changed()
         store.transaction {
             for (id in store.pokemon.all().map { it.id }) q.releasePokemon(id)
             for (kind in DexKind.entries) writeDex(kind, emptySet())
