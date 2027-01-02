@@ -89,7 +89,7 @@ internal fun SafariNeeds(park: SafariPark, plot: Int, resident: SafariResident, 
     SafariNeed.entries.forEach { need ->
         val on = need in great
         val detail = when (need) {
-            SafariNeed.MEALS -> comfort.meal?.takeIf { comfort.mealMillis > 0 }?.let { "${it.label}${if (on) ", a favourite" else ""}, ${left(comfort.mealMillis)}" } ?: "Chansey's usual"
+            SafariNeed.MEALS -> comfort.meal?.takeIf { comfort.mealMillis > 0 }?.let { "${it.label}, ${left(comfort.mealMillis)}" } ?: "Chansey's usual"
             SafariNeed.HOME -> "${SafariComforts.liked(park, resident)} of ${SafariComforts.slots(park, resident)} things it likes"
             SafariNeed.FRIENDS -> if (Safari.hasFriend(park, plot)) "${friend.name} lives next door" else if (on) "The whole family is here" else "Misses ${friend.name}"
             SafariNeed.PLAY -> comfort.toy?.let { if (on) "${it.label}, ${left(comfort.toyMillis)}" else "Tired of the ${it.label.lowercase()}" } ?: "Nothing to play with"
@@ -167,7 +167,7 @@ internal fun ThingsSheet(park: SafariPark, plot: Int, resident: SafariResident, 
         var picked by remember(resident) {
             mutableStateOf(
                 if (toys) SafariThing.toys.firstOrNull { it in park.things && it != comfort.toy } ?: SafariThing.toys.first { it !in park.things }
-                else SafariThing.decor.filter { SafariComforts.likes(resident, it) && it !in comfort.things }.minByOrNull { it.price } ?: SafariThing.decor.first(),
+                else SafariThing.decor.filter { SafariComforts.likes(resident, it) && it !in comfort.things }.minByOrNull { it.price } ?: comfort.things.first(),
             )
         }
         ResidentVoice(park, plot, resident, SafariVoice.hope(park, resident, if (toys) SafariNeed.PLAY else SafariNeed.HOME).takeIf { (if (toys) SafariNeed.PLAY else SafariNeed.HOME) !in SafariComforts.great(park, plot) } ?: SafariVoice.says(park, plot, resident))
@@ -180,8 +180,7 @@ internal fun ThingsSheet(park: SafariPark, plot: Int, resident: SafariResident, 
                 thing.toy && thing == comfort.toy -> if (comfort.toyMillis > 0) "Playing" else "Tired of it"
                 thing !in park.things -> safariMoney(thing.price)
                 thing.toy -> "Ready"
-                SafariComforts.likes(resident, thing) -> "Likes it"
-                else -> "Not its style"
+                else -> "Likes it"
             }
             SafariTile(thing.label, note, thing == picked, modifier, { picked = thing }) { SafariArt(thing.art, Sizes.IconL) }
         }
@@ -190,8 +189,7 @@ internal fun ThingsSheet(park: SafariPark, plot: Int, resident: SafariResident, 
             Shelf(SafariThing.toys)
         } else {
             WorldHead("Around the home, ${comfort.things.size} of ${SafariComforts.slots(park, resident)}")
-            val (liked, others) = SafariThing.decor.partition { SafariComforts.likes(resident, it) }
-            Shelf(liked + others)
+            Shelf(SafariThing.decor.filter { SafariComforts.likes(resident, it) || it in comfort.things })
         }
         val thing = picked
         val owned = thing in park.things

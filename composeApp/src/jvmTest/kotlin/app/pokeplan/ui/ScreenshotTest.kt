@@ -1458,7 +1458,7 @@ class ScreenshotTest {
         safariShot("safari-toys-dark", store, interact = pressing("Doduo's home", "Play"))
         safariShot("safari-things-dark", store, interact = pressing("Paras's home", "0 of 1 things it likes"))
         safariShot("safari-things-out-dark", store, verify = { assertTrue(says(it, "Loves it")) }, interact = pressing("Paras's home", "0 of 1 things it likes", "Get Big bush"))
-        safariShot("safari-picnic-dark", store, verify = { assertTrue(says(it, "On now")) }, interact = pressing("Nidoran's home", "Start"))
+        safariShot("safari-picnic-dark", store, verify = { assertTrue(says(it, "On now")) }, interact = pressing("Nidoran♂'s home", "Start"))
     }
 
     @Test
