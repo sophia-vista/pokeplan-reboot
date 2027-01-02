@@ -5,12 +5,13 @@ import java.io.File
 import java.sql.DriverManager
 import java.sql.SQLException
 import java.util.Properties
+import javax.crypto.KeyGenerator
 
 object JvmDatabase {
     fun open(path: String? = null): DataStore {
         val props = Properties().apply { setProperty("foreign_keys", "true") }
         val driver = if (path == null) JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY, props) else JdbcSqliteDriver("jdbc:sqlite:$path", props)
-        return try { DataStore.open(driver) } catch (t: Throwable) { runCatching { driver.close() }; throw t }
+        return try { DataStore.open(driver).also { it.newKey = { name -> AesGcmCipher(KeyGenerator.getInstance("AES").apply { init(256) }.generateKey(), "pokelife-$name") } } } catch (t: Throwable) { runCatching { driver.close() }; throw t }
     }
 }
 

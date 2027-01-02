@@ -174,7 +174,7 @@ class HealTablesTest {
         heal.logDrink(500)
         s.live.replaceAll(snap, 11)
         assertEquals(0, healOn(s, g).data.hydration.size)
-        assertTrue(s.live.read("aside:heal:11")!!.contains("hydration"))
+        assertTrue(s.healCipher!!.open(s.live.read("aside:heal:11")!!)!!.contains("hydration"))
     }
 
     @Test
