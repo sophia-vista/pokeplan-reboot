@@ -45,6 +45,12 @@ object SafariFamilies {
         }
     }
 
+    fun complete(family: SafariFamily): Boolean {
+        val here = family.animals.map { it.species }.toSet()
+        fun grownFrom(species: Int): Boolean = species in here && Dex.evolutionsFrom(species).let { next -> next.isEmpty() || next.any { grownFrom(it.to) } }
+        return here.isNotEmpty() && grownFrom(Dex.lineRoot(here.first()))
+    }
+
     fun roster(family: SafariFamily?) = family?.animals?.map { it.copy(happyMillis = 0, eggMillis = null) }
 
     fun record(park: SafariPark, families: Map<Int, SafariFamily>): SafariPark {

@@ -158,7 +158,7 @@ private fun ContinuousSafari(model: AppModel, onBack: () -> Unit) {
         snapshotFlow { clock.value }.collect { seconds ->
             val current = model.store.data.world.safariLive ?: return@collect
             val elapsed = ((seconds - counted.floatValue) * 1000).toLong()
-            if (elapsed >= 10_000 || current.open && elapsed >= SafariContinuous.ARRIVAL_INTERVAL - current.arrivalMillis) flush()
+            if (elapsed >= 10_000 || current.open && elapsed >= SafariContinuous.interval(model.store.data.world.safari, model.store.data.world.safariFamilies.orEmpty(), true) - current.arrivalMillis) flush()
         }
     }
 
@@ -230,7 +230,7 @@ private fun ContinuousSafari(model: AppModel, onBack: () -> Unit) {
                             SafariLines {
                                 BookLine("Reputation", if (nextFame != null) "${park.fame} of $nextFame" else "All stars")
                                 BookLine("Entry", "${Safari.ticket(park)}")
-                                if (live.guests > 0) BookLine("Last guest after costs", safariMoney(park.lastNet / 4))
+                                BookLine("Income a minute", safariMoney(SafariContinuous.incomePerMinute(park, families, live)))
                                 BookLine("Staff bonus", "+${SafariContinuous.staffBonus(park)}%")
                             }
                         }
