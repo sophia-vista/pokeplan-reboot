@@ -17,6 +17,7 @@
 - For gameplay use `game-rules`, for art use `game-assets`, for screens use `compose-ui` and `spacing-system`. Before picking backlog work check `parallel-sessions`. The release and UI audit procedures live in `.claude/commands/`.
 - Claude-specific models, hooks and named agents apply only in Claude Code. In Codex, work directly unless delegation is authorized. Keep game decisions and final review in the main session.
 - In a fresh Codex Linux environment needing Android builds, run `bash tools/setup-cloud.sh` from the checkout (see README for side effects). Claude remote sessions use the startup hook instead. Skip setup for documentation work.
+- Turn on the quick push checks once for each clone: `git config core.hooksPath .githooks`.
 - Run targeted tests with `./gradlew :<module>:jvmTest --tests '<pattern>' --console=plain`. Before merging run `./gradlew gate --continue --console=plain`. Redirect long output to a log and preserve the exit status. Report the first failure and log path.
 - Respect the assigned branch. Never force-push, push directly to main, hard-reset to origin/main, or read SQLDelight database snapshots or kotlin-js-store/yarn.lock. Follow the active environment's authorization rules for publishing, merging and remote claims.
 
