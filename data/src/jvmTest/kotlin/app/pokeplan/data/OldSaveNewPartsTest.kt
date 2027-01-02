@@ -12,7 +12,6 @@ import app.pokeplan.core.pokemon.LevelPlan
 import app.pokeplan.world.Lookouts
 import app.pokeplan.world.WorldLayer
 import app.pokeplan.world.WorldRegions
-import kotlinx.datetime.TimeZone
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -34,7 +33,7 @@ class OldSaveNewPartsTest {
 
     private val clock = object : Clock { override fun nowMillis() = 1_799_000_000_000L }
 
-    private fun game(s: DataStore) = GameStore(Tables(s.live), clock, TimeZone.UTC, Random(7))
+    private fun game(s: DataStore) = GameStore(Tables(s.live), clock, rng = Random(7))
 
     private fun richOldSave(): String {
         val doc = Json.parseToJsonElement(javaClass.getResource("/fixtures/0.123.0/main-heavy-70-days.json")!!.readText()) as JsonObject

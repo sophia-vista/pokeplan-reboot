@@ -1,5 +1,7 @@
 package app.pokeplan.platform
 
+import app.pokeplan.data.readAtMost
+
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -74,11 +76,13 @@ class AndroidNoteFiles(private val activity: ComponentActivity) : NoteFiles {
             require(uri.scheme == "content")
             val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
                 ?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: "Shared note.md"
-            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readNBytes(MAX_ZIP_BYTES + 1) }
+            val zipped = name.endsWith(".zip", true)
+            val limit = if (zipped) MAX_ZIP_BYTES else MAX_BYTES
+            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readAtMost(limit + 1) }
             when {
                 bytes == null -> emptyList<NoteFile>() to "That file could not be opened."
-                bytes.size > (if (name.endsWith(".zip", true)) MAX_ZIP_BYTES else MAX_BYTES) -> emptyList<NoteFile>() to "That file is too big to import."
-                name.endsWith(".zip", true) -> unzip(bytes)
+                bytes.size > limit -> emptyList<NoteFile>() to "That file is too big to import."
+                zipped -> unzip(bytes)
                 else -> listOf(NoteFile(name, bytes.decodeToString(throwOnInvalidSequence = true))) to null
             }
         } catch (e: CharacterCodingException) {
@@ -95,7 +99,7 @@ class AndroidNoteFiles(private val activity: ComponentActivity) : NoteFiles {
                     val entry = zip.nextEntry ?: break
                     val attached = entry.name.startsWith(ATTACHMENTS)
                     if (entry.isDirectory || (!attached && ENDINGS.none { entry.name.endsWith(it, true) })) continue
-                    val data = zip.readNBytes(MAX_ZIP_BYTES - total + 1)
+                    val data = zip.readAtMost(MAX_ZIP_BYTES - total + 1)
                     total += data.size
                     if (total > MAX_ZIP_BYTES || out.size >= MAX_FILES) return emptyList<NoteFile>() to "That zip is too big to import."
                     out += if (attached) NoteFile(entry.name, "", data) else NoteFile(entry.name, data.decodeToString())

@@ -83,6 +83,12 @@ class QuickAddTest {
     }
 
     @Test
+    fun tonightAfterDueOnlySetsTheDeadline() {
+        assertEquals(parse("Pay rent due today"), parse("Pay rent due tonight"))
+        assertEquals(parse("Pay rent by today 9pm"), parse("Pay rent by tonight 9pm"))
+    }
+
+    @Test
     fun tonightIsAnEveningTask() {
         val r = parse("Laundry tonight")
         assertEquals(monday, r.planned)

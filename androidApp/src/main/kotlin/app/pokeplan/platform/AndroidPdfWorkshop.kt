@@ -1,5 +1,7 @@
 package app.pokeplan.platform
 
+import app.pokeplan.data.readAtMost
+
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
@@ -49,7 +51,7 @@ class AndroidPdfWorkshop(private val activity: ComponentActivity) : PdfWorkshop 
     private fun read(uri: Uri): Pair<PdfText?, String?> = try {
         val name = activity.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
             ?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: "Document.pdf"
-        val bytes = activity.contentResolver.openInputStream(uri)?.use { it.readNBytes(MAX_BYTES + 1) }
+        val bytes = activity.contentResolver.openInputStream(uri)?.use { it.readAtMost(MAX_BYTES + 1) }
         when {
             bytes == null -> null to "That file could not be opened."
             bytes.size > MAX_BYTES -> null to "That PDF is over 30 MB, which is too big."

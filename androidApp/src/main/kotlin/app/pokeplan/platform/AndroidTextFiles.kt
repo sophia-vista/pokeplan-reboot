@@ -1,5 +1,7 @@
 package app.pokeplan.platform
 
+import app.pokeplan.data.readAtMost
+
 import app.pokeplan.app.platform.TextFileChooser
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -32,7 +34,7 @@ class AndroidTextFiles(private val activity: ComponentActivity) : TextFileChoose
     private fun read(uri: Uri): Triple<String?, String?, String?> = try {
         val name = activity.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
         val limit = MAX_CHARS * 2 + 1
-        val bytes = activity.contentResolver.openInputStream(uri)?.use { it.readNBytes(limit) } ?: return Triple(null, null, "That file could not be opened.")
+        val bytes = activity.contentResolver.openInputStream(uri)?.use { it.readAtMost(limit) } ?: return Triple(null, null, "That file could not be opened.")
         if (bytes.size >= limit) Triple(name, null, "That file is too big to import.")
         else {
             val decoder = Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT)

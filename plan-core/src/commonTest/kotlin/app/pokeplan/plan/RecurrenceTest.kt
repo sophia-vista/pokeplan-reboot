@@ -81,6 +81,8 @@ class RecurrenceTest {
     @Test
     fun yearlyKeepsLeapDaysSensible() {
         val r = Recurrence(Repeat.Yearly(), d(2024, 2, 29))
+        val longSeries = r.copy(end = RepeatEnd.After(200))
+        assertEquals(listOf(d(2223, 2, 28)), longSeries.occurrences(d(2223, 1, 1), d(2225, 1, 1)))
         assertEquals(listOf(d(2024, 2, 29), d(2025, 2, 28), d(2026, 2, 28), d(2027, 2, 28), d(2028, 2, 29)), dates(r, d(2024, 1, 1), d(2028, 12, 31)))
         assertEquals(listOf(d(2024, 2, 29), d(2026, 2, 28)), dates(Recurrence(Repeat.Yearly(2), d(2024, 2, 29)), d(2024, 1, 1), d(2027, 1, 1)))
     }
