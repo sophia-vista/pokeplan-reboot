@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,7 +68,7 @@ private fun StarRow(stars: Int, spoken: String, on: Color, off: Color, of: Int =
 private const val FAINT = 0.35f
 
 @Composable
-private fun MoodBar(mood: Int) {
+internal fun MoodBar(mood: Int) {
     Row(Modifier.semantics { contentDescription = "Mood $mood of ${Safari.MOOD_MOST}" }, horizontalArrangement = Arrangement.spacedBy(Spacing.Tight)) {
         repeat(Safari.MOOD_MOST) { i -> Box(Modifier.size(Spacing.L, Spacing.S).background(if (i >= mood) Pixel.Border else if (mood >= Safari.HAPPY) Pixel.Green else Pixel.Warning)) }
     }
@@ -81,20 +79,10 @@ private fun ResidentFace(park: SafariPark, resident: SafariResident) =
     Portrait(Dex.defaultForm(Safari.species(park, resident)).id, resident in park.shiny, "", size = pagePortraitSize())
 
 @Composable
-internal fun SafariChoices(park: SafariPark, plot: Int, modifier: Modifier, onClose: () -> Unit, onPick: ((SafariPark) -> SafariPark) -> Unit) {
+internal fun SafariChoices(park: SafariPark, plot: Int, onPick: ((SafariPark) -> SafariPark) -> Unit) {
     val here = park.plots[plot]
-    fun price(cost: Int, stars: Int): String = if (park.stars < stars) "At $stars ${if (stars == 1) "star" else "stars"}" else "$cost"
-    Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = Spacing.L, vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
-            Text("Choose a resident", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            PixelButton("Close", onClose, color = Pixel.InkSoft, compact = true)
-        }
-        here?.place?.let { place ->
-            Safari.levelPrice(park, place)?.let { cost ->
-                val ready = park.money >= cost && park.stars >= Safari.levelStars(park, place)
-                FactRow("Nicer ${place.label.lowercase()}", action = "Improve $cost".takeIf { ready }, value = if (ready) "" else price(cost, Safari.levelStars(park, place)), onClick = if (ready) ({ onPick { Safari.improve(it, place) } }) else null)
-            }
-        }
+    fun price(cost: Int, stars: Int): String = if (park.stars < stars) "At $stars ${if (stars == 1) "star" else "stars"}" else safariMoney(cost)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
         val team = park.team.filter { it != here?.resident }
         val owned = park.team.map { it.line }.toSet()
         val (unlocked, locked) = SafariResident.invitations.filterNot { it in owned }.partition { park.stars >= it.stars }
@@ -114,7 +102,7 @@ internal fun SafariChoices(park: SafariPark, plot: Int, modifier: Modifier, onCl
             if (have > 0) FactRow(place.label, value = if (park.plots.values.count { it.place == place } < have) "Settle in" else "Move here", onClick = { onPick { Safari.setUp(it, place, plot) } })
             Safari.placePrice(park, place)?.let { cost ->
                 val ready = park.money >= cost && park.stars >= place.stars
-                FactRow(if (have > 0) "Another ${place.label.lowercase()}" else place.label, if (place == SafariPlace.STALL) "Guests buy lunch" else "Draws more guests", action = "Build $cost".takeIf { ready }, value = if (ready) "" else price(cost, place.stars), onClick = if (ready) ({ onPick { Safari.build(it, place, plot) } }) else null)
+                FactRow(if (have > 0) "Another ${place.label.lowercase()}" else place.label, if (place == SafariPlace.STALL) "Guests buy lunch" else "Draws more guests", action = "Build ${safariMoney(cost)}".takeIf { ready }, value = if (ready) "" else price(cost, place.stars), onClick = if (ready) ({ onPick { Safari.build(it, place, plot) } }) else null)
             }
         }
         @Composable

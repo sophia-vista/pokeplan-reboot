@@ -1,5 +1,6 @@
 package app.pokeplan.world
 
+import kotlin.math.sqrt
 import kotlin.random.Random
 import kotlinx.serialization.Serializable
 
@@ -34,6 +35,10 @@ data class SafariLive(
     val lastReport: SafariReport? = null,
     val staffHundredths: Int = 0,
     val autoOffer: Boolean = false,
+    val clockMillis: Long = 0,
+    val wishDay: Int = 0,
+    val prizeDay: Long = 0,
+    val prizeGuests: Int = 0,
 ) {
     fun migrated(): SafariLive = if (admission != SafariAdmission.SIGHTSEEING) copy(safariPass = true, admission = SafariAdmission.SIGHTSEEING) else this
 }
@@ -68,10 +73,71 @@ object SafariPass {
 }
 
 object SafariContinuous {
-    const val ARRIVAL_INTERVAL = 15_000L
+    const val AWAY_SLOW = 144
+    const val CLOCK_MILLIS = 3 * 60_000L
+    const val GUESTS_PER_FAME = 15L
+    const val PRIZE_GUESTS = 20
+    const val INCOME_MINUTES = 10
+    private const val GUESTS_BASE = 2.0
+    private const val SHOW_PERCENT = 10
+    private const val MEMBER_PERCENT = 10
+    private const val LINE_PERCENT = 25
+    private const val SHINIES_MOST = 3
     const val EGG_CARE_MILLIS = 15 * 60_000L
 
     fun staffBonus(park: SafariPark): Int = SafariWorker.entries.sumOf { Safari.stage(park, it) } * 2
+
+    fun familyPercent(family: SafariFamily): Int =
+        MEMBER_PERCENT * (family.animals.size - 1).coerceAtLeast(0) + if (SafariFamilies.complete(family)) LINE_PERCENT else 0
+
+    fun pull(park: SafariPark, families: Map<Int, SafariFamily>): Double = families.entries.sumOf { (plot, family) ->
+        val home = park.plots[plot]
+        val resident = home?.resident
+        if (resident == null || family.animals.isEmpty()) return@sumOf 0.0
+        Safari.draw(park, resident) * (2 + Safari.mood(park, plot)) / 6.0 * (1.0 + 0.1 * park.level(home.place)) * (100 + familyPercent(family)) / 100
+    }
+
+    fun guestsPerMinute(park: SafariPark, families: Map<Int, SafariFamily>, events: Boolean = true): Double {
+        val shows = SafariPass.shows(park) + minOf(Safari.shinies(park), SHINIES_MOST)
+        val weather = when (if (events) Safari.event(park) else null) {
+            ParkEvent.RAIN -> 0.9
+            ParkEvent.FESTIVAL -> 1.5
+            else -> 1.0
+        }
+        return (GUESTS_BASE + sqrt(pull(park, families))) * (100 + SHOW_PERCENT * shows) / 100 * weather
+    }
+
+    fun interval(park: SafariPark, families: Map<Int, SafariFamily>, active: Boolean): Long =
+        (60_000 / guestsPerMinute(park, families, active)).toLong() * if (active) 1 else AWAY_SLOW
+
+    fun lunches(park: SafariPark, events: Boolean = true): Int {
+        val lunches = park.plots.values.count { it.place == SafariPlace.STALL } * 2
+        return if (events && Safari.event(park) == ParkEvent.PICNIC) lunches * 3 / 2 else lunches
+    }
+
+    fun rides(park: SafariPark): Int = park.rides.count { Safari.offersRides(park, it) } * Safari.RIDE_FARE
+
+    private fun spending(park: SafariPark, events: Boolean): Int = Safari.ticket(park) + lunches(park, events) + rides(park)
+
+    fun incomePerMinute(park: SafariPark, families: Map<Int, SafariFamily>, live: SafariLive, events: Boolean = true): Int {
+        val pass = if (live.safariPass) SafariPass.demandPercent(park, families) / 100.0 * SafariPass.price(park, families) else 0.0
+        return (guestsPerMinute(park, families, events) * (spending(park, events) + pass) * (100 + staffBonus(park)) / 100).toInt()
+    }
+
+    fun wishWaits(progress: SafariProgress): Boolean = progress.park.day > progress.live.wishDay
+
+    fun grant(progress: SafariProgress): SafariProgress {
+        val park = progress.park
+        if (!wishWaits(progress) || !Safari.met(park)) return progress
+        val money = (park.money.toLong() + Safari.wishPays(park)).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        val paid = park.copy(money = money, fame = if (park.fame == Int.MAX_VALUE) park.fame else park.fame + 1)
+        return progress.copy(park = paid.copy(wish = Safari.nextWish(paid)), live = progress.live.copy(wishDay = park.day))
+    }
+
+    private fun toBirth(park: SafariPark, families: Map<Int, SafariFamily>): Long = families.entries.mapNotNull { (plot, family) ->
+        val level = park.plots[plot]?.place?.let(park::level) ?: 0
+        (SafariFamilies.BREEDING_INTERVAL - family.breedingMillis).takeIf { family.animals.isNotEmpty() && family.animals.size < SafariFamilies.capacity(level) && it > 0 }
+    }.minOrNull() ?: Long.MAX_VALUE
 
     fun advance(progress: SafariProgress, millis: Long, active: Boolean, week: Long? = null, date: Long? = null): SafariProgress {
         if (millis <= 0) return progress
@@ -90,7 +156,10 @@ object SafariContinuous {
                     minOf(remaining, SafariFamilies.CARE_INTERVAL - ready.careMillis).takeIf { it > 0 }
                 }.minOrNull() ?: Long.MAX_VALUE
             } else Long.MAX_VALUE
-            val step = minOf(left, toEgg, if (state.live.open) ARRIVAL_INTERVAL - state.live.arrivalMillis else Long.MAX_VALUE)
+            val interval = if (state.live.open) interval(state.park, state.families, active) else Long.MAX_VALUE
+            val toGuest = if (state.live.open) (interval - state.live.arrivalMillis).coerceAtLeast(0) else Long.MAX_VALUE
+            val toClock = if (active) CLOCK_MILLIS - state.live.clockMillis else Long.MAX_VALUE
+            val step = minOf(minOf(left, toEgg, toGuest), toClock, if (state.live.open) toBirth(state.park, state.families) else Long.MAX_VALUE)
             var born = 0
             val families = state.families.mapValues { (plot, family) ->
                 val place = state.park.plots[plot]?.place
@@ -107,7 +176,12 @@ object SafariContinuous {
             left -= step
             if (state.live.open) {
                 state = state.copy(live = state.live.copy(arrivalMillis = state.live.arrivalMillis + step))
-                if (state.live.arrivalMillis == ARRIVAL_INTERVAL) state = arrive(state, date, active)
+                if (state.live.arrivalMillis >= interval) state = arrive(state, date, active)
+            }
+            if (active) {
+                val clock = state.live.clockMillis + step
+                state = if (clock >= CLOCK_MILLIS) state.copy(park = state.park.copy(day = state.park.day + 1), live = state.live.copy(clockMillis = 0))
+                else state.copy(live = state.live.copy(clockMillis = clock))
             }
         }
         if (active && week != null) state = leaveEgg(state, week)
@@ -143,24 +217,17 @@ object SafariContinuous {
         val parkBefore = progress.park
         val demand = if (live.safariPass) SafariPass.demandPercent(parkBefore, progress.families) else 0
         val buysPass = demand > 0 && Random(parkBefore.seed * 41 + guest * 17).nextInt(100) < demand
-        val fare = Safari.ticket(parkBefore) + if (buysPass) SafariPass.price(parkBefore, progress.families) else 0
-        val stalls = parkBefore.plots.values.count { it.place == SafariPlace.STALL } * 2
-        val rides = parkBefore.rides.count { Safari.offersRides(parkBefore, it) } * Safari.RIDE_FARE
-        val baseGross = fare + stalls + rides
+        val baseGross = spending(parkBefore, rewards) + if (buysPass) SafariPass.price(parkBefore, progress.families) else 0
         val bonus = baseGross.toLong() * staffBonus(parkBefore) + live.staffHundredths
         val gross = baseGross + (bonus / 100).toInt()
-        val pay = progress.families.entries.sumOf { (plot, family) ->
-            parkBefore.plots[plot]?.resident?.let { Safari.draw(parkBefore, it) * family.animals.size } ?: 0
-        }
-        val cost = ((pay.toLong() + Safari.upkeep(parkBefore) + 3) / 4).coerceAtMost(gross - 1L).toInt()
-        val net = gross - cost
-        val money = (parkBefore.money.toLong() + net).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        val money = (parkBefore.money.toLong() + gross).coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
         val happy = progress.families.values.any { it.animals.isNotEmpty() && minOf(it.fed, it.clean, it.cared, it.enriched) >= SafariFamilies.CARE_GOOD }
-        val fame = if (happy && guest % 4L == 0L) (parkBefore.fame.toLong() + 1).coerceAtMost(Int.MAX_VALUE.toLong()).toInt() else parkBefore.fame
+        val fame = if (happy && guest % GUESTS_PER_FAME == 0L) (parkBefore.fame.toLong() + 1).coerceAtMost(Int.MAX_VALUE.toLong()).toInt() else parkBefore.fame
         val goodHomes = progress.families.isNotEmpty() && progress.families.values.all {
             it.animals.isNotEmpty() && minOf(it.fed, it.clean, it.cared, it.enriched) >= SafariFamilies.CARE_GOOD
         }
-        val prize = if (rewards && date != null && date > parkBefore.prizeDate && parkBefore.plots.size >= 4 && goodHomes) Safari.prize(parkBefore, date) else null
+        val served = if (!rewards || date == null) live.prizeGuests else if (live.prizeDay == date) minOf(live.prizeGuests + 1, PRIZE_GUESTS) else 1
+        val prize = if (rewards && date != null && served >= PRIZE_GUESTS && date > parkBefore.prizeDate && parkBefore.plots.size >= 4 && goodHomes) Safari.prize(parkBefore, date) else null
         val mew = rewards && !parkBefore.mew && Safari.perfect(parkBefore.copy(fame = fame))
         var families = progress.families
         var caught: Int? = null
@@ -176,7 +243,7 @@ object SafariContinuous {
                 families = families + (plot to SafariFamilies.catch(families.getValue(plot), index))
             }
         }
-        val park = parkBefore.copy(money = money, fame = fame, lastNet = net * 4, idled = 0,
+        val park = parkBefore.copy(money = money, fame = fame, lastNet = incomePerMinute(parkBefore, progress.families, live, events = false) * INCOME_MINUTES, idled = 0,
             prizeDate = if (prize != null) date!! else parkBefore.prizeDate, mew = parkBefore.mew || mew)
         return progress.copy(
             park = park,
@@ -185,8 +252,10 @@ object SafariContinuous {
                 arrivalMillis = 0, guests = guest, passGuests = live.passGuests + if (buysPass) 1 else 0,
                 staffHundredths = (bonus % 100).toInt(),
                 lastCatch = caught ?: live.lastCatch,
-                lastPrize = if (rewards) prize else live.lastPrize,
-                lastMew = if (rewards) mew else live.lastMew,
+                lastPrize = prize ?: live.lastPrize,
+                lastMew = mew || live.lastMew,
+                prizeDay = if (rewards && date != null) date else live.prizeDay,
+                prizeGuests = served,
             ),
             prize = prize ?: progress.prize, mew = progress.mew || mew,
             caught = progress.caught + listOfNotNull(caught),

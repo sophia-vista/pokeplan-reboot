@@ -107,9 +107,8 @@ Checked at 0.525.0. "Not in the app" means the files are in the repository but n
 | `hoenn/` | Secret Base tilesets, 24 room maps, 43 decorations and 32 Berry tree sheets. For places in the life modules | Emerald, `fetch_pret.py` |
 | `hoenn/room/` | Six finished rooms and 42 see-through decorations, for BASE. In the app | `compose_secret_base.py` |
 | `hoenn/plots/` | Five Berry trees (Cheri, Aspear, Pecha, Chesto, Rawst), dirt pile and sprout, for BASE. In the app | `prepare_berry_trees.py` |
-| `world/` town, guild room, summit, cave, café, `map-1` to `map-8` | WORLD pictures and the Mystery Dungeon map in eight stages. `map-9` has the game's own dots and is not used | Owner's rips from Explorers of Sky and Rescue Team by redblueyellow ("no credit needed"); committed crops, no script |
+| `world/` town, guild room, summit, cave, café | WORLD pictures | Owner's rips from Explorers of Sky and Rescue Team by redblueyellow ("no credit needed"); committed crops, no script |
 | `world/fx/` | Four attack effects: hit, welcome, steam, sparkle | The Spriters Resource, Explorers of Sky attack effects |
-| `world/map-kanto`, `-johto`, `-hoenn`, `-sinnoh` | Region maps built from the games' own tiles. Sinnoh's is brightened, cropped and halved, with its cursor tile repainted as route | FireRed, Crystal, Emerald, Platinum; `fetch_<region>_map.py` |
 
 In `hoenn/`, except `room/` and `plots/`: pictures are indexed and palette colour 0 (green) means transparent. Room `tiles.png` holds grey indices to draw with `palettes/NN.pal`. Only `room/` and `plots/` are in the app.
 

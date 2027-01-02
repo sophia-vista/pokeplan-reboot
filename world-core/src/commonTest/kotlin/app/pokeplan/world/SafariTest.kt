@@ -178,77 +178,6 @@ class SafariTest {
         assertTrue(old.jobs.isEmpty() && old.grown.isEmpty() && old.happyDays.isEmpty())
     }
 
-    private fun value(park: SafariPark): Double = Safari.guests(park) * (Safari.ticket(park) + 2.0 * park.plots.values.count { it.place == SafariPlace.STALL }) -
-        Safari.pay(park) - Safari.upkeep(park) + (if (Safari.met(park)) Safari.wishPays(park) else 0) + Safari.homes(park).sumOf { Safari.mood(park, it) } + 3 * park.plots.size
-
-    private fun arrange(start: SafariPark): SafariPark {
-        var park = start
-        repeat(3) {
-            for (plot in 0 until Safari.PLOTS) {
-                val options = listOf(park) + park.team.map { Safari.settleIn(park, it, plot) } + park.built.keys.map { Safari.setUp(park, it, plot) } + (0 until Safari.PLOTS).map { Safari.swap(park, plot, it) }
-                park = options.maxBy(::value)
-            }
-        }
-        return park
-    }
-
-    private fun shop(start: SafariPark, careful: Boolean, random: Random): SafariPark {
-        var park = start
-        while (true) {
-            val free = (0 until Safari.PLOTS).firstOrNull { it !in park.plots } ?: (0 until Safari.PLOTS).random(random)
-            val options = SafariResident.entries.map { Safari.invite(park, it, free) } + SafariPlace.entries.map { Safari.build(park, it, free) } + SafariPlace.homes.map { Safari.improve(park, it) }
-            val bought = options.filter { it.money < park.money }
-            park = (if (careful) bought.minByOrNull { it.money }?.let { arrange(it) } else bought.randomOrNull(random)) ?: return park
-        }
-    }
-
-    private class Run(val park: SafariPark, val finished: Int?, val idle: Int, val stars: List<Int?>, val nets: List<Int>, val eggs: Int, val broke: Int)
-
-    private fun hundred(seed: Long, careful: Boolean, skill: Double): Run {
-        val random = Random(seed)
-        var park = SafariPark(seed = seed)
-        var finished: Int? = null
-        var idle = 0
-        var eggs = 0
-        var dry = 0
-        val stars = MutableList<Int?>(Safari.STAR_FAME.size) { null }
-        val nets = mutableListOf<Int>()
-        repeat(100) { i ->
-            park = shop(park, careful, random)
-            if (careful) park = SafariResident.entries.fold(park, Safari::grow).let(::arrange)
-            val done = park.team.containsAll(SafariResident.invitations) && SafariPlace.entries.all { Safari.placePrice(park, it) == null && Safari.levelPrice(park, it) == null }
-            if (done && finished == null) finished = i + 1
-            if (!done) idle = maxOf(idle, park.money)
-            val (next, day) = Safari.close(park, helped(park, seed * 1_000 + i, skill), 700L + i / 7 * 7, 700L + i)
-            park = next
-            nets += day.books!!.net
-            if (day.books!!.net <= 0) dry++
-            if (park.egg != null) { eggs++; park = Safari.takeEgg(park, 700L + i / 7 * 7) }
-            park.stars.let { s -> for (n in 0 until s) if (stars[n] == null) stars[n] = i + 1 }
-            assertTrue(park.money >= 0)
-        }
-        return Run(park, finished, idle, stars, nets, eggs, dry)
-    }
-
-    @Test
-    fun aHundredDaysNeitherStallNorRunAway() {
-        for ((name, careful, skill) in listOf(Triple("careful", true, 0.5), Triple("careless", false, 0.03))) {
-            val runs = (1L..6L).map { hundred(it, careful, skill) }
-            println(
-                "SAFARI $name: finished ${runs.map { it.finished }} stars ${runs.map { it.stars }} team ${runs.map { it.park.team.size }} net d1-10 ${runs.map { it.nets.take(10).average().toInt() }} " +
-                    "d41-50 ${runs.map { it.nets.subList(40, 50).average().toInt() }} d91-100 ${runs.map { it.nets.takeLast(10).average().toInt() }} money ${runs.map { it.park.money }} idle ${runs.map { it.idle }} eggs ${runs.map { it.eggs }} shiny ${runs.map { it.park.shiny.size }}",
-            )
-            runs.forEach { run ->
-                assertEquals(0, run.broke, "no day ends with nothing earned")
-                assertTrue(run.eggs <= 15)
-                assertTrue(run.idle < 2_000, "there is always something to save for: ${run.idle}")
-                assertTrue(run.nets.max() < 500, "takings stay in bounds")
-                if (careful) assertTrue((run.finished ?: 101) >= 45, "finished on ${run.finished}")
-                assertTrue(run.park.team.size >= if (careful) 18 else 10)
-            }
-        }
-    }
-
     @Test
     fun aThreeStarDayGivesOnePrizeADate() {
         val full = fresh.copy(plots = fresh.plots + (0 until 8).filter { it !in fresh.plots }.associateWith { SafariPlot(SafariPlace.PHOTO) })
@@ -320,7 +249,7 @@ class SafariTest {
 
     @Test
     fun aRideIsBoughtOnceAndPaysWhileHappy() {
-        val park = perfect.copy(money = 1_000)
+        val park = perfect.copy(money = Safari.RIDE_PRICE + 600)
         val ridden = Safari.addRides(park, SafariResident.TAUROS)
         assertEquals(600, ridden.money)
         assertEquals(ridden, Safari.addRides(ridden, SafariResident.TAUROS))

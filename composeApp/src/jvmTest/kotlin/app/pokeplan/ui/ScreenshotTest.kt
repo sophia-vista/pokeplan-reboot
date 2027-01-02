@@ -711,6 +711,16 @@ class ScreenshotTest {
     }
 
     @Test
+    fun worldRegionBanners() {
+        val model = AppModel(started())
+        model.worldSection = app.pokeplan.ui.world.WorldSection.EXPLORE
+        for (layer in app.pokeplan.world.WorldLayer.entries) {
+            model.worldLayer = layer
+            render("world-region-${layer.id}", frames = 40) { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(model) } } }
+        }
+    }
+
+    @Test
     fun worldMapPage() {
         val store = started()
         for (dark in listOf(false, true)) for ((name, taps) in listOf("page" to emptyArray<String>(), "place" to arrayOf("Viridian Forest"), "more" to arrayOf("More in Kanto"), "lookout" to arrayOf("More in Kanto", "Lookout"))) {
@@ -1306,215 +1316,111 @@ class ScreenshotTest {
         render("world-map-unova") { PixelTheme { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { app.pokeplan.ui.world.WorldScreen(map) } } }
     }
 
-    @Test
-    fun worldSafariInvitations() {
-        for (dark in listOf(true, false)) {
-            val park = app.pokeplan.world.SafariPark(money = 150, fame = 6)
-            render("safari-invitations-${if (dark) "dark" else "light"}", height = 2000, frames = 40) {
-                PixelTheme(dark) {
-                    Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
-                        app.pokeplan.ui.world.SafariChoices(park, 1, Modifier.fillMaxSize(), {}) {}
-                    }
-                }
-            }
-        }
+    private fun safariPark(): app.pokeplan.world.SafariPark {
+        fun home(r: app.pokeplan.world.SafariResident) = app.pokeplan.world.SafariPlot(r.home, r)
+        val stall = app.pokeplan.world.SafariPlace.STALL
+        val homes = mapOf(
+            0 to app.pokeplan.world.SafariResident.NIDORAN_M, 1 to app.pokeplan.world.SafariResident.NIDORAN_F, 2 to app.pokeplan.world.SafariResident.DODUO,
+            5 to app.pokeplan.world.SafariResident.PARAS, 6 to app.pokeplan.world.SafariResident.MAGIKARP,
+        )
+        return app.pokeplan.world.SafariPark(
+            seed = 5, day = 4, money = 1_240, fame = 14, team = homes.values.toSet(), built = mapOf(stall to 1), lastNet = 400,
+            plots = homes.mapValues { home(it.value) } + (3 to app.pokeplan.world.SafariPlot(stall)),
+            wish = app.pokeplan.world.SafariWish(app.pokeplan.world.SafariWishKind.HAPPY, count = 3),
+        )
     }
 
-    @Test
-    fun worldSafariOffers() {
-        for (dark in listOf(true, false)) {
-            val store = started()
-            store.safariConvert()
-            store.safariAdvance(300_000L, active = true)
-            val model = AppModel(store)
-            render("safari-offers-${if (dark) "dark" else "light"}", height = 3000, frames = 50, interact = { scene ->
-                val node = scene.nodes().first { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { text -> text.startsWith("Review park extras") } }
-                val at = node.boundsInRoot.center
-                scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at)
-                scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at)
-            }, verify = { scene ->
-                assertTrue(scene.nodes().any { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { text -> text == "Offer 2" } })
-            }) {
-                PixelTheme(dark) {
-                    Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
-                        app.pokeplan.ui.world.SafariView(model, {})
-                    }
-                }
-            }
-        }
+    private fun safariStore(
+        park: app.pokeplan.world.SafariPark = safariPark(),
+        live: app.pokeplan.world.SafariLive = app.pokeplan.world.SafariLive(open = true, guests = 40),
+    ): GameStore {
+        val grown = app.pokeplan.world.SafariFamily(listOf(
+            app.pokeplan.world.SafariAnimal(32, founder = true, happyMillis = 18 * 60_000L), app.pokeplan.world.SafariAnimal(33), app.pokeplan.world.SafariAnimal(32, happyMillis = 9 * 60_000L),
+        ))
+        val families = park.plots.keys.mapNotNull { plot -> app.pokeplan.world.SafariFamilies.fromPark(park, plot)?.let { plot to it } }.toMap()
+        return worldOf(started()) { it.copy(safari = park, safariFamilies = families + (0 to grown), safariLive = live.copy(settledAt = clock.nowMillis())) }
     }
 
-    @Test
-    fun worldSafariContinuous() {
-        for (dark in listOf(true, false)) {
-            val overview = AppModel(started())
-            render("safari-flow-overview-${if (dark) "dark" else "light"}", height = 1500, frames = 50) {
-                PixelTheme(dark) {
-                    Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
-                        app.pokeplan.ui.world.SafariView(overview, {})
-                    }
-                }
-            }
-            val store = started()
-            store.safariConvert()
-            store.safariPass(true)
-            store.safariGates(true)
-            assertTrue(store.data.world.safariLive?.open == true)
-            render("safari-flow-guide-${if (dark) "dark" else "light"}", frames = 50) {
-                PixelTheme(dark) {
-                    app.pokeplan.ui.world.GuideSheet(store.data.world.safari) {}
-                }
-            }
-            val family = app.pokeplan.world.SafariFamily((34 downTo 32).map { app.pokeplan.world.SafariAnimal(it, founder = it == 34) })
-            val mixed = worldOf(store) { it.copy(safari = it.safari.copy(fame = 24), safariFamilies = it.safariFamilies.orEmpty() + (0 to family)) }
-            val mixedModel = AppModel(mixed)
-            val openingMoney = mixed.data.world.safari.money
-            render("safari-first-guest-${if (dark) "dark" else "light"}", height = 1500, frames = 50, interact = { scene ->
-                repeat(13) {
-                    frameNanos += 1_000_000_000L
-                    scene.render(frameNanos).close()
-                    Thread.sleep(20)
-                }
-                for (zone in listOf("North", "Park")) {
-                    val node = scene.nodes().first { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { text -> text.text == zone } }
-                    node.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
-                    repeat(6) { frameNanos += 50_000_000; scene.render(frameNanos).close(); Thread.sleep(20) }
-                }
-            }, verify = {
-                assertEquals(1L, mixed.data.world.safariLive?.guests)
-                assertEquals(openingMoney + 7, mixed.data.world.safari.money)
-            }) {
-                PixelTheme(dark) {
-                    Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
-                        app.pokeplan.ui.world.SafariView(mixedModel, {})
-                    }
-                }
-            }
-            val model = AppModel(store)
-            render("safari-flow-habitat-${if (dark) "dark" else "light"}", height = 1600, frames = 50, interact = { scene ->
-                val at = androidx.compose.ui.geometry.Offset(120f, 180f)
-                scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at)
-                scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at)
-                repeat(16) { frameNanos += 50_000_000; scene.render(frameNanos).close(); Thread.sleep(20) }
-            }) {
-                PixelTheme(dark) {
-                    Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
-                        app.pokeplan.ui.world.SafariView(model, {})
-                    }
-                }
-            }
-        }
-        val away = started()
-        away.safariConvert()
-        away.safariGates(true)
-        away.safariPass(true)
-        away.safariAdvance(5 * 60_000L, active = true)
-        away.safariDesignate(0, 1, true)
-        clock.millis += 2 * 3_600_000L
-        away.safariSettleAway()
-        assertTrue(away.data.world.safariLive?.lastReport != null)
-        val awayModel = AppModel(away)
-        render("safari-flow-report-dark", height = 1900, frames = 50) {
-            PixelTheme(true) {
+    private fun safariShot(name: String, store: GameStore, dark: Boolean = true, scale: Float = 1f, verify: (ImageComposeScene) -> Unit = {}, interact: (ImageComposeScene) -> Unit = {}) {
+        val model = AppModel(store)
+        render(name, height = 1140, frames = 50, fontScale = scale, verify = verify, interact = interact) {
+            PixelTheme(dark) {
                 Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
-                    app.pokeplan.ui.world.SafariView(awayModel, {})
+                    CompositionLocalProvider(app.pokeplan.ui.screens.LocalBuddy provides model.data.player.pokemon.first()) { app.pokeplan.ui.world.SafariView(model, {}) }
                 }
             }
         }
+    }
+
+    private fun says(scene: ImageComposeScene, words: String): Boolean = scene.semanticsOwners.flatMap { allNodes(it.rootSemanticsNode) }.any { n ->
+        (n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text).orEmpty().map { it.text } +
+            n.config.getOrNull(androidx.compose.ui.semantics.SemanticsProperties.ContentDescription).orEmpty()).any { words in it }
     }
 
     @Test
     fun worldSafari() {
-        val home = app.pokeplan.world.SafariPlace.TALL_GRASS
-        fun plot(r: app.pokeplan.world.SafariResident) = app.pokeplan.world.SafariPlot(r.home, r)
-        val stall = app.pokeplan.world.SafariPlace.STALL
-        val residents = app.pokeplan.world.SafariResident.entries
-        val built = app.pokeplan.world.SafariPark(
-            seed = 5, day = 4, money = 312, fame = 30, team = residents.filter { it.stars < 3 }.toSet() + app.pokeplan.world.SafariResident.KANGASKHAN + app.pokeplan.world.SafariResident.SCYTHER + app.pokeplan.world.SafariResident.DRATINI,
-            built = mapOf(stall to 1), wish = app.pokeplan.world.SafariWish(app.pokeplan.world.SafariWishKind.NEAR, place = app.pokeplan.world.SafariPlace.POND, near = stall),
-            plots = mapOf(
-                0 to plot(app.pokeplan.world.SafariResident.NIDORAN_M), 1 to plot(app.pokeplan.world.SafariResident.SCYTHER), 2 to plot(app.pokeplan.world.SafariResident.KANGASKHAN),
-                3 to plot(app.pokeplan.world.SafariResident.DRATINI), 4 to app.pokeplan.world.SafariPlot(stall), 5 to plot(app.pokeplan.world.SafariResident.TAUROS), 6 to plot(app.pokeplan.world.SafariResident.DODUO),
-            ),
-        )
-        val dressed = built.copy(
-            shiny = setOf(app.pokeplan.world.SafariResident.SCYTHER), levels = app.pokeplan.world.SafariPlace.homes.associateWith { if (it == home) 2 else 1 },
-            egg = app.pokeplan.world.SafariEgg(app.pokeplan.world.SafariResident.NIDORAN_M, 0, 0), built = app.pokeplan.world.SafariPlace.entries.filter { !it.home }.associateWith { 1 },
-            plots = built.plots + (6 to app.pokeplan.world.SafariPlot(app.pokeplan.world.SafariPlace.PHOTO)) + (7 to app.pokeplan.world.SafariPlot(app.pokeplan.world.SafariPlace.LOOKOUT)),
-        )
-        fun shot(name: String, dark: Boolean, park: app.pokeplan.world.SafariPark, scale: Float = 1f, seconds: Int? = null, taps: List<Pair<Float, Float>> = emptyList(), perfect: Boolean = false) {
-            val store = started()
-            store.safariCamp { park }
-            if (seconds != null) {
-                var open = app.pokeplan.world.Safari.open(park, 12)
-                if (perfect) while (!open.over) {
-                    open = app.pokeplan.world.Safari.tick(open, 500)
-                    for (worker in app.pokeplan.world.SafariWorker.entries) open = app.pokeplan.world.Safari.send(open, app.pokeplan.world.Safari.next(open, worker))
-                }
-                store.safariSave(app.pokeplan.world.Safari.tick(open, seconds * 1_000))
-            }
-            val model = AppModel(store)
-            render(name, height = 1100, frames = 50, fontScale = scale, interact = { scene ->
-                for ((x, y) in taps) {
-                    val at = androidx.compose.ui.geometry.Offset(x, y)
-                    scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at)
-                    scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at)
-                    repeat(16) { frameNanos += 50_000_000; scene.render(frameNanos).close(); Thread.sleep(20) }
-                }
-            }) { PixelTheme(dark) { Box(Modifier.fillMaxSize().background(Pixel.Paper)) { androidx.compose.runtime.CompositionLocalProvider(app.pokeplan.ui.screens.LocalBuddy provides model.data.player.pokemon.first()) { app.pokeplan.ui.world.SafariView(model, {}) } } } }
+        pinDay()
+        for ((look, dark) in listOf("dark" to true, "light" to false)) {
+            safariShot("safari-park-$look", safariStore(), dark, verify = { assertTrue(says(it, "Happy homes 3 of 5")) })
+            safariShot("safari-home-$look", safariStore(), dark, verify = { assertTrue(says(it, "Happiness, 3 of 4")) }, interact = pressing("Nidoran♂'s home"))
+            safariShot("safari-more-$look", safariStore(), dark, interact = pressing("More"))
         }
-        val pen = listOf(120f to 420f)
-        val idle = built.copy(lastNet = 220, takenFrom = 1, giftsFrom = 1, album = app.pokeplan.world.SafariKeepsake.entries.filterIndexed { i, _ -> i % 2 == 0 }.associateWith { 16 }, trips = mapOf(app.pokeplan.world.SafariCourier.DRATINI to app.pokeplan.world.SafariTrip(1, 1)))
-        for ((n, d, f) in listOf(Triple("dark", true, 1f), Triple("light", false, 1f), Triple("large-dark", true, 1.5f))) shot("safari-idle-$n", d, idle, f)
-        shot("safari-deliver-dark", true, built, seconds = 30)
-        shot("safari-couriers-dark", true, idle, taps = listOf(143f to 949f))
-        shot("safari-couriers-large-dark", true, idle.copy(trips = emptyMap()), 1.5f, taps = listOf(143f to 925f))
-        shot("safari-album-dark", true, idle, taps = listOf(395f to 949f))
-        val order = app.pokeplan.world.Safari.open(built, 12).troubles.first { it.job == app.pokeplan.world.SafariJob.ORDER }.at / 1000 + 1
-        shot("safari-order-dark", true, built, seconds = order)
-        shot("safari-flying-dark", true, built, seconds = order, taps = listOf(475f to 940f))
-        shot("safari-fresh-dark", true, app.pokeplan.world.SafariPark(seed = 5))
-        shot("safari-plan-dark", true, built)
-        shot("safari-plan-light", false, built)
-        shot("safari-plan-large-dark", true, built, 1.5f)
-        shot("safari-family-dark", true, built, taps = listOf(120f to 280f))
-        shot("safari-family-light", false, built, taps = listOf(120f to 280f))
-        shot("safari-family-large-dark", true, built, 1.5f, taps = listOf(120f to 280f))
-        val wide = dressed.copy(
-            fame = 120, money = 900, rides = setOf(app.pokeplan.world.SafariResident.TAUROS),
-            plots = dressed.plots - 5 + (8 to plot(app.pokeplan.world.SafariResident.TAUROS)) + (13 to plot(app.pokeplan.world.SafariResident.DODUO)),
+        safariShot("safari-park-large-dark", safariStore(), scale = 1.5f)
+        safariShot("safari-home-large-dark", safariStore(), scale = 1.5f, interact = pressing("Nidoran♂'s home"))
+        safariShot("safari-more-large-dark", safariStore(), scale = 1.5f, interact = pressing("More"))
+        safariShot("safari-fresh-dark", started())
+        safariShot("safari-choices-dark", safariStore(), interact = pressing("Free plot"))
+        safariShot("safari-stall-dark", safariStore(), interact = pressing("Food stall"))
+        safariShot("safari-family-dark", safariStore(), interact = pressing("Nidoran♂'s home", "Nidoking completes the line"))
+        safariShot("safari-move-dark", safariStore(), verify = { assertTrue(says(it, "Tap its new place.")) }, interact = pressing("Nidoran♂'s home", "Move"))
+        for (page in listOf("Income", "Staff", "Couriers", "Album", "Field Guide", "Mew")) {
+            safariShot("safari-more-${page.lowercase().replace(' ', '-')}-dark", safariStore(), interact = pressing("More", page))
+        }
+    }
+
+    @Test
+    fun worldSafariGrantsAWish() {
+        pinDay()
+        val store = safariStore(live = app.pokeplan.world.SafariLive())
+        val before = store.data.world.safari
+        safariShot("safari-wish-granted-dark", store, verify = { assertTrue(says(it, "Next wish in")) }, interact = pressing("Grant"))
+        assertEquals(before.money + 30, store.data.world.safari.money)
+        assertEquals(before.fame + 1, store.data.world.safari.fame)
+    }
+
+    @Test
+    fun worldSafariNewsAndGifts() {
+        pinDay()
+        val base = safariPark()
+        val day = (2..400).first { app.pokeplan.world.Safari.event(base.copy(day = it)) == app.pokeplan.world.ParkEvent.FESTIVAL }
+        val news = base.copy(
+            day = day, fame = 130, money = 9_400, rides = setOf(app.pokeplan.world.SafariResident.DODUO), giftsFrom = clock.nowMillis() - 13 * 3_600_000L,
+            egg = app.pokeplan.world.SafariEgg(app.pokeplan.world.SafariResident.DODUO, 2, 0),
         )
-        shot("safari-zones-dark", true, wide)
-        shot("safari-zones-light", false, wide)
-        shot("safari-zones-large-dark", true, wide, 1.5f)
-        shot("safari-zones-north-dark", true, wide, taps = listOf(270f to 160f))
-        shot("safari-rides-open-dark", true, wide.copy(plots = wide.plots - 8 + (1 to plot(app.pokeplan.world.SafariResident.TAUROS))), seconds = 8)
-        shot("safari-home-dark", true, built, taps = pen)
-        shot("safari-home-large-dark", true, built, 1.5f, taps = pen)
-        shot("safari-change-dark", true, built, taps = listOf(420f to 790f))
-        shot("safari-change-light", false, built, taps = listOf(420f to 790f))
-        shot("safari-invite-dark", true, app.pokeplan.world.SafariPark(seed = 5), taps = listOf(410f to 210f))
-        shot("safari-busy-dark", true, built, seconds = 24, taps = listOf(270f to 1000f))
-        shot("safari-started-dark", true, built, taps = listOf(270f to 1040f))
-        shot("safari-dressed-dark", true, dressed, taps = listOf(120f to 200f))
-        shot("safari-open-dark", true, built, seconds = 24)
-        shot("safari-open-light", false, dressed, seconds = 24)
-        shot("safari-open-large-dark", true, built, 1.5f, seconds = 24)
-        shot("safari-books-dark", true, dressed.copy(egg = null, streaks = mapOf(app.pokeplan.world.SafariResident.NIDORAN_M to 5)), seconds = 60)
-        shot("safari-books-light", false, dressed, seconds = 60)
-        shot("safari-prize-dark", true, dressed.copy(egg = null), seconds = 60, perfect = true)
-        shot("safari-prize-light", false, dressed.copy(egg = null), seconds = 60, perfect = true)
-        shot("safari-prize-large-dark", true, dressed.copy(egg = null), 1.5f, seconds = 60, perfect = true)
-        shot("safari-books-large-dark", true, dressed, 1.5f, seconds = 60)
-        val seasoned = built.copy(
-            jobs = app.pokeplan.world.SafariWorker.entries.associateWith { 39 }, happyDays = app.pokeplan.world.SafariResident.entries.associateWith { 5 },
-            day = (2..99).first { app.pokeplan.world.Safari.event(built.copy(day = it)) != null && app.pokeplan.world.Safari.visitor(built.copy(day = it)) != null },
-        )
-        shot("safari-seasoned-dark", true, seasoned)
-        shot("safari-evolved-books-dark", true, seasoned, seconds = 60)
-        shot("safari-grow-dark", true, seasoned, taps = listOf(120f to 200f))
-        shot("safari-evolved-dark", true, seasoned, seconds = 24, taps = emptyList())
-        shot("safari-veterans-dark", true, seasoned.copy(jobs = app.pokeplan.world.SafariWorker.entries.associateWith { 150 }, grown = app.pokeplan.world.SafariResident.entries.filter { it.grows != null }.toSet()), seconds = 24)
+        val store = safariStore(news, app.pokeplan.world.SafariLive(open = true, guests = 900, lastPrize = "fire-stone", wishDay = day))
+        safariShot("safari-news-dark", store, verify = { scene ->
+            assertTrue(says(scene, "Park prize: Fire Stone"))
+            assertTrue(says(scene, "left a "))
+        }, interact = pressing("A gift from"))
+        assertEquals(1, store.data.world.safari.album.size)
+        safariShot("safari-dismissed-dark", store, verify = { assertTrue(!says(it, "Park prize")) }, interact = pressing("OK"))
+        safariShot("safari-rides-dark", store, interact = pressing("Doduo's home"))
+        safariShot("safari-zones-dark", store, interact = pressing("North"))
+        val report = app.pokeplan.world.SafariReport(millis = 9 * 3_600_000L, guests = 31, earned = 248, births = 4, discoveries = listOf(33))
+        val away = safariStore(live = app.pokeplan.world.SafariLive(open = true, guests = 40, lastReport = report))
+        safariShot("safari-report-dark", away)
+        safariShot("safari-report-closed-dark", away, verify = { assertTrue(!says(it, "While you were away")) }, interact = pressing("Done"))
+        assertEquals(null, away.data.world.safariLive?.lastReport)
+    }
+
+    @Test
+    fun worldSafariPass() {
+        pinDay()
+        val store = safariStore()
+        safariShot("safari-pass-dark", store, verify = { assertTrue(says(it, "Offer 1")) }, interact = pressing("More", "Safari Pass", "Review park extras"))
+        safariShot("safari-pass-offered-dark", store, interact = pressing("More", "Safari Pass", "Sell passes", "Review park extras", "Offer 1"))
+        assertTrue(store.data.world.safariLive?.safariPass == true)
+        assertEquals(1, store.data.world.safariFamilies.orEmpty().values.sumOf { family -> family.animals.count { it.available } })
     }
 
     private fun expedition(seed: Long, hero: Int = 4, stop: (app.pokeplan.world.DiveState) -> Boolean): app.pokeplan.world.DiveState? {

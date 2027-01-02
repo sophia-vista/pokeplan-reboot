@@ -430,16 +430,6 @@ GIF frame times come in 10 ms steps, and browsers treat anything under 20 ms as 
 
 A sprite sheet is stored as an indexed PNG when that loses nothing, because sprites use few colours (about a third of the size).
 
-## `tools/sprites/fetch_hoenn_map.py`
-
-### Hoenn region map
-
-tools/sprites/fetch_hoenn_map.py builds assets/world/map-hoenn.png (256 x 152) from Pokémon Emerald's PokéNav region map in pret/pokeemerald: a sheet of 233 8-bit tiles (palette indices start at 112), 32 colours and a 64 x 64 affine tilemap, cropped from the 512 x 512 background. Nothing is drawn by hand; private use only (Nintendo / Game Freak art).
-
-### Hoenn map pin
-
-fetch_hoenn_map.py reads pret/pokeemerald at pinned commit 731ad5b for reproducibility; to update take the new SHA from git ls-remote of pret/pokeemerald master.
-
 ## `tools/sprites/fetch_items.py`
 
 ### Item icons pin
@@ -485,38 +475,6 @@ Badge pictures are sprites/badges/1.png to 77.png at the pinned PokeAPI/sprites 
 ### Evolution item fetch
 
 Stones and similar evolution items are fetched from the evolution data's trigger items, not from a hand list.
-
-## `tools/sprites/fetch_johto_map.py`
-
-### Johto region map
-
-tools/sprites/fetch_johto_map.py builds assets/world/map-johto.png from Pokémon Crystal's Pokégear town map in pret/pokecrystal: 48 tiles (four greys), a 20 x 18 tilemap and per-tile colours (town_map_palette_map.asm and pokegear.pal in Game Boy Color 5-bit RGB), cropped to the map inside its frame (18 x 16 tiles, 144 x 128 px). Nothing is drawn by hand; private use only.
-
-### Johto map pin
-
-fetch_johto_map.py reads pret/pokecrystal at pinned commit 3c813b0 for reproducibility; to update take the new SHA from git ls-remote of pret/pokecrystal master.
-
-## `tools/sprites/fetch_kanto_map.py`
-
-### Kanto map pin
-
-fetch_kanto_map.py reads pret/pokefirered at pinned commit ce6406d for reproducibility; to update take the new SHA from git ls-remote of pret/pokefirered master.
-
-### Kanto map crop
-
-CROP in fetch_kanto_map.py is the map inside the 30 x 20 tile screen: left 3, top 2, width 24, height 16 tiles.
-
-### Kanto map Sevii inset
-
-Tiles past the palette in the Kanto tilemap are the blank Sevii Islands inset; they are painted black first and later filled with the sea's colours.
-
-### Kanto map sea fill
-
-The blank Sevii inset is open sea. The sea is striped, and its column at the right edge of the crop is open water in every row, so each row takes that colour.
-
-### Kanto map town corners
-
-The transparent corners of the town squares take the colour of what is around them, filled a ring at a time.
 
 ## `tools/sprites/fetch_pixelarticons.py`
 
@@ -806,7 +764,7 @@ The bold font's degree glyph had two stray pixels 15 units to the right and an a
 
 ## `tools/sprites/compose_safari_zone.py`
 
-Lays out the Safari Zone park from FireRed's own metatiles (pret/pokefirered at the commit of `fetch_kanto_map.py`) and writes the bare park and every plot as separate pieces, because the player decides what stands on a plot. Give it the path of a checkout to read from disk. An animated plot is a strip of frames side by side, one per frame of the game's own water or flower animation, and water wins where a plot has both, so a strip has one frame count. `_front` pictures hold the game's tall-grass cover, drawn over whoever stands in the grass.
+Lays out the Safari Zone park from FireRed's own metatiles (pret/pokefirered at commit ce6406d) and writes the bare park and every plot as separate pieces, because the player decides what stands on a plot. Give it the path of a checkout to read from disk. An animated plot is a strip of frames side by side, one per frame of the game's own water or flower animation, and water wins where a plot has both, so a strip has one frame count. `_front` pictures hold the game's tall-grass cover, drawn over whoever stands in the grass.
 
 ## `tools/sprites/compose_join_avenue.py`
 

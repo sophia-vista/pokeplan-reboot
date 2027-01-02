@@ -60,9 +60,6 @@ SOURCES = {
     'showdown-backdrops': ('https://github.com/smogon/pokemon-showdown-client @ ab4b77b', *UNKNOWN),
     'emerald': ('https://github.com/pret/pokeemerald @ 9103e52', *PRIVATE),
     'map-kanto': ('https://github.com/pret/pokefirered @ ce6406d', *PRIVATE),
-    'map-johto': ('https://github.com/pret/pokecrystal @ 3c813b0', *PRIVATE),
-    'map-hoenn': ('https://github.com/pret/pokeemerald @ 731ad5b', *PRIVATE),
-    'map-sinnoh': ('https://github.com/pret/pokeplatinum @ c668969', *PRIVATE),
     'join-avenue': ('https://github.com/fuddlesworth/pokebw2 @ 0d9be10', *PRIVATE),
     'poke-pelago': ('https://archives.bulbagarden.net File:Isle_*.png and Pelago bean icon (27 December 2026, not pinned), game marks painted out', *PRIVATE),
     'galar-league': ('https://archives.bulbagarden.net File:Turffield_Stadium_SwSh.png, Hammerlocke_Stadium_battlefield.png and the Galar badge images (27 December 2026, not pinned)', *PRIVATE),
@@ -278,8 +275,6 @@ class Classifier:
         if folder == 'world':
             if inside.startswith('fx/'):
                 return 'attack-effect', '-', 'spriters-effects', MYSTERY
-            if stem in ('map-kanto', 'map-johto', 'map-hoenn', 'map-sinnoh'):
-                return 'region-map', '-', stem, GAME
             return 'picture', '-', 'owner-rips', f'{MYSTERY}; ripped by redblueyellow'
         if folder == 'move-fx':
             return 'attack-effect', '-', 'sky-rom', MYSTERY

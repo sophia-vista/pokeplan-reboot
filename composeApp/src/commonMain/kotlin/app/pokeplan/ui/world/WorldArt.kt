@@ -2,14 +2,8 @@ package app.pokeplan.ui.world
 
 import app.pokeplan.ui.rememberCachedImage
 import app.pokeplan.ui.theme.Sizes
-import app.pokeplan.ui.theme.drawPixelDisc
-import app.pokeplan.ui.theme.drawPixelRing
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -38,7 +32,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.FilterQuality
 import app.pokeplan.ui.launcher.drawInnerCorners
 import app.pokeplan.ui.launcher.townMap
@@ -310,88 +303,6 @@ internal fun CampYard(level: Int, residents: List<TileWalker>, animate: Boolean)
 }
 
 private const val YARD_ROWS = 5
-
-internal enum class MarkerState { OPEN, CLEARED, LOCKED, EXPLORING }
-
-internal data class MapMarker(val id: String, val x: Int, val y: Int, val state: MarkerState, val guardian: Boolean = false, val forYou: Boolean = false)
-
-private fun mapScale(widthPx: Float, pictureW: Float, markers: List<MapMarker>, margin: Float): Float {
-    if (widthPx < pictureW) return widthPx / pictureW
-    val fill = kotlin.math.ceil(widthPx / pictureW)
-    val left = (widthPx - pictureW * fill) / 2f
-    val shown = markers.all { left + it.x * fill in margin..widthPx - margin }
-    return if (shown) fill else kotlin.math.floor(widthPx / pictureW)
-}
-
-@Composable
-internal fun WorldMapPicture(stage: Int, markers: List<MapMarker>, selected: String?, onSelect: (String) -> Unit, mapName: String? = null, pictureW: Float = MAP_W, pictureH: Float = MAP_H) {
-    val name = mapName ?: "map-${stage.coerceIn(1, 8)}"
-    val image = rememberCachedImage(worldArt, name) { orNull { Res.readBytes(if (name.startsWith("map:")) "files/maps/${name.removePrefix("map:")}.png" else "files/world/$name.png").decodeToImageBitmap() } }
-    val density = LocalDensity.current
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val widthPx = with(density) { maxWidth.toPx() }
-        val scale = mapScale(widthPx, pictureW, markers, with(density) { 12.dp.toPx() })
-        val drawnW = pictureW * scale
-        val left = (widthPx - drawnW) / 2f
-        val heightDp = with(density) { (pictureH * scale).toDp() }
-        Canvas(
-            Modifier.fillMaxWidth().height(heightDp).border(Sizes.Line, Pixel.Ink).clipToBounds()
-                .semantics { contentDescription = "World map with ${markers.size} dungeons: ${markers.count { it.state == MarkerState.CLEARED }} cleared, ${markers.count { it.state == MarkerState.OPEN }} open, ${markers.count { it.state == MarkerState.EXPLORING }} being explored, ${markers.count { it.forYou }} with a job or trial. The list below has every dungeon." }
-                .pointerInput(markers, scale, left) {
-                    detectTapGestures { tap ->
-                        val reach = 24.dp.toPx()
-                        markers.minByOrNull { m -> (left + m.x * scale - tap.x).let { dx -> (m.y * scale - tap.y).let { dy -> dx * dx + dy * dy } } }?.let { m ->
-                            val dx = left + m.x * scale - tap.x
-                            val dy = m.y * scale - tap.y
-                            if (dx * dx + dy * dy <= reach * reach) onSelect(m.id)
-                        }
-                    }
-                },
-        ) {
-            val picture = image ?: return@Canvas drawRect(Color(0xFFD9A05B))
-            drawImage(picture, dstOffset = IntOffset(left.toInt(), 0), dstSize = IntSize((pictureW * scale).toInt(), (pictureH * scale).toInt()), filterQuality = if (scale >= 1f) FilterQuality.None else FilterQuality.Medium)
-            val r = max(5.dp.toPx(), 3.5f * scale)
-            val ink = Color(0xFF1B2230)
-            for (m in markers) {
-                val c = Offset(left + m.x * scale, m.y * scale)
-                val fill = when (m.state) { MarkerState.OPEN -> Color(0xFFFFD33D); MarkerState.CLEARED -> Color(0xFF4CAF50); MarkerState.LOCKED -> Color(0xFF8E8E93); MarkerState.EXPLORING -> Color(0xFF4A90E2) }
-                if (m.id == selected) drawPixelDisc(Color.White, c, r + 6.dp.toPx())
-                if (m.guardian) drawPixelRing(Color(0xFFE53935), c, r + 4.dp.toPx(), 2.dp.toPx())
-                when (m.state) {
-                    MarkerState.OPEN -> {
-                        val d = Path().apply { moveTo(c.x, c.y - r - 2.dp.toPx()); lineTo(c.x + r + 2.dp.toPx(), c.y); lineTo(c.x, c.y + r + 2.dp.toPx()); lineTo(c.x - r - 2.dp.toPx(), c.y); close() }
-                        drawPath(d, ink)
-                        val inner = Path().apply { moveTo(c.x, c.y - r); lineTo(c.x + r, c.y); lineTo(c.x, c.y + r); lineTo(c.x - r, c.y); close() }
-                        drawPath(inner, fill)
-                    }
-                    MarkerState.CLEARED -> {
-                        drawPixelDisc(ink, c, r + 2.dp.toPx()); drawPixelDisc(fill, c, r)
-                        val tick = Path().apply { moveTo(c.x - r * 0.5f, c.y); lineTo(c.x - r * 0.1f, c.y + r * 0.45f); lineTo(c.x + r * 0.55f, c.y - r * 0.4f) }
-                        drawPath(tick, Color.White, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx()))
-                    }
-                    MarkerState.LOCKED -> {
-                        drawRect(ink, Offset(c.x - r - 2.dp.toPx(), c.y - r - 2.dp.toPx()), androidx.compose.ui.geometry.Size((r + 2.dp.toPx()) * 2, (r + 2.dp.toPx()) * 2))
-                        drawRect(fill, Offset(c.x - r, c.y - r), androidx.compose.ui.geometry.Size(r * 2, r * 2))
-                    }
-                    MarkerState.EXPLORING -> {
-                        drawPixelDisc(ink, c, r + 2.dp.toPx()); drawPixelDisc(fill, c, r)
-                        val arrow = Path().apply { moveTo(c.x - r * 0.3f, c.y - r * 0.5f); lineTo(c.x + r * 0.55f, c.y); lineTo(c.x - r * 0.3f, c.y + r * 0.5f); close() }
-                        drawPath(arrow, Color.White)
-                    }
-                }
-                if (m.forYou) {
-                    val corner = Offset(c.x + r + 2.dp.toPx(), c.y - r - 2.dp.toPx())
-                    drawPixelDisc(ink, corner, 5.dp.toPx())
-                    drawPixelDisc(Pixel.Red, corner, 3.dp.toPx())
-                }
-            }
-        }
-    }
-}
-
-private const val MAP_W = 504f
-private const val MAP_H = 336f
-
 
 private val fxSheets = BitmapCache(CacheBudget.SMALL)
 

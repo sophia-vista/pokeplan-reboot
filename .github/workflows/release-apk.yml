@@ -193,10 +193,17 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ needs.build.outputs.version }}
         run: |
-          gh release delete latest --yes --cleanup-tag || true
-          gh release create latest pokeplan.apk update.json --prerelease --target "$GITHUB_SHA" \
-            --title "Latest build (v$VERSION, build ${{ github.run_number }})" \
-            --notes "Version $VERSION, build ${{ github.run_number }}, from ${GITHUB_SHA::7} on $(date -u +%Y-%m-%d). Debug build for private use. The app updates itself (Me, Settings, About, Updates); an older app downloads pokeplan.apk here once."
+          for attempt in 1 2 3 4 5; do
+            gh release delete latest --yes --cleanup-tag || true
+            if gh release create latest pokeplan.apk update.json --prerelease --target "$GITHUB_SHA" \
+              --title "Latest build (v$VERSION, build ${{ github.run_number }})" \
+              --notes "Version $VERSION, build ${{ github.run_number }}, from ${GITHUB_SHA::7} on $(date -u +%Y-%m-%d). Debug build for private use. The app updates itself (Me, Settings, About, Updates); an older app downloads pokeplan.apk here once."; then
+              exit 0
+            fi
+            echo "Attempt $attempt to publish the latest release failed."
+            if [ "$attempt" -lt 5 ]; then sleep $((attempt * 15)); fi
+          done
+          exit 1
       - name: Keep only the newest 10 versioned releases
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
