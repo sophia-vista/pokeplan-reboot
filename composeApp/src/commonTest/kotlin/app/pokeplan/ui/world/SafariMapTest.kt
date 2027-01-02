@@ -4,9 +4,21 @@ import app.pokeplan.world.SafariFamilies
 import app.pokeplan.world.SafariPark
 import app.pokeplan.world.SafariResident
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class SafariMapTest {
+    @Test
+    fun everyPayingGuestWalksInOnce() {
+        val crowd = SafariCrowd()
+        assertEquals(listOf(38L, 39L, 40L), crowd.see(true, 40, 100f).map { it.id })
+        assertEquals(listOf(38L, 39L, 40L, 41L), crowd.see(true, 41, 110f).map { it.id })
+        assertEquals(110f, crowd.see(true, 41, 120f).last().since)
+        assertEquals(listOf(498L, 499L, 500L), crowd.see(true, 500, 130f).map { it.id })
+        assertTrue(SafariCrowd().see(true, 0, 0f).isEmpty())
+        assertTrue(SafariCrowd().see(false, 40, 0f).isEmpty())
+    }
+
     @Test
     fun changingPagesNeverSendsFoundersBackToTheGate() {
         val arrivals = SafariArrivals()

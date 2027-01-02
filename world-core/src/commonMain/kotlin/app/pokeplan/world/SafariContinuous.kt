@@ -87,12 +87,14 @@ object SafariContinuous {
 
     fun staffBonus(park: SafariPark): Int = SafariWorker.entries.sumOf { Safari.stage(park, it) } * 2
 
+    fun familyPercent(family: SafariFamily): Int =
+        MEMBER_PERCENT * (family.animals.size - 1).coerceAtLeast(0) + if (SafariFamilies.complete(family)) LINE_PERCENT else 0
+
     fun pull(park: SafariPark, families: Map<Int, SafariFamily>): Double = families.entries.sumOf { (plot, family) ->
         val home = park.plots[plot]
         val resident = home?.resident
         if (resident == null || family.animals.isEmpty()) return@sumOf 0.0
-        val percent = 100 + MEMBER_PERCENT * (family.animals.size - 1) + if (SafariFamilies.complete(family)) LINE_PERCENT else 0
-        Safari.draw(park, resident) * (2 + Safari.mood(park, plot)) / 6.0 * (1.0 + 0.1 * park.level(home.place)) * percent / 100
+        Safari.draw(park, resident) * (2 + Safari.mood(park, plot)) / 6.0 * (1.0 + 0.1 * park.level(home.place)) * (100 + familyPercent(family)) / 100
     }
 
     fun guestsPerMinute(park: SafariPark, families: Map<Int, SafariFamily>, events: Boolean = true): Double {
@@ -108,11 +110,14 @@ object SafariContinuous {
     fun interval(park: SafariPark, families: Map<Int, SafariFamily>, active: Boolean): Long =
         (60_000 / guestsPerMinute(park, families, active)).toLong() * if (active) 1 else AWAY_SLOW
 
-    private fun spending(park: SafariPark, events: Boolean): Int {
+    fun lunches(park: SafariPark, events: Boolean = true): Int {
         val lunches = park.plots.values.count { it.place == SafariPlace.STALL } * 2
-        val stalls = if (events && Safari.event(park) == ParkEvent.PICNIC) lunches * 3 / 2 else lunches
-        return Safari.ticket(park) + stalls + park.rides.count { Safari.offersRides(park, it) } * Safari.RIDE_FARE
+        return if (events && Safari.event(park) == ParkEvent.PICNIC) lunches * 3 / 2 else lunches
     }
+
+    fun rides(park: SafariPark): Int = park.rides.count { Safari.offersRides(park, it) } * Safari.RIDE_FARE
+
+    private fun spending(park: SafariPark, events: Boolean): Int = Safari.ticket(park) + lunches(park, events) + rides(park)
 
     fun incomePerMinute(park: SafariPark, families: Map<Int, SafariFamily>, live: SafariLive, events: Boolean = true): Int {
         val pass = if (live.safariPass) SafariPass.demandPercent(park, families) / 100.0 * SafariPass.price(park, families) else 0.0

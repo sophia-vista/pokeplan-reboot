@@ -212,4 +212,14 @@ class SafariContinuousTest {
         assertTrue(SafariFamilies.complete(of(128)))
         assertTrue(SafariFamilies.complete(of(133, 134)))
     }
+
+    @Test
+    fun theFamilyNamesWhatItStillNeeds() {
+        fun family(vararg species: Int) = SafariFamily(species.map { SafariAnimal(it) })
+        assertEquals(33, SafariFamilies.missing(family(32)))
+        assertEquals(34, SafariFamilies.missing(family(32, 33)))
+        assertEquals(null, SafariFamilies.missing(family(32, 33, 34)))
+        assertEquals(0, SafariContinuous.familyPercent(family(32)))
+        assertEquals(45, SafariContinuous.familyPercent(family(32, 33, 34)))
+    }
 }

@@ -31,6 +31,7 @@ Code is under `composeApp/src/commonMain/kotlin/app/pokeplan/ui/`.
 | `region-main-key`, `region-main-key-more` | Built | `world/WorldAvenue.kt`, `WorldMaison.kt`, `WorldRescueBase.kt`, `WorldStadium.kt` | An open Super line adds its own row to the Maison's More |
 | `region-less-text` | Built | `world/WorldPelago.kt`, `WorldMaisonDuel.kt`, `World.kt` | - |
 | `region-headers` | Built | `world/World.kt`, `WorldGameCorner.kt`, `WorldUnderground.kt` | No menu key on the Underground or any other region game (owner, after the drawing) |
+| `safari-zone` | REP-402, built, waiting for the owner's yes | `world/WorldSafariContinuous.kt`, `WorldSafariHome.kt`, `WorldSafariMore.kt`, `WorldSafariMap.kt` | The home key that costs money has its own row above Move and Change, so its price is never cut. The happiness bar sits under its reason. News (a prize, an egg, a park event) adds lines above the goals. A courier's parcel turns More into Parcel! |
 | `plan-tasks` | Built | `plan/AllTasks.kt`, `Tasks.kt`, `Planner.kt` | The Reward line in C is not built: there is one choice in Settings |
 | `plan-events-notes` | Built | `plan/DayPlan.kt`, `EventPanels.kt`; `plan/notes/` | - |
 | `plan-note-quiz` | Built | `plan/notes/` | - |
