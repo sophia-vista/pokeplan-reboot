@@ -26,7 +26,7 @@ import app.pokeplan.world.SafariIdle
 import app.pokeplan.world.SafariKeepsake
 import app.pokeplan.world.SafariPark
 
-internal enum class SafariSheet { COURIERS, ALBUM, GUIDE }
+internal enum class SafariSheet { MORE, INCOME, PASS, STAFF, COURIERS, ALBUM, GUIDE, MEW }
 
 private const val MINUTE = 60_000L
 
@@ -37,19 +37,6 @@ private fun hours(count: Int): String = if (count == 1) "1 hour" else "$count ho
 private fun wait(millis: Long): String {
     val minutes = (millis + MINUTE - 1) / MINUTE
     return if (minutes >= 60) "${minutes / 60} h ${minutes % 60} min" else "$minutes min"
-}
-
-@Composable
-internal fun SafariAway(park: SafariPark, now: Long, note: String?, onCollect: () -> Unit, onSheet: (SafariSheet) -> Unit, continuous: Boolean = false) {
-    val takings = SafariIdle.takings(park, now)
-    note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Green) }
-    if (takings > 0) PixelButton("Collect ${safariMoney(takings)}", onCollect, Modifier.fillMaxWidth(), color = Pixel.Green, compact = true)
-    else if (SafariIdle.room(park) == 0) Text(if (continuous) "Welcome more guests to earn more" else "Play a day to earn more", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-    val back = SafariCourier.entries.any { SafariIdle.left(park, it, now) == 0L }
-    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        PixelButton(if (back) "Courier is back!" else "Couriers", { onSheet(SafariSheet.COURIERS) }, Modifier.weight(1f), color = if (back) Pixel.Green else Pixel.InkSoft, compact = true)
-        PixelButton("Album", { onSheet(SafariSheet.ALBUM) }, Modifier.weight(1f), color = Pixel.InkSoft, compact = true)
-    }
 }
 
 @Composable
@@ -83,7 +70,6 @@ internal fun CourierSheet(
                 }
             }
         }
-        Text(if (SafariIdle.room(park) == 0) "Money is full today. Postcards still come." else "Longer trips pay more", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
 }
 

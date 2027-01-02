@@ -45,6 +45,18 @@ object SafariFamilies {
         }
     }
 
+    fun missing(family: SafariFamily): Int? {
+        val here = family.animals.map { it.species }.toSet()
+        fun walk(species: Int): Int? {
+            if (species !in here) return species
+            val next = Dex.evolutionsFrom(species).map { walk(it.to) }
+            return if (null in next) null else next.firstOrNull()
+        }
+        return here.firstOrNull()?.let { walk(Dex.lineRoot(it)) }
+    }
+
+    fun complete(family: SafariFamily): Boolean = family.animals.isNotEmpty() && missing(family) == null
+
     fun roster(family: SafariFamily?) = family?.animals?.map { it.copy(happyMillis = 0, eggMillis = null) }
 
     fun record(park: SafariPark, families: Map<Int, SafariFamily>): SafariPark {

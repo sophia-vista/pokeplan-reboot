@@ -68,7 +68,7 @@
 5 tap world/WorldGames2.kt
 3 tap world/WorldPokeathlon.kt
 4 tap world/WorldRescueBase.kt
-3 tap world/WorldSafariMap.kt
+2 tap world/WorldSafariMap.kt
 2 tap world/WorldSend.kt
 3 tap world/WorldUnderground.kt
 1 tap world/WorldUndergroundCamp.kt

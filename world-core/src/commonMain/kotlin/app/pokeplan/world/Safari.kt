@@ -29,32 +29,32 @@ enum class SafariResident(
     MAGIKARP(129, SafariPlace.POND, 0, 50, 2, 118, SafariPlace.WOODS, 130),
     PARAS(46, SafariPlace.WOODS, 0, 60, 2, 48, SafariPlace.MEADOW, 47),
     CUBONE(104, SafariPlace.ROCKS, 0, 80, 3, 84, SafariPlace.STALL, 105),
-    GOLDEEN(118, SafariPlace.POND, 1, 130, 3, 129, SafariPlace.ROCKS, 119),
-    VENONAT(48, SafariPlace.WOODS, 1, 140, 3, 46, SafariPlace.PHOTO, 49),
-    PSYDUCK(54, SafariPlace.POND, 1, 180, 3, 79, SafariPlace.STALL, 55),
-    NIDORINO(33, SafariPlace.TALL_GRASS, 1, 200, 3, 30, SafariPlace.WOODS, 34),
-    NIDORINA(30, SafariPlace.MEADOW, 1, 200, 3, 33, SafariPlace.WOODS, 31),
-    RHYHORN(111, SafariPlace.ROCKS, 1, 260, 4, 104, SafariPlace.POND, 112),
-    EXEGGCUTE(102, SafariPlace.WOODS, 2, 340, 4, 114, SafariPlace.MEADOW, 103),
-    SLOWPOKE(79, SafariPlace.POND, 2, 360, 4, 54, SafariPlace.LOOKOUT, 80),
-    TANGELA(114, SafariPlace.TALL_GRASS, 2, 380, 4, 102, SafariPlace.ROCKS),
-    PINSIR(127, SafariPlace.WOODS, 3, 650, 5, 111, SafariPlace.POND),
-    TAUROS(128, SafariPlace.ROCKS, 3, 700, 5, 115, SafariPlace.STALL),
-    SCYTHER(123, SafariPlace.WOODS, 3, 800, 6, 127, SafariPlace.POND),
-    KANGASKHAN(115, SafariPlace.MEADOW, 3, 900, 6, 29, SafariPlace.POND),
-    DRATINI(147, SafariPlace.POND, 3, 1_200, 7, 115, SafariPlace.ROCKS, 148),
-    SANDSHREW(27, SafariPlace.ROCKS, 1, 150, 3, 104, SafariPlace.POND, 28),
-    ODDISH(43, SafariPlace.TALL_GRASS, 1, 170, 3, 46, SafariPlace.ROCKS, 44),
-    POLIWAG(60, SafariPlace.POND, 2, 400, 4, 54, SafariPlace.ROCKS, 61),
-    BELLSPROUT(69, SafariPlace.TALL_GRASS, 2, 450, 4, 43, SafariPlace.STALL, 70),
-    VULPIX(37, SafariPlace.WOODS, 4, 1_300, 6, 77, SafariPlace.POND, 38),
-    PONYTA(77, SafariPlace.MEADOW, 4, 1_400, 6, 84, SafariPlace.POND, 78),
-    HORSEA(116, SafariPlace.POND, 4, 1_500, 6, 118, SafariPlace.ROCKS, 117),
-    ONIX(95, SafariPlace.ROCKS, 4, 1_600, 7, 111, SafariPlace.POND, 208),
-    SEEL(86, SafariPlace.POND, 5, 1_800, 7, 116, SafariPlace.STALL, 87),
-    EEVEE(133, SafariPlace.MEADOW, 5, 2_000, 7, 37, SafariPlace.ROCKS),
-    LAPRAS(131, SafariPlace.POND, 5, 2_200, 7, 86, SafariPlace.STALL),
-    AERODACTYL(142, SafariPlace.ROCKS, 5, 2_400, 7, 95, SafariPlace.WOODS);
+    GOLDEEN(118, SafariPlace.POND, 1, 260, 3, 129, SafariPlace.ROCKS, 119),
+    VENONAT(48, SafariPlace.WOODS, 1, 280, 3, 46, SafariPlace.PHOTO, 49),
+    PSYDUCK(54, SafariPlace.POND, 1, 360, 3, 79, SafariPlace.STALL, 55),
+    NIDORINO(33, SafariPlace.TALL_GRASS, 1, 400, 3, 30, SafariPlace.WOODS, 34),
+    NIDORINA(30, SafariPlace.MEADOW, 1, 400, 3, 33, SafariPlace.WOODS, 31),
+    RHYHORN(111, SafariPlace.ROCKS, 1, 520, 4, 104, SafariPlace.POND, 112),
+    EXEGGCUTE(102, SafariPlace.WOODS, 2, 1_020, 4, 114, SafariPlace.MEADOW, 103),
+    SLOWPOKE(79, SafariPlace.POND, 2, 1_080, 4, 54, SafariPlace.LOOKOUT, 80),
+    TANGELA(114, SafariPlace.TALL_GRASS, 2, 1_140, 4, 102, SafariPlace.ROCKS),
+    PINSIR(127, SafariPlace.WOODS, 3, 2_600, 5, 111, SafariPlace.POND),
+    TAUROS(128, SafariPlace.ROCKS, 3, 2_800, 5, 115, SafariPlace.STALL),
+    SCYTHER(123, SafariPlace.WOODS, 3, 3_200, 6, 127, SafariPlace.POND),
+    KANGASKHAN(115, SafariPlace.MEADOW, 3, 3_600, 6, 29, SafariPlace.POND),
+    DRATINI(147, SafariPlace.POND, 3, 4_800, 7, 115, SafariPlace.ROCKS, 148),
+    SANDSHREW(27, SafariPlace.ROCKS, 1, 300, 3, 104, SafariPlace.POND, 28),
+    ODDISH(43, SafariPlace.TALL_GRASS, 1, 340, 3, 46, SafariPlace.ROCKS, 44),
+    POLIWAG(60, SafariPlace.POND, 2, 1_200, 4, 54, SafariPlace.ROCKS, 61),
+    BELLSPROUT(69, SafariPlace.TALL_GRASS, 2, 1_350, 4, 43, SafariPlace.STALL, 70),
+    VULPIX(37, SafariPlace.WOODS, 4, 6_500, 6, 77, SafariPlace.POND, 38),
+    PONYTA(77, SafariPlace.MEADOW, 4, 7_000, 6, 84, SafariPlace.POND, 78),
+    HORSEA(116, SafariPlace.POND, 4, 7_500, 6, 118, SafariPlace.ROCKS, 117),
+    ONIX(95, SafariPlace.ROCKS, 4, 8_000, 7, 111, SafariPlace.POND, 208),
+    SEEL(86, SafariPlace.POND, 5, 10_800, 7, 116, SafariPlace.STALL, 87),
+    EEVEE(133, SafariPlace.MEADOW, 5, 12_000, 7, 37, SafariPlace.ROCKS),
+    LAPRAS(131, SafariPlace.POND, 5, 13_200, 7, 86, SafariPlace.STALL),
+    AERODACTYL(142, SafariPlace.ROCKS, 5, 14_400, 7, 95, SafariPlace.WOODS);
 
     val friend: SafariResident get() = entries.first { it.species == friendSpecies }
 
@@ -77,9 +77,9 @@ enum class SafariWorker(val stages: List<Int>, val job: String) {
 }
 
 enum class ParkEvent(val line: String) {
-    RAIN("Rain today: pond homes are happier, fewer guests"),
-    FESTIVAL("Festival today: more guests, a busier park"),
-    PICNIC("Picnic day: more meal breaks, better stall takings"),
+    RAIN("Rain: ponds are happier, fewer guests"),
+    FESTIVAL("Festival: half as many guests again"),
+    PICNIC("Picnic: food stalls earn half again"),
 }
 
 enum class ParkVisitor(val species: Int, val line: String) {
@@ -184,7 +184,7 @@ object Safari {
     const val TROUBLES_MOST = 12
     const val RATING_MOST = 3
     const val PAID_STARS = 3
-    const val RIDE_PRICE = 400
+    const val RIDE_PRICE = 4_000
     const val RIDE_STARS = 2
     const val RIDE_FARE = 1
     const val MEW_SPECIES = 151
@@ -211,7 +211,7 @@ object Safari {
     val STAGE_JOBS = listOf(40, 150)
     private val STAGE_MILLIS = listOf(WORK_MILLIS, 4_000, 3_200)
     val STAR_FAME = listOf(6, 24, 60, 120, 200)
-    private val LEVEL_PRICES = listOf(150, 450)
+    private val LEVEL_PRICES = listOf(1_000, 8_000)
     private const val FIRST_TROUBLE = 4_000
     private const val LAST_TROUBLE = 47_000
     private const val MOOD_START = 2
@@ -386,7 +386,7 @@ object Safari {
         SafariWishKind.HAPPY -> homes(park).count { mood(park, it) >= HAPPY } >= wish.count
     }
 
-    private fun nextWish(park: SafariPark): SafariWish {
+    internal fun nextWish(park: SafariPark): SafariWish {
         val random = Random(park.seed * 131 + park.day)
         val grounds = park.team.map { it.home }.distinct()
         fun one(): SafariWish = when (random.nextInt(10)) {

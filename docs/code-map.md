@@ -245,7 +245,7 @@ Package `app.pokeplan.world`. Rules and story for WORLD.
 | Guild Expedition: turns, sections, run upgrades | `world-core` `DeepDive.kt`, `DiveRun.kt`, `DivePerks.kt`, `DivePilot.kt` (walks by itself), `DiveRoute.kt` (paths), `DivePlan.kt` (ways to fight, boss plan), `DiveEvents.kt` (choices), `DiveFloors.kt`, `DiveRangeTable.kt` (generated), `DiveGrid.kt` (fights on `grid/GridBattle.kt`), `DiveStats.kt` (levels, damage); `composeApp` `ui/world/WorldDeepDive.kt`, `DiveFight.kt`, `DiveRouteMap.kt`, `DiveChoice.kt`, `DiveHud.kt`, `DiveMinimap.kt` |
 | A team's floor on a small map | `world-core` `TripFloors.kt`; `composeApp` `ui/world/TripMap.kt` |
 | Rescue Base | `world-core` `RescueBase.kt`, `RescueFoes.kt`; `composeApp` `ui/world/WorldRescueBase.kt` |
-| Kanto's Safari Zone | `world-core` `SafariIdle.kt`; `composeApp` `ui/world/WorldSafari.kt`, `WorldSafariIdle.kt`, `WorldSafariMap.kt` |
+| Kanto's Safari Zone | `world-core` `SafariContinuous.kt`, `SafariFamily.kt`, `Safari.kt`, `SafariIdle.kt`; `composeApp` `ui/world/WorldSafariContinuous.kt` (page), `WorldSafariHome.kt`, `WorldSafariMore.kt`, `WorldSafariMap.kt`, `WorldSafari.kt` (home picker), `WorldSafariIdle.kt` |
 | Sinnoh's Underground | `world-core` `Underground.kt`, `UndergroundCamp.kt`; `composeApp` `ui/world/WorldUnderground.kt` and the other `WorldUnderground*` files |
 | Unova's Join Avenue | `world-core` `Avenue.kt`, `AvenueIdle.kt`, `AvenueRegulars.kt`; `app-core` `world/AvenueRegularActions.kt`; `composeApp` `ui/world/WorldAvenue.kt`, `WorldAvenueMap.kt` |
 | Kalos's Battle Maison | `world-core` `Maison.kt`, `MaisonBattle.kt`, `MaisonChallenge.kt`, `MaisonTeams.kt`; `composeApp` `ui/world/WorldMaison.kt`, `WorldMaisonDuel.kt` |

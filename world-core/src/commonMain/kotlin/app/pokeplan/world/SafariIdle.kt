@@ -99,6 +99,8 @@ object SafariIdle {
     fun left(park: SafariPark, courier: SafariCourier, now: Long): Long? =
         park.trips[courier]?.let { (it.left + it.hours * HOUR - now).coerceAtLeast(0) }
 
+    fun parcelWaits(park: SafariPark, now: Long): Boolean = SafariCourier.entries.any { left(park, it, now) == 0L }
+
     fun reward(park: SafariPark, courier: SafariCourier): Int {
         val trip = park.trips[courier] ?: return 0
         return minOf(park.lastNet.coerceAtLeast(0) * (courier.percents[trip.hours] ?: 0) / 100, room(park))

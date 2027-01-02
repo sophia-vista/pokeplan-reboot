@@ -470,6 +470,10 @@ The rush is worked out from a list of shoppers fixed when the day opens, so it p
 
 A regular takes one stamp a calendar date, which is what bounds the Bag items: three regulars fill at most three cards in five days. The wish is saved as the good's id, not drawn when shown, so opening a shop or building a level never changes what a regular already waits for. They pay the Fair price whatever the sign says, so switching to Dear for the hand-over earns nothing. The last stamp is refused while the Bag cannot take the item, so a full card is never lost.
 
+### Safari guest pace
+
+The step in `SafariContinuous.advance` stops at every birth and park clock move, because both change how fast guests come. Without that, one long step and many short ones would give different parks. Away guests ignore events, so leaving during a festival gains nothing. Income grows with the square root of pull, so a late home still helps but cannot run the economy away. Running costs were removed (2 January 2027): they made a growing family lower income.
+
 ### Safari three-star prize
 
 A park day takes a minute and can be played again at once, so the Bag item is capped at one a calendar date. The date only moves forward, so a clock set back cannot earn a second one, and a later three-star day is never used up.

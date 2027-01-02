@@ -1,6 +1,10 @@
 package app.pokeplan.app
 
 import app.pokeplan.app.storage.MemoryStorage
+import app.pokeplan.world.SafariWishKind
+import app.pokeplan.world.SafariWish
+import app.pokeplan.app.world.safariDismissPrizes
+import app.pokeplan.app.world.safariGrant
 import app.pokeplan.app.world.safariCamp
 import app.pokeplan.app.world.safariAdvance
 import app.pokeplan.app.world.safariAutoOffer
@@ -107,7 +111,7 @@ class SafariConversionTest {
     }
 
     @Test
-    fun shortAbsenceCompletesTheFirstTicketOnce() {
+    fun absenceCompletesAStartedTicketOnce() {
         val s = store().also { it.start("Red", 25) }
         assertTrue(s.safariConvert())
         s.safariGates(true)
@@ -115,11 +119,12 @@ class SafariConversionTest {
         now += 9_000
         s.safariAdvance(9_000, active = true)
         assertEquals(before, s.data.world.safari.money)
-        now += 6_000
+        now += 6 * SafariIdle.HOUR
         s.safariSettleAway()
         s.safariSettleAway()
-        assertEquals(1L, s.data.world.safariLive?.guests)
-        assertEquals(before + 4, s.data.world.safari.money)
+        val guests = assertNotNull(s.data.world.safariLive).guests.toInt()
+        assertTrue(guests > 0)
+        assertEquals(before + guests * Safari.ticket(s.data.world.safari), s.data.world.safari.money)
     }
 
     @Test
@@ -129,20 +134,20 @@ class SafariConversionTest {
         s.safariPass(true)
         s.safariGates(true)
         val before = s.data.world.safari.money
-        s.safariAdvance(15_000, active = true)
+        s.safariAdvance(60_000, active = true)
         val park = s.data.world.safari
-        val costs = (Safari.pay(park) + Safari.upkeep(park) + 3) / 4
-        assertEquals(before + Safari.ticket(park) - costs, park.money)
-        assertEquals(1L, s.data.world.safariLive?.guests)
+        val guests = assertNotNull(s.data.world.safariLive).guests
+        assertTrue(guests > 0)
+        assertEquals(before + guests.toInt() * Safari.ticket(park), park.money)
         val saved = s.data.world
         val reloaded = store()
         assertEquals(saved, reloaded.data.world)
-        now += 60_000
+        now += SafariIdle.AWAY_MILLIS
         reloaded.safariSettleAway()
-        assertEquals(5L, reloaded.data.world.safariLive?.guests)
         assertTrue(reloaded.data.world.safari.money > saved.safari.money)
         val report = assertNotNull(reloaded.data.world.safariLive?.lastReport)
-        assertEquals(4, report.guests)
+        assertEquals(assertNotNull(reloaded.data.world.safariLive).guests - guests, report.guests.toLong())
+        assertTrue(report.guests > 0)
         assertTrue(report.earned > 0)
         val settled = reloaded.data.world
         reloaded.safariSettleAway()
@@ -156,22 +161,23 @@ class SafariConversionTest {
         val s = store().also { it.start("Red", 25) }
         assertTrue(s.safariConvert())
         s.safariGates(true)
-        now += SafariIdle.HOUR
+        now += 6 * SafariIdle.HOUR
         s.safariSettleAway()
         val paidAt = now
-        now -= SafariIdle.HOUR
+        now -= 6 * SafariIdle.HOUR
         s.safariSettleAway()
         s.safariAdvance(15_000, true)
         assertEquals(paidAt, s.data.world.safariLive?.settledAt)
         val paid = s.data.world.safari.money
+        val guests = assertNotNull(s.data.world.safariLive).guests
         now = paidAt
         val reloaded = store()
         reloaded.safariSettleAway()
         assertEquals(paid, reloaded.data.world.safari.money)
-        assertEquals(241L, reloaded.data.world.safariLive?.guests)
-        now += 15_000
+        assertEquals(guests, reloaded.data.world.safariLive?.guests)
+        now += 6 * SafariIdle.HOUR
         reloaded.safariSettleAway()
-        assertEquals(242L, reloaded.data.world.safariLive?.guests)
+        assertTrue(assertNotNull(reloaded.data.world.safariLive).guests > guests)
     }
 
     @Test
@@ -281,13 +287,30 @@ class SafariConversionTest {
         s.safariCamp { it.copy(jobs = mapOf(SafariWorker.MACHOP to 40)) }
         assertTrue(s.safariConvert())
         s.safariGates(true)
-        now += 120_000
+        fun owed(store: GameStore) = assertNotNull(store.data.world.safariLive).let { it.guests.toInt() * 12 % 100 to it.staffHundredths }
+        now += 12 * SafariIdle.HOUR
         s.safariSettleAway()
+        owed(s).let { (expected, kept) -> assertEquals(expected, kept) }
         val reloaded = store()
-        assertEquals(96, reloaded.data.world.safariLive?.staffHundredths)
-        now += 15_000
+        now += 12 * SafariIdle.HOUR
         reloaded.safariSettleAway()
-        assertEquals(8, reloaded.data.world.safariLive?.staffHundredths)
+        owed(reloaded).let { (expected, kept) -> assertEquals(expected, kept) }
+    }
+
+    @Test
+    fun aGrantedWishAndDismissedPrizesAreSaved() {
+        val s = store().also { it.start("Red", 25) }
+        s.safariCamp { it.copy(wish = SafariWish(SafariWishKind.MEET, resident = SafariResident.DODUO)) }
+        assertTrue(s.safariConvert())
+        val before = s.data.world.safari.money
+        s.safariGrant()
+        s.safariGrant()
+        assertEquals(before + 20, s.data.world.safari.money)
+        assertEquals(before + 20, store().data.world.safari.money)
+        s.update { it.copy(world = it.world.copy(safariLive = it.world.safariLive?.copy(lastPrize = "moon-stone", lastMew = true))) }
+        s.safariDismissPrizes()
+        assertEquals(null, store().data.world.safariLive?.lastPrize)
+        assertFalse(store().data.world.safariLive!!.lastMew)
     }
 
     @Test
@@ -303,13 +326,13 @@ class SafariConversionTest {
         now += SafariIdle.HOUR
         s.safariSettleAway()
         assertEquals(before, s.data.player.inventory)
-        s.safariAdvance(15_000, active = true)
+        s.safariAdvance(10 * 60_000, active = true)
         val prize = assertNotNull(s.data.world.safariLive?.lastPrize)
         assertEquals(before[prize] + 1, s.data.player.inventory[prize])
         assertEquals(before["berry-sweet"] + 3, s.data.player.inventory["berry-sweet"])
         val after = s.data.player.inventory
         val reloaded = store()
-        reloaded.safariAdvance(15_000, active = true)
+        reloaded.safariAdvance(10 * 60_000, active = true)
         assertEquals(after, reloaded.data.player.inventory)
     }
 }

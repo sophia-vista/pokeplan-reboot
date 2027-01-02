@@ -126,6 +126,19 @@ fun GameStore.safariProtectAll() = update { data ->
     ))
 }
 
+fun GameStore.safariGrant() = update { data ->
+    val world = data.world
+    val families = world.safariFamilies ?: return@update data
+    val live = world.safariLive ?: return@update data
+    val after = SafariContinuous.grant(SafariProgress(world.safari, families, live))
+    data.copy(world = world.copy(safari = after.park, safariLive = after.live))
+}
+
+fun GameStore.safariDismissPrizes() = update { data ->
+    val live = data.world.safariLive ?: return@update data
+    data.copy(world = data.world.copy(safariLive = live.copy(lastPrize = null, lastMew = false)))
+}
+
 fun GameStore.safariDismissReport() = update { data ->
     val world = data.world
     val live = world.safariLive ?: return@update data
