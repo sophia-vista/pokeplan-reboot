@@ -94,6 +94,8 @@ private const val SAID_MILLIS = 3_000L
 private const val FIT_LEAST = 0.8f
 private const val LEAVE_SPEED = 60f
 private const val RIDE_LIFT = 14f
+private const val RIDE_SPEED = 30f
+private const val RIDE_MARGIN = 14f
 
 internal class SafariGuestFriend(val species: Int, val from: String)
 private const val GUEST_GAP = 18f
@@ -295,6 +297,13 @@ private fun stroll(plot: Int, who: Int, of: Int, seconds: Float, still: Boolean)
     return if (part >= 1f) Pose(to.x, to.y) else Pose(from.x + (to.x - from.x) * part, from.y + (to.y - from.y) * part, to.x - from.x, to.y - from.y)
 }
 
+internal fun rideAt(plot: Int, seconds: Float): Pair<Offset, Boolean> {
+    val from = (left(plot) + 1) * CELL + RIDE_MARGIN
+    val wide = (HOME_WIDTH - 2) * CELL - 2 * RIDE_MARGIN
+    val gone = (seconds * RIDE_SPEED).mod(2 * wide)
+    return Offset(from + if (gone < wide) gone else 2 * wide - gone, (top(plot) + 4f) * CELL) to (gone < wide)
+}
+
 private fun formOf(park: SafariPark, resident: SafariResident): Int = Dex.defaultForm(Safari.species(park, resident)).id
 
 private fun formOf(park: SafariPark, worker: SafariWorker): Int = Dex.defaultForm(Safari.species(park, worker)).id
@@ -429,9 +438,12 @@ private fun DrawScope.park(
         if (resident != null) {
             val animals = families[plot]?.animals.orEmpty()
             animals.forEachIndexed { who, animal ->
-                resting(plot, who, animals.size, walks[resident].takeIf { who == 0 }, clock, still)?.let { pose ->
+                val rides = who == 0 && resident in riders
+                val place = if (rides && !still) rideAt(plot, clock).let { (at, right) -> Pose(at.x, at.y, if (right) 1f else -1f) }
+                else resting(plot, who, animals.size, walks[resident].takeIf { who == 0 }, clock, still)
+                place?.let { pose ->
                     mon(Dex.defaultForm(animal.species).id, animal.shiny, pose, who * 0.4f)
-                    if (who == 0 && resident in riders) person(plot.toLong(), pose, RIDE_LIFT)
+                    if (rides) person(plot.toLong(), pose, RIDE_LIFT)
                 }
             }
         }

@@ -103,7 +103,7 @@ internal fun HomeSheet(model: AppModel, plot: Int, flush: () -> Unit, onMove: ()
         )
         val capacity = SafariFamilies.capacity(park.level(here.place))
         GroupBox("Family, ${family.animals.size} of $capacity", trail = "Draws ${SafariContinuous.familyPercent(family)}% more") {
-            FactRow("", SafariFamilies.missing(family)?.let { "${Dex.species(it).name} completes the line" } ?: "Line complete", chevron = true, below = {
+            FactRow(SafariFamilies.missing(family)?.let { "${Dex.species(it).name} completes the line" } ?: "Line complete", chevron = true, below = {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) { family.animals.forEach { AnimalFace(it) } }
             }, onClick = { listing = true })
             NextEvolution(family, { listing = true }) { index, to -> onFamily(family) { model.store.safariEvolve(plot, index, to) } }
