@@ -46,17 +46,11 @@ internal fun PursuitRankCard(job: Pursuit, world: WorldData) {
             }
             val xp = pursuitXp(job, world)
             val next = PursuitRank.nextAt(xp)
-            val slots = Pursuits.teamSlots(xp)
             val rank = PursuitRank.level(xp)
             Text("Rank $rank of ${PursuitRank.MAX}: ${if (next == null) "$xp XP, the top rank" else "$xp of $next XP"}", style = MaterialTheme.typography.bodyLarge)
             PixelBar(
                 if (next == null) 1f else (xp - PursuitRank.thresholds[rank - 1]).toFloat() / (next - PursuitRank.thresholds[rank - 1]),
                 Modifier.fillMaxWidth(), Module.WORLD.look.accent, label = if (next == null) "Top rank" else "$xp of $next XP to the next rank",
-            )
-            Text("$slots ${if (slots == 1) "team" else "teams"} of up to 4 at this rank.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            Text(
-                if (job == Pursuit.GATHER) "Farm, Mine or Fish at places you have cleared. It never fails." else "Ladders of Pokémon teams and the Battle Tower. A team stays out, and a loss only starts the climb again.",
-                style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
             )
         }
     }

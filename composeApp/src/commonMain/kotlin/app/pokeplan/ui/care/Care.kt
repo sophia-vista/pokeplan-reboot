@@ -341,11 +341,8 @@ private fun RoutineLine(model: AppModel, routine: Routine, day: LocalDate = mode
         Column(Modifier.weight(1f)) {
             Text(routine.title, style = MaterialTheme.typography.bodyLarge)
             val state = if (done) (if (isToday && !onToday) "Done today" else "Done") else if (skipped) "Skipped" else null
-            Text(
-                if (onToday) listOfNotNull(state, routine.time?.let { clock(it) }).joinToString(", ").ifEmpty { "Any time" }
-                else listOfNotNull(state, routine.time?.let { clock(it) }, routineDays(routine.days)).joinToString(", "),
-                style = MaterialTheme.typography.bodyMedium,
-            )
+            val line = listOfNotNull(state, routine.time?.let { clock(it) }, if (onToday) null else routineDays(routine.days)).joinToString(", ")
+            if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

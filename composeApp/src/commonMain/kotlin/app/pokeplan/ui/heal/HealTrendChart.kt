@@ -99,7 +99,6 @@ internal fun TrendChart(
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 Text(trend.caption, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 trend.comparison?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
-                if (trend.moving != null) Text("Thin line: the average of your weigh-ins over 7 days", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
                 if (trend.baseline != null) Text("Dotted line: your own average for these ${trend.days.size} days, not a medical baseline. This is skin temperature, not core temperature", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
             }
             SourceLine(trend, model.healData.settings.huaweiLastReadMillis)

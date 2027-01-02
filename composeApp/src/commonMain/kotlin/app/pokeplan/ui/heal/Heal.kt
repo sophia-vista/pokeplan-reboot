@@ -1473,7 +1473,7 @@ private fun HealSettingsView(model: AppModel) {
     val heal = model.heal
     val settings = model.healData.settings
     app.pokeplan.ui.screens.SettingsSection {
-        app.pokeplan.ui.screens.MeLine("Import", "Connections") { model.healSection = HealSection.CONNECTIONS }
+        app.pokeplan.ui.screens.MeLine("Import", "") { model.healSection = HealSection.CONNECTIONS }
         app.pokeplan.ui.screens.MeLine("Water target", settings.hydrationTargetMl?.let { "${litres(it)} L" } ?: "Not set") {
             openingWaterTarget = true
             model.healAdd = false

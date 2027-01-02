@@ -310,7 +310,6 @@ internal fun GuessGame(model: AppModel, seed: Long, teamId: Int?, roundId: Strin
     Stands(round.points.takeIf { round != GuessThePokemon.start(seed, model.data.seenSpecies) })
     var chosen by remember(seed) { mutableStateOf<Int?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        Text("Questions asked: ${round.asked.size}", style = MaterialTheme.typography.bodyMedium)
         for (row in 0 until 4) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
             for (col in 0 until 4) {
                 val id = round.candidates[row * 4 + col]
@@ -388,7 +387,7 @@ internal fun BerrySortGame(model: AppModel, seed: Long, teamId: Int?, roundId: S
     val solved = BerrySort.solved(tubes)
     Stands((if (solved) BerrySort.points(moves) else 0).takeIf { moves > 0 })
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        Text(if (from == null) "Moves $moves. Tap a tube to pick up from." else "Moves $moves. Now tap where to pour.", style = MaterialTheme.typography.bodyMedium)
+        Text(if (from == null) "Moves $moves" else "Moves $moves", style = MaterialTheme.typography.bodyMedium)
         tubes.chunked(3).forEachIndexed { row, group ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 group.forEachIndexed { k, tube ->

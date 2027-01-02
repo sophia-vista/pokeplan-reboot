@@ -155,7 +155,6 @@ internal fun BudgetsView(model: AppModel) {
                         val current = data.budgets.firstOrNull { it.id == b.id } ?: b
                         if (b.categoryId == null) LeaveOut(data, newExcluded, leaveOpen, { leaveOpen = !leaveOpen }) { newExcluded = it }
                         ToggleRow("Carry what is left into the next period", current.rollover) { mint.setBudgetRollover(b.id, it) }
-                        if (current.rollover) Text("A period's leftover, or overspend, moves into the next one.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                         editMessage?.let { Report(model, it, NoticeTone.WARNING) }
                         FormSave("Save", {
                             val minor = amountEdited(newAmount, b.plannedMinor, b.currency, data.settings.hideValues)
@@ -221,7 +220,6 @@ internal fun BudgetsView(model: AppModel) {
                                     )
                                 }
                                 FormSetting("Accounts", if (editTargetAccounts.isEmpty()) "" else "${editTargetAccounts.size} chosen", line, { line = it }, "Choose") {
-                                    Text("One active target per account.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                                     SavingsAccountChoices(model, target.currency, editTargetAccounts) { editTargetAccounts = it }
                                 }
                                 FormSetting("Target date", if (editTargetHasDay) AppFormats.date(editTargetDay) else "", line, { line = it }, "None") {
@@ -353,7 +351,6 @@ internal fun MintTargetForm(model: AppModel, onClose: () -> Unit) {
                 DecimalField(amount, { amount = it }, 16, Modifier.fillMaxWidth(), label = "Target amount", large = true, prefix = currency, placeholder = "0.00")
             }
             FormSetting("Accounts", if (accounts.isEmpty()) "" else "${accounts.size} chosen", editing, { editing = it }, "Choose") {
-                Text("One active target per account.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 SavingsAccountChoices(model, currency, accounts) { accounts = it }
             }
             FormSetting("Target date", if (hasDay) AppFormats.date(day) else "", editing, { editing = it }, "None") {

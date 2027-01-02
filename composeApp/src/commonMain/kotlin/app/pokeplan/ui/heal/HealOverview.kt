@@ -215,7 +215,6 @@ internal fun CycleChart(model: AppModel) {
             }
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
                 Text(HealTrends.cycleCaption(cycles), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                Text("A cycle runs from one start to the next. The one now running has no length yet, and nothing is predicted.", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
                 val read = if (sources.huawei > 0 && data.settings.huaweiLastReadMillis > 0) ", last read ${data.settings.huaweiLastReadMillis.shortDate()}" else ""
                 if (sources.line.isNotEmpty()) Text(sources.line + read, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
             }

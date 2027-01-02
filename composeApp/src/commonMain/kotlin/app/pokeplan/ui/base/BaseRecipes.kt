@@ -497,8 +497,7 @@ private fun ImportPanel(model: AppModel, start: String, auto: Boolean, onFound: 
     LaunchedEffect(Unit) { if (auto && start.isNotBlank()) get(start) }
     FormStack {
         FormGroup {
-            Text("Paste a recipe's web address, or share one from your browser to Recipe (PokéLife).", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            PixelField(text, { text = it.take(RecipeRules.LINK_MAX); linkOnly = null }, Modifier.fillMaxWidth(), label = "Web address", placeholder = "https://", singleLine = true, keyboardOptions = linkKeys)
+            PixelField(text, { text = it.take(RecipeRules.LINK_MAX); linkOnly = null }, Modifier.fillMaxWidth(), label = "Web address", singleLine = true, keyboardOptions = linkKeys)
         }
         FormSave("Get recipe", { get(text) }, accent, enabled = text.isNotBlank() && !busy, loading = busy)
         message?.let { Report(model, it, NoticeTone.WARNING) }
@@ -531,7 +530,7 @@ private fun RecipeEditor(
     var editing by draft.kept("editing") { mutableStateOf<String?>(null) }
     FormStack(Modifier.padding(bottom = Spacing.S)) {
         FormGroup {
-            PixelField(name, { name = it.take(RecipeRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Recipe", placeholder = "Add a recipe", singleLine = true, large = true, keyboardOptions = sentenceKeys)
+            PixelField(name, { name = it.take(RecipeRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Recipe", singleLine = true, large = true, keyboardOptions = sentenceKeys)
         }
         FormDisclosure("Additional details", more, { more = !more }) {
             GroupBox {

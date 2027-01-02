@@ -41,7 +41,6 @@ internal fun LocketTool(model: AppModel, onUse: () -> Unit) {
 
     ToolBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text("Temporary tool. Locket saves a photo with the time of the download, not the time it was taken. This tool reads the date and time off Locket's own screen and saves a dated copy of each photo.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             Text("It looks at the Locket app only, only while a reading or a copy run is going, and keeps what it reads in memory until you clear it or leave this tool. Nothing is logged or sent. Copies go to Pictures/Locket-dated; your Locket downloads are not touched.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             Text(if (state.appLabel != null) "Locket: found (${state.appLabel})" else "Locket: not found on this phone", style = MaterialTheme.typography.titleSmall, color = if (state.appLabel != null) Pixel.Ink else Pixel.Danger)
             Text(if (state.screenReading) "Screen reading: on" else "Screen reading: off", style = MaterialTheme.typography.titleSmall)
@@ -57,7 +56,6 @@ internal fun LocketTool(model: AppModel, onUse: () -> Unit) {
                     { onUse(); note = ""; locket.read(READ_AFTER_SECONDS) { problem -> if (problem != null) note = problem; state = locket.state(); readings = locket.readings() }; state = locket.state() },
                     Modifier.fillMaxWidth(), Pixel.Tone, enabled = state.appLabel != null && state.waiting == 0,
                 )
-                Text("Locket opens. Go to a photo, then wait; the reading happens $READ_AFTER_SECONDS seconds later and you can come back here. Read the photo screen first, then tap the share button and read that menu too.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 PixelButton("Turn off screen reading", { locket.turnOff(); state = locket.state() }, Modifier.fillMaxWidth(), Pixel.InkSoft)
             }
             if (note.isNotEmpty()) Text(note, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger)

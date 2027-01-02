@@ -122,7 +122,7 @@ fun PartyPerksCard(model: AppModel) {
             return@ContentGroup
         }
         PerkBucket.entries.filter { totals[it] > 0 }.forEach { b -> PerkRow(b.label(), totals[b], Perks.BUCKET_CAP + Guardians.BUCKET_CAP) }
-        if (totals.keepsFailedEgg) Text("Magic Guard: once a week a failed session of 5 minutes or more still hatches its egg.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Green) // copy-ok: what the perk does
+        if (totals.keepsFailedEgg) Text("Magic Guard saves one failed egg a week", style = MaterialTheme.typography.bodyMedium, color = Pixel.Green) // copy-ok: what the perk does
         PixelButton(if (open) "Hide where they come from" else "Where they come from", { open = !open }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
         if (open) {
             val byBucket = sources.groupBy { it.bucket }

@@ -78,7 +78,6 @@ internal fun TransformChoice(model: AppModel, members: List<OwnedPokemon>, favou
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        Note("One transformation a fight. Choose it.")
         options.forEach { option ->
             ChoiceRow(option.key == chosen.key, { model.store.worldPickTransformation(slot, option.key) }, lead = { ItemIcon(option.member.heldItem.orEmpty(), size = Sizes.IconL, description = null) }) {
                 Column {
@@ -104,7 +103,6 @@ internal fun PowerSection(model: AppModel, members: List<OwnedPokemon>, favoured
             action = if (model.data.player.coins >= 1_000) "Buy" else null,
             onClick = { if (model.store.worldBuy(Items.TERA_ORB)) model.effect(Sfx.BOUGHT) },
         )
-        if (change?.change == BattleIdentity.Change.Z_MOVE) Note("Z-Crystals turn up in silver and gold treasure boxes.")
     }
 }
 
@@ -136,7 +134,7 @@ internal fun WorldCampView(model: AppModel) {
         ChoiceRow(big, { big = true }, lead = { ItemIcon("packaged-curry", size = Sizes.IconL, description = null) }) {
             Text("Big curry, ${Cooking.BIG_BERRIES} berries, ${Cooking.BIG_MEAL_FLOORS} floors", style = MaterialTheme.typography.bodyMedium)
         }
-        Note("${Cooking.XP_BONUS_PERCENT}% more Pokémon XP on a team's next trip. You have $berries ${if (berries == 1) "berry" else "berries"}.")
+        Note("+${Cooking.XP_BONUS_PERCENT}% XP next trip, $berries ${if (berries == 1) "berry" else "berries"} held")
         data.world.teams.filter { it.members.isNotEmpty() }.forEach { team ->
             val waiting = team.id in data.world.meals
             val eating = team.expedition?.mealFloors ?: 0
@@ -150,7 +148,7 @@ internal fun WorldCampView(model: AppModel) {
         }
     }
     GroupBox("Picnic") {
-        Note("${Picnic.BERRIES} berries. Every Pokémon in the party grows friendlier. You have $berries.")
+        Note("${Picnic.BERRIES} berries, $berries held")
         listOf(PartyIds.PLAN to "Plan", PartyIds.CARE to "Care", PartyIds.HEAL to "Heal", PartyIds.MINT to "Mint", PartyIds.BASE to "Base", PartyIds.LINK to "Link").forEach { (party, name) ->
             val there = data.player.pokemon.filter { it.inParty && it.partyId == party }
             if (there.isNotEmpty()) FactRow(
@@ -170,7 +168,7 @@ internal fun WorldCampView(model: AppModel) {
                 onClick = { if (model.store.worldCraftBall(ball)) model.effect(Sfx.CONFIRM) },
             )
         }
-        if (ApricornBall.entries.none { bag[it.apricorn] > 0 || bag[it.item] > 0 }) Note("No apricorn yet. Apricorn trees, Farm trips and some jobs have them.")
+        if (ApricornBall.entries.none { bag[it.apricorn] > 0 || bag[it.item] > 0 }) Note("No apricorns yet")
     }
     Column { FacilityRow(model, Facility.CAMP) }
 }
@@ -181,9 +179,9 @@ internal fun WorldLabView(model: AppModel) {
     val held = Items.fossils.keys.filter { bag[it] > 0 }
     var revived by remember { mutableStateOf<OwnedPokemon?>(null) }
     GroupBox("Fossils") {
-        revived?.let { FactRow("${it.nickname} woke up", "It is in your PC.", lead = { OwnedFace(it) }) }
+        revived?.let { FactRow("${it.nickname} woke up", lead = { OwnedFace(it) }) }
         val pairs = Items.fossilPairs.filterKeys { bag[it.first] > 0 || bag[it.second] > 0 }
-        if (held.isEmpty() && pairs.isEmpty()) Note("No fossil yet. The Underground and silver or gold treasure boxes have them.")
+        if (held.isEmpty() && pairs.isEmpty()) Note("No fossils yet")
         held.forEach { fossil ->
             val species = Items.fossils.getValue(fossil)
             FactRow(
@@ -205,7 +203,7 @@ internal fun WorldLabView(model: AppModel) {
             )
         }
     }
-    Note("Reviving costs ${Fossils.REVIVE_COST} Poké. No wait.")
+    Note("${Fossils.REVIVE_COST} Poké each")
     GroupBox("Lab") {
         FacilityRow(model, Facility.LAB)
     }
@@ -223,9 +221,8 @@ internal fun WorldRaidView(model: AppModel, layer: WorldLayer) {
     val members = teams.flatMap { it.members }.mapNotNull { id -> data.player.pokemon.firstOrNull { it.id == id } }
     val power = Raids.power(world, data.player.pokemon, den)
     GroupBox(boss) {
-        Note("${layer.label} den. Always open. All your free teams fight together.")
         if (run == null) {
-            FactRow("Your power", "${teams.size} ${if (teams.size == 1) "team" else "teams"}, ${members.size} Pokémon", value = "$power of ${den.strength}")
+            FactRow("Your power", value = "$power of ${den.strength}")
             PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) { members.forEach { OwnedFace(it) } }
             TransformChoice(model, members, den.favoured, WorldData.RAID_KEY)
         }
@@ -237,8 +234,8 @@ internal fun WorldRaidView(model: AppModel, layer: WorldLayer) {
         Note(if (run.layer == layer.id) "Fighting now, ${duration(left)} left." else "Your teams are at another den, ${duration(left)} left.")
     } else {
         PixelButton("Fight, 1 h", { if (model.store.worldRaid(layer)) model.confirmFeel(Sfx.CONFIRM) }, Modifier.fillMaxWidth(), accent, enabled = teams.isNotEmpty() && power >= den.strength, main = true)
-        if (world.teams.none { it.members.isNotEmpty() }) Note("Put Pokémon in a team first.")
-        else if (teams.isEmpty()) Note("Every team is out. Recall one or wait for it to come home.")
+        if (world.teams.none { it.members.isNotEmpty() }) Note("No team yet")
+        else if (teams.isEmpty()) Note("Every team is out")
     }
     MaxLairView(model)
 }
@@ -252,7 +249,7 @@ private fun MaxLairView(model: AppModel) {
     val run = world.lair
     val back = MaxLair.returnsAt(world) - now
     GroupBox("Max Lair") {
-        Note("All your free teams go for a day and come back with a choice of three legendary Pokémon.")
+        Note("One day, every free team, one of three legendary Pokémon")
         if (run == null && back <= 0) FactRow("Your power", value = "$power of ${SpecialWays.LAIR_POWER}")
     }
     when {

@@ -617,7 +617,7 @@ private fun FoodForm(model: AppModel, food: Food?, onDone: () -> Unit) {
     ) {
         refused?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) }
         PixelField(name, { name = it.take(FoodRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Name", singleLine = true)
-        PixelField(serving, { serving = it.take(FoodRules.SERVING_MAX) }, Modifier.fillMaxWidth(), label = "One serving is", placeholder = "1 cup", singleLine = true)
+        PixelField(serving, { serving = it.take(FoodRules.SERVING_MAX) }, Modifier.fillMaxWidth(), label = "One serving is", singleLine = true)
         if (others.isNotEmpty()) ToggleRow("Make it from saved foods", recipe) { recipe = it }
         if (recipe) {
             parts.forEach { p ->
@@ -638,7 +638,6 @@ private fun FoodForm(model: AppModel, food: Food?, onDone: () -> Unit) {
             DecimalField(makes, { makes = it }, 6, Modifier.fillMaxWidth(), label = "Servings it makes")
             if (parts.isNotEmpty()) Figures(FoodRules.recipeNutrients(model.healData.foods, parts, number(makes)?.takeIf { it > 0 } ?: 1.0))
         } else {
-            Text("In one serving. Leave a figure empty if you do not know it.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             Nutrient.entries.chunked(2).forEach { pair ->
                 Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                     pair.forEach { n -> DecimalField(typed.getValue(n), { v -> typed = typed + (n to v) }, 8, Modifier.weight(1f), label = "${n.label} (${n.unit})") }

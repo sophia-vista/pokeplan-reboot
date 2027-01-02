@@ -55,7 +55,7 @@ internal fun speedLines(e: SpeedExplanation): List<String> = buildList {
 internal fun SpeedExplainer(members: List<OwnedPokemon>, dungeon: DungeonDef, world: WorldData, roster: List<OwnedPokemon> = members) {
     var open by remember(dungeon.id, members.map { it.id }) { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-        FactRow("How fast?", "What each floor's time is made of", chevron = true) { open = !open }
+        FactRow("How fast?", chevron = true) { open = !open }
         if (open) {
             val explained = WorldSim.explainSpeed(dungeon, members, world, roster)
             speedLines(explained).forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }

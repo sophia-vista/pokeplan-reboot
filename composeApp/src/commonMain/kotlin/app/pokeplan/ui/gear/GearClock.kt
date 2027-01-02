@@ -88,7 +88,7 @@ private fun ConvertCard(ids: List<String>, today: LocalDate, onUse: () -> Unit) 
                     val name = WorldClock.place(id)?.name ?: id
                     if (there != null) Text("$name: ${WorldClock.clockText(there, app.pokeplan.ui.AppFormats.hour12)}" + if (there.date != base.date) (if (there.date > base.date) " next day" else " the day before") else "", style = MaterialTheme.typography.bodyLarge)
                 }
-            } else if (text.isNotBlank()) Text("Like ${app.pokeplan.ui.AppFormats.time(21, 30)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            }
         }
     }
 }

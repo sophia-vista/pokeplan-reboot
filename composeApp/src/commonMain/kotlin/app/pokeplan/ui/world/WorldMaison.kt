@@ -350,7 +350,7 @@ private fun MoreSheet(
     NavSheet("Battle Maison", onClose) {
         GroupBox {
             FactRow("Team", MaisonLine.entries.filter { Maison.open(state, it) }.joinToString(", ") { it.label }, chevron = true, onClick = go(onTeam))
-            FactRow("Build", "Upgrades", value = "${amount(state.bp)} BP", chevron = true, onClick = go(onBuild))
+            FactRow("Build", value = "${amount(state.bp)} BP", chevron = true, onClick = go(onBuild))
             FactRow("Trophies", "Best ${at.label} run ${maxOf(state.best(at), state.superBest(at))}", chevron = true, onClick = go(onTrophies))
             val ready = state.charge >= Maison.CHARGE && state.mega == null
             FactRow(
@@ -368,7 +368,7 @@ private fun SuperRow(state: MaisonState, line: MaisonLine, onSuper: (Boolean) ->
     val run = state.streak(line)
     var asking by remember(line, on) { mutableStateOf(false) }
     if (asking) Confirm("End the ${line.label} run of $run?", "Switch", "Keep it", { asking = false; onSuper(!on) }) { asking = false }
-    else FactRow("Super ${line.label}", "Harder, half as much BP again", value = if (on) "On" else "Off", chevron = true) { if (run > 0) asking = true else onSuper(!on) }
+    else FactRow("Super ${line.label}", value = if (on) "On" else "Off", chevron = true) { if (run > 0) asking = true else onSuper(!on) }
 }
 
 @Composable
@@ -444,7 +444,6 @@ private fun TeamPage(
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = Spacing.L, vertical = Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             PickKeys(MaisonLine.entries, line, { it.label }, across = if (wideText()) 2 else 4, enabled = { Maison.open(state, it) }, pick = onLine)
             Text("Your leaders, ${draft.size} of ${line.size}", style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
-            Text("Copies at level 50", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
             val across = if (wideText()) SLOTS_ACROSS - 1 else SLOTS_ACROSS
             shown.indices.chunked(across).forEach { row ->
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
@@ -460,7 +459,6 @@ private fun TeamPage(
             PixelButton("Choose from your Pokémon", onAdd, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent)
             Text("Style bonuses", style = MaterialTheme.typography.titleMedium, color = Pixel.Ink)
             Bonuses(state, line, draft, shown, theme)
-            Text("Each species leads only one line.", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft, textAlign = TextAlign.Center)
             if (draft != state.team(line) && state.streak(line) > 0) {
                 Text("Saving ends the run of ${state.streak(line)}.", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = Pixel.Warning, textAlign = TextAlign.Center)
             }

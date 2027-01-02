@@ -111,7 +111,6 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
                     if (browse && state.browsing) {
                         val counts = remember(seen.screens.size) { HuaweiRecords.sourceRecords(seen, model.store.nowMillis, kotlinx.datetime.TimeZone.currentSystemDefault()).mapValues { it.value.size } }
                         val target = browseTarget?.let { HuaweiSources.byId(it) }
-                        Text(browseTarget?.let { HuaweiSources.browseHint(it) } ?: "Huawei Health is open. Go to a page, open its menu and All data, and scroll; then the next page. Nothing is tapped for you.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                         StatRow("Pages seen", seen.screens.size.toString())
                         if (target != null) StatRow(target.name, counts[target.id]?.takeIf { it > 0 }?.let { "$it ${if (it == 1) "record" else "records"}" } ?: "Nothing captured yet")
                         counts.filterValues { it > 0 }.forEach { (id, n) -> StatRow(HuaweiSources.byId(id)?.name ?: id, "$n ${if (n == 1) "record" else "records"}") }
@@ -148,7 +147,6 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
                     }, Modifier.fillMaxWidth(), if (previewShowing) Pixel.InkSoft else Pixel.Tone, enabled = !state.walking, compact = true, loading = state.walking)
                 }
                 if (state.screenReading && !state.walking && !state.browsing) PixelButton("Turn off screen reading", { reader.turnOff() }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-                Text("Off after each read, for banking apps", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
             val canBrowse = state.installed && !state.walking && !state.browsing
             preview?.let {
@@ -183,7 +181,6 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
                         Text(seen.log.joinToString("\n"), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, color = Pixel.InkSoft)
                     }
                 }
-                if (showing && seen.screens.size > SHOWN_PAGES) Text("The newest $SHOWN_PAGES of ${seen.screens.size} pages; Save, numbers hidden has all of them", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 if (showing) seen.screens.takeLast(SHOWN_PAGES).forEach { s ->
                     ListRow {
                         Text(s.title.ifBlank { "Page" }, style = MaterialTheme.typography.bodyLarge)
