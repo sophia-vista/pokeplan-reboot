@@ -55,7 +55,7 @@ class SafariMapTest {
 
     @Test
     fun everyFamilySizeHasRoomToWalkInsideTheFirstHabitat() {
-        for (size in 1..SafariFamilies.capacity(2)) {
+        for (size in 1..SafariFamilies.most(2)) {
             for (who in 0 until size) {
                 for (slot in -1..30) {
                     val point = strollPoint(0, who, size, slot)

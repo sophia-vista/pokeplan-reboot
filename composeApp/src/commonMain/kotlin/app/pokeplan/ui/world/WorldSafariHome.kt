@@ -22,6 +22,7 @@ import app.pokeplan.app.world.safariEgg
 import app.pokeplan.app.world.safariEvolve
 import app.pokeplan.app.world.safariOfferExtras
 import app.pokeplan.app.world.safariTend
+import app.pokeplan.app.world.safariWelcome
 import app.pokeplan.core.dex.Dex
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Portrait
@@ -101,7 +102,7 @@ internal fun HomeSheet(model: AppModel, plot: Int, flush: () -> Unit, onMove: ()
             "Happiness, $mood of ${Safari.MOOD_MOST}", moodReasons(park, plot, resident).joinToString(". "),
             lead = { AnimalFace(family.animals.first()) }, below = { MoodBar(mood) },
         )
-        val capacity = SafariFamilies.capacity(park.level(here.place))
+        val capacity = SafariFamilies.most(park.level(here.place))
         GroupBox("Family, ${family.animals.size} of $capacity", trail = "Draws ${SafariContinuous.familyPercent(family)}% more") {
             FactRow(SafariFamilies.missing(family)?.let { "${Dex.species(it).name} completes the line" } ?: "Line complete", chevron = true, below = {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) { family.animals.forEach { AnimalFace(it) } }
@@ -123,13 +124,34 @@ internal fun HomeSheet(model: AppModel, plot: Int, flush: () -> Unit, onMove: ()
                     onClick = if (ready) ({ edit { Safari.addRides(it, resident) } }) else null,
                 )
             }
+            RegionalVisitors(park, here.place, family) { form -> onFamily(family) { model.store.safariWelcome(plot, form) } }
         }
         HomeKeys(park, here.place, onMove, onChange) { edit { Safari.improve(it, here.place) } }
     }
 }
 
 @Composable
-private fun AnimalFace(animal: SafariAnimal) = Portrait(Dex.defaultForm(animal.species).id, animal.shiny, Dex.species(animal.species).name, size = pagePortraitSize())
+private fun AnimalFace(animal: SafariAnimal) = Portrait(animal.look.id, animal.shiny, animal.name, size = pagePortraitSize())
+
+@Composable
+private fun RegionalVisitors(park: SafariPark, place: SafariPlace, family: SafariFamily, onWelcome: (String) -> Unit) {
+    val level = park.level(place)
+    val visitors = SafariFamilies.visitors(family)
+    if (visitors.isNotEmpty() && level < Safari.LEVEL_MOST) {
+        FactRow("Regional visitor", visitors.first().name, value = "At the nicest home")
+        return
+    }
+    visitors.forEach { form ->
+        val room = SafariFamilies.canWelcome(family, level, form.identifier)
+        val ready = room && park.money >= SafariFamilies.VISITOR_PRICE
+        FactRow(
+            form.name, "Regional visitor", lead = { Portrait(form.id, false, form.name, size = pagePortraitSize()) },
+            action = "Invite ${safariMoney(SafariFamilies.VISITOR_PRICE)}".takeIf { ready },
+            value = if (ready) "" else if (room) safariMoney(SafariFamilies.VISITOR_PRICE) else "No room",
+            onClick = if (ready) ({ onWelcome(form.identifier) }) else null,
+        )
+    }
+}
 
 @Composable
 private fun HomeKeys(park: SafariPark, place: SafariPlace, onMove: () -> Unit, onChange: () -> Unit, onImprove: () -> Unit) {
@@ -149,15 +171,15 @@ private fun HomeKeys(park: SafariPark, place: SafariPlace, onMove: () -> Unit, o
 
 @Composable
 private fun NextEvolution(family: SafariFamily, onList: () -> Unit, onEvolve: (Int, Int) -> Unit) {
-    val here = family.animals.map { it.species }
-    val (index, animal) = family.animals.withIndex().filter { Dex.evolutionsFrom(it.value.species).isNotEmpty() }
-        .maxWithOrNull(compareBy({ one -> Dex.evolutionsFrom(one.value.species).any { it.to !in here } }, { it.value.happyMillis })) ?: return
-    val name = Dex.species(animal.species).name
+    val here = family.animals.filter { it.form == null }.map { it.species }
+    val (index, animal) = family.animals.withIndex().filter { SafariFamilies.stages(it.value).isNotEmpty() }
+        .maxWithOrNull(compareBy({ one -> SafariFamilies.stages(one.value).any { it !in here } }, { it.value.happyMillis })) ?: return
+    val name = animal.name
     if (animal.happyMillis < SafariFamilies.EVOLUTION_INTERVAL) {
         SafariGauge("$name can evolve", minutes(animal.happyMillis, SafariFamilies.EVOLUTION_INTERVAL), animal.happyMillis / SafariFamilies.EVOLUTION_INTERVAL.toFloat())
         return
     }
-    val forms = Dex.evolutionsFrom(animal.species).map { it.to }.distinct()
+    val forms = SafariFamilies.stages(animal)
     val only = forms.singleOrNull()
     PixelButton(if (only != null) "Evolve $name to ${Dex.species(only).name}" else "Evolve $name", { if (only != null) onEvolve(index, only) else onList() }, Modifier.fillMaxWidth(), color = Pixel.Green)
 }
@@ -185,9 +207,9 @@ private fun FamilyList(model: AppModel, plot: Int, family: SafariFamily, note: S
     note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) }
     GroupBox {
         family.animals.forEachIndexed { index, animal ->
-            val name = Dex.species(animal.species).name
+            val name = animal.name
             val free = SafariFamilies.canOffer(family, index)
-            val forms = Dex.evolutionsFrom(animal.species).map { it.to }.distinct()
+            val forms = SafariFamilies.stages(animal)
             val detail = when {
                 animal.available -> "Offered to guests"
                 forms.isNotEmpty() && animal.happyMillis < SafariFamilies.EVOLUTION_INTERVAL -> "Evolves in ${(SafariFamilies.EVOLUTION_INTERVAL - animal.happyMillis + MINUTE_MILLIS - 1) / MINUTE_MILLIS} min"
@@ -196,7 +218,7 @@ private fun FamilyList(model: AppModel, plot: Int, family: SafariFamily, note: S
             FactRow(
                 name, detail, lead = { AnimalFace(animal) },
                 action = if (!free) null else if (animal.available) "Protect" else "Offer",
-                value = if (free) "" else if (animal.founder) "Founder" else if (animal.shiny) "Shiny" else "Last of its stage",
+                value = if (free) "" else if (animal.founder) "Founder" else if (animal.shiny) "Shiny" else if (animal.form != null) "Regional" else "Last of its stage",
                 onClick = when {
                     !free -> null
                     animal.available -> ({ onFamily(family) { model.store.safariDesignate(plot, index, false) } })

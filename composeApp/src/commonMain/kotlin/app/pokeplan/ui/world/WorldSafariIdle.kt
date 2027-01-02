@@ -91,7 +91,7 @@ internal fun GuideSheet(park: SafariPark, onClose: () -> Unit) = NavSheet("Field
         val found = species.count { it in park.discovered }
         Text("$found of ${species.size} sightings", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         GroupBox { species.forEach { id ->
-            FactRow(Dex.species(id).name, if (id in park.discovered) "Seen in your park" else "Not seen yet")
+            FactRow(SafariFamilies.guideName(id), if (id in park.discovered) "Seen in your park" else "Not seen yet")
         } }
     }
 }

@@ -160,6 +160,13 @@ fun GameStore.safariDesignate(plot: Int, index: Int, available: Boolean) = updat
     data.copy(world = world.copy(safariFamilies = families + (plot to SafariFamilies.designate(family, index, available))))
 }
 
+fun GameStore.safariWelcome(plot: Int, form: String) = update { data ->
+    val world = data.world
+    val families = world.safariFamilies ?: return@update data
+    val after = SafariContinuous.welcome(SafariProgress(world.safari, families, world.safariLive ?: SafariLive()), plot, form)
+    data.copy(world = world.copy(safari = after.park, safariFamilies = after.families))
+}
+
 fun GameStore.safariEvolve(plot: Int, index: Int, species: Int) = update { data ->
     val world = data.world
     val families = world.safariFamilies ?: return@update data

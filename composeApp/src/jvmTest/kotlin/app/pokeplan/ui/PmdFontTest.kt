@@ -39,7 +39,7 @@ class PmdFontTest {
 
     @Test
     fun theNewLettersAreDrawnBySheet() {
-        for (text in listOf("Piña, ₱1,240 (50%)", "ÉCOLE", "Niño & Zoë")) assertTrue(font.exact(text), text)
+        for (text in listOf("Piña, ₱1,240 (50%)", "ÉCOLE", "Nicer pond \u20bd8,000", "Niño & Zoë")) assertTrue(font.exact(text), text)
         assertEquals("ñ ₱", font.clean("ñ ₱"))
     }
 

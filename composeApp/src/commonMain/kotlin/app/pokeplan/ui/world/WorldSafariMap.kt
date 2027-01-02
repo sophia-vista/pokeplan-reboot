@@ -270,7 +270,7 @@ private val GIFT_SPOTS = listOf(Offset(AISLE - 16f, GATE - 62f), Offset(AISLE + 
 
 internal fun strollPoint(plot: Int, who: Int, of: Int, slot: Int): Offset {
     val random = Random(plot * 7_919 + who * 104_729 + slot * 31)
-    val rows = if (of > 3) 2 else 1
+    val rows = if (of > 8) 3 else if (of > 3) 2 else 1
     val columns = (of + rows - 1) / rows
     val share = (HOME_WIDTH - 2) * CELL / columns
     val depth = ((HOME_HEIGHT - 3) * CELL - 8) / rows
@@ -353,7 +353,7 @@ private fun rememberMons(park: SafariPark, buddy: Pair<Int, Boolean>?, extras: L
     val wanted = remember(park.plots, park.shiny, park.grown, park.jobs, buddy, extras, families) {
         (park.plots.values.mapNotNull { it.resident }.map { formOf(park, it) to (it in park.shiny) } +
             SafariWorker.entries.map { formOf(park, it) to false } + extras.map { Dex.defaultForm(it).id to false } +
-            families.values.flatMap { family -> family.animals.map { Dex.defaultForm(it.species).id to it.shiny } } + listOfNotNull(buddy)).distinct()
+            families.values.flatMap { family -> family.animals.map { it.look.id to it.shiny } } + listOfNotNull(buddy)).distinct()
     }
     val strips by produceState(emptyMap<MonKey, Strip>(), wanted) {
         value = wanted.flatMap { (id, shiny) -> FACINGS.mapNotNull { facing -> strip(id, facing, shiny)?.let { MonKey(id, shiny, facing) to it } } }.toMap()
@@ -442,7 +442,7 @@ private fun DrawScope.park(
                 val place = if (rides && !still) rideAt(plot, clock).let { (at, right) -> Pose(at.x, at.y, if (right) 1f else -1f) }
                 else resting(plot, who, animals.size, walks[resident].takeIf { who == 0 }, clock, still)
                 place?.let { pose ->
-                    mon(Dex.defaultForm(animal.species).id, animal.shiny, pose, who * 0.4f)
+                    mon(animal.look.id, animal.shiny, pose, who * 0.4f)
                     if (rides) person(plot.toLong(), pose, RIDE_LIFT)
                 }
             }
