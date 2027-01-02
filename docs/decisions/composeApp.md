@@ -1826,6 +1826,18 @@ Settings is a menu of pages (owner, 20 November 2026) and its page entries are a
 
 `ScreenSwitch` keeps each screen's saved state (such as scroll position) while another is shown. Its `content` must draw the page it is given, not read the current one, because the old page is still drawn while it leaves. Going deeper slides in from the end, coming back slides the other way, same-depth screens crossfade, and with Reduce motion the switch is instant.
 
+### A moving page carries its own background
+
+Screens paint no background, so a page sliding or fading over another let the old text show through. While two pages are present, `pageBack` draws the app's recorded backdrop under each page, lined up with the real one, and the page's own status bar colour above it. At rest it draws nothing. Inside a page that sits on plain paper `LocalPageBackdrop` is null and the paper is drawn instead. In a sideways move only the newest page fades; fading both made the headers pale and mixed their text.
+
+### ScreenSwitch key and forgets
+
+`key` names pages that are one screen with changing values (a check-in whose day changes, a quiz and its overview), so they keep their state and do not move. `forgets` drops the saved state of a page that is left, for pages that must open fresh, such as a routine's steps or a calculator.
+
+### A leaving page is still composed
+
+For 250 ms after a move the old page is still there. It must not navigate, and it must save when `LocalPageActive` turns false rather than only on dispose: a note saves then, and a deleted note keeps its last look instead of saying it is gone.
+
 ### ScreenSwitch size transform is null
 
 Every page fills the screen, so `ScreenSwitch` animates no size change.

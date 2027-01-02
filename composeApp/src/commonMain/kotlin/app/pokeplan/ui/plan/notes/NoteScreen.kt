@@ -1,5 +1,6 @@
 package app.pokeplan.ui.plan.notes
 
+import app.pokeplan.ui.theme.LocalPageActive
 import app.pokeplan.ui.screens.Rule
 import app.pokeplan.ui.theme.GlyphKey
 import androidx.compose.foundation.background
@@ -153,7 +154,8 @@ internal fun NoteScreen(model: AppModel, store: NotesStore, initialId: String, f
     var id by remember(initialId) { mutableStateOf(initialId) }
     val back = { model.notesBack() }
     val stored = model.notesData.notes.firstOrNull { it.id == id && !it.trashed }
-    if (stored == null && !fresh) return NotePage("Note", back) { Text("That note is gone", Modifier.padding(Spacing.Page)) }
+    val active = LocalPageActive.current
+    if (stored == null && !fresh && active) return NotePage("Note", back) { Text("That note is gone", Modifier.padding(Spacing.Page)) }
     val start = remember(initialId) { store.note(id) ?: Note(id, type = newType, body = newType?.let(NoteFields::starting).orEmpty()) }
     var fields by remember(initialId) { mutableStateOf(start.fields) }
     var counting by remember(initialId) { mutableStateOf(start.counting) }
@@ -187,6 +189,7 @@ internal fun NoteScreen(model: AppModel, store: NotesStore, initialId: String, f
         if (result.copied) model.say("This note changed in another window. Your edits were saved as a copy.")
     }
     LaunchedEffect(title, folder, tags, lines, fields, counting) { delay(800); save() }
+    LaunchedEffect(active) { if (!active) save() }
     DisposableEffect(initialId) { onDispose { save() } }
 
     fun replace(key: Int, block: Block) { lines = lines.map { if (it.key == key) it.copy(block = block) else it } }

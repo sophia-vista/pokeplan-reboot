@@ -96,6 +96,12 @@ fun rememberGlide(target: Any?, millis: Int, fromStart: Boolean = false, onTurn:
     return glide
 }
 
+@Composable
+fun Modifier.drawnIn(): Modifier {
+    val glide = rememberGlide(Unit, PixelGlide.ROW_IN_MS, fromStart = true)
+    return drawnFromLeft { glide.progress }
+}
+
 fun Modifier.drawnFromLeft(shown: () -> Float): Modifier = drawWithContent {
     val part = shown()
     if (part >= 1f) drawContent()

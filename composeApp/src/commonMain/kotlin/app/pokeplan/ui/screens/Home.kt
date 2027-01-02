@@ -369,8 +369,7 @@ private fun CollapsingHomeHeader(model: AppModel, openPokemon: (String) -> Unit,
     val chrome = LocalChromeColor.current
     if (LocalPageActive.current) SideEffect { chrome?.value = Pixel.Chrome }
     val bar = StairShape(intArrayOf(4, 2, 1, 0), roundTop = false)
-    val covered = model.quickFillOpen || model.gearOpen || model.pendingShare != null
-    val bleed = if (covered) 0 else WindowInsets.statusBars.getTop(LocalDensity.current)
+    val bleed = WindowInsets.statusBars.getTop(LocalDensity.current)
     val stride = StageStride(
         size = if (small) HEADER_BUDDY_SMALL else HEADER_BUDDY_BIG,
         walking = SpriteAction.WALK_SIDE.takeIf { walks && !calm && between && heading != 0 },

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.gear
 
+import app.pokeplan.ui.screens.ScreenSwitch
 import app.pokeplan.ui.theme.GlyphKey
 import app.pokeplan.core.pokemon.CosmeticForms
 import app.pokeplan.ui.pagePortraitSize
@@ -75,86 +76,91 @@ fun GearScreen(model: AppModel, start: GearTool? = null, standalone: Boolean = f
 private fun GearBody(model: AppModel, start: GearTool?, standalone: Boolean, onClose: () -> Unit) {
     var open by remember { mutableStateOf(start) }
     var used by remember { mutableIntStateOf(0) }
-    val tool = open
-    val closeTool: () -> Unit = { if (standalone) onClose() else open = null }
-    val store = model.store
+    ScreenSwitch(open, depth = { if (it == null) 0 else 1 }, forgets = { it != null }) { tool ->
+        if (tool == null) ToolList(model, onClose) { open = it }
+        else ToolPage(model, tool, used, { used++ }, { open = null }) { if (standalone) onClose() else open = null }
+    }
+}
+
+@Composable
+private fun ToolList(model: AppModel, onClose: () -> Unit, onOpen: (GearTool) -> Unit) {
     val gear = model.data.gear
+    var query by remember { mutableStateOf("") }
+    val gone = gear.removed.toSet()
+    val recent = ToolCatalog.recents(gear.recents, gear.favorites).filter { it.tool.name !in gone }
+    SectionScaffold("Gear", null, onClose, color = ModuleAccent.GEAR.header) {
+        PixelField(query, { query = it.take(30) }, Modifier.fillMaxWidth(), singleLine = true, placeholder = "Search tools")
+        if (query.isNotBlank()) {
+            val found = ToolCatalog.search(query, gear.favorites, gear.recents).filter { it.tool.name !in gone }
+            if (found.isEmpty()) {
+                Text("No tool by that name", style = MaterialTheme.typography.titleSmall)
+                PixelButton("Show every tool", { query = "" }, Modifier.fillMaxWidth(), Pixel.InkSoft)
+            }
+            found.forEach { t -> PixelButton("${t.tool.label}: ${t.description}", { query = ""; onOpen(t.tool) }, Modifier.fillMaxWidth(), Pixel.InkSoft, maxLines = 3) }
+        } else {
+            val top = ToolCatalog.top(gear.favorites).filter { it.tool.name !in gone }
+            ToolGrid("Favourites", top) { onOpen(it) }
+            val latest = recent.filter { r -> top.none { it.tool == r.tool } }
+            ToolGrid("Recent", latest) { onOpen(it) }
+            val shown = (top + latest).map { it.tool }.toSet()
+            ToolCatalog.groups().forEach { group ->
+                val tools = group.tools.filter { it.tool !in shown && it.tool.name !in gone }
+                ToolGrid(group.category.label, tools) { onOpen(it) }
+            }
+            RemovedTools(model, ToolCatalog.all.filter { it.tool.name in gone })
+        }
+    }
+}
+
+@Composable
+private fun ToolPage(model: AppModel, tool: GearTool, used: Int, onUse: () -> Unit, onHome: () -> Unit, closeTool: () -> Unit) {
     var history by remember(tool) { mutableStateOf(false) }
     var sheet by remember(tool) { mutableStateOf(false) }
-    if (tool == null) {
-        var query by remember { mutableStateOf("") }
-        val gone = gear.removed.toSet()
-        val recent = ToolCatalog.recents(gear.recents, gear.favorites).filter { it.tool.name !in gone }
-        SectionScaffold("Gear", null, onClose, color = ModuleAccent.GEAR.header) {
-            PixelField(query, { query = it.take(30) }, Modifier.fillMaxWidth(), singleLine = true, placeholder = "Search tools")
-            if (query.isNotBlank()) {
-                val found = ToolCatalog.search(query, gear.favorites, gear.recents).filter { it.tool.name !in gone }
-                if (found.isEmpty()) {
-                    Text("No tool by that name", style = MaterialTheme.typography.titleSmall)
-                    PixelButton("Show every tool", { query = "" }, Modifier.fillMaxWidth(), Pixel.InkSoft)
+    LaunchedEffect(tool) { model.store.gearUsed(tool); model.store.gearKept(tool) }
+    if (tool == GearTool.COMPOSITION) {
+        app.pokeplan.ui.BackHandler { onHome() }
+        CompositionCameraTool(model, onUse) { HelperBar(model, tool, used, offer = true) { sheet = true } }
+        if (sheet) HelperSheet(model, tool, { sheet = false }, closeTool)
+        return
+    }
+    SectionScaffold(
+        tool.label, null, closeTool, color = ModuleAccent.GEAR.header,
+        trailing = {
+            if (tool == GearTool.CALCULATOR) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    if (!history) GlyphKey("clock", "History", { history = true })
+                    if (model.store.gearHelper(tool) !is GearHelper.Owned) GlyphKey("more-horizontal", "More", { sheet = true })
                 }
-                found.forEach { t -> PixelButton("${t.tool.label}: ${t.description}", { query = ""; open = t.tool }, Modifier.fillMaxWidth(), Pixel.InkSoft, maxLines = 3) }
-            } else {
-                val top = ToolCatalog.top(gear.favorites).filter { it.tool.name !in gone }
-                ToolGrid("Favourites", top) { open = it }
-                val latest = recent.filter { r -> top.none { it.tool == r.tool } }
-                ToolGrid("Recent", latest) { open = it }
-                val shown = (top + latest).map { it.tool }.toSet()
-                ToolCatalog.groups().forEach { group ->
-                    val tools = group.tools.filter { it.tool !in shown && it.tool.name !in gone }
-                    ToolGrid(group.category.label, tools) { open = it }
-                }
-                RemovedTools(model, ToolCatalog.all.filter { it.tool.name in gone })
-            }
+            } else GlyphKey("more-horizontal", "More", { sheet = true })
+        },
+    ) {
+        val helper: @Composable () -> Unit = { HelperBar(model, tool, used) { sheet = true } }
+        when (tool) {
+            GearTool.FLASHLIGHT -> FlashlightTool(model, onUse)
+            GearTool.CALCULATOR -> CalculatorTool(model, onUse, history, helper) { history = false }
+            GearTool.CURRENCY -> CurrencyTool(model, onUse)
+            GearTool.PICKER -> PickerTool(model, onUse)
+            GearTool.UNITS -> UnitsTool(model, onUse)
+            GearTool.TIMER -> TimerTool(model, onUse)
+            GearTool.STOPWATCH -> StopwatchTool(model, onUse)
+            GearTool.EVERYDAY -> EverydayTool(model, onUse)
+            GearTool.WORLD_CLOCK -> WorldClockTool(model, onUse)
+            GearTool.COMPASS -> CompassTool(model, onUse)
+            GearTool.LEVEL -> LevelTool(model, onUse)
+            GearTool.WAYPOINTS -> WaypointsTool(model, onUse)
+            GearTool.SOUND -> SoundTool(model, onUse)
+            GearTool.QR -> QrTool(model, onUse)
+            GearTool.NETWORK -> NetworkTool(model, onUse)
+            GearTool.IMAGES -> ImageConverterTool(model, onUse)
+            GearTool.GIF -> GifMakerTool(model, onUse)
+            GearTool.MEDIA -> MediaConverterTool(model, onUse)
+            GearTool.EXIF -> ExifTool(model, onUse)
+            GearTool.LOCKET -> LocketTool(model, onUse)
+            GearTool.PDF -> PdfTool(model, onUse)
+            GearTool.COMPOSITION -> Unit
         }
-    } else {
-        LaunchedEffect(tool) { store.gearUsed(tool); store.gearKept(tool) }
-        if (tool == GearTool.COMPOSITION) {
-            app.pokeplan.ui.BackHandler { open = null }
-            CompositionCameraTool(model, { used++ }) { HelperBar(model, tool, used, offer = true) { sheet = true } }
-            if (sheet) HelperSheet(model, tool, { sheet = false }, closeTool)
-            return
-        }
-        SectionScaffold(
-            tool.label, null, closeTool, color = ModuleAccent.GEAR.header,
-            trailing = {
-                if (tool == GearTool.CALCULATOR) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        if (!history) GlyphKey("clock", "History", { history = true })
-                        if (model.store.gearHelper(tool) !is GearHelper.Owned) GlyphKey("more-horizontal", "More", { sheet = true })
-                    }
-                } else GlyphKey("more-horizontal", "More", { sheet = true })
-            },
-        ) {
-            val onUse: () -> Unit = { used++ }
-            val helper: @Composable () -> Unit = { HelperBar(model, tool, used) { sheet = true } }
-            when (tool) {
-                GearTool.FLASHLIGHT -> FlashlightTool(model, onUse)
-                GearTool.CALCULATOR -> CalculatorTool(model, onUse, history, helper) { history = false }
-                GearTool.CURRENCY -> CurrencyTool(model, onUse)
-                GearTool.PICKER -> PickerTool(model, onUse)
-                GearTool.UNITS -> UnitsTool(model, onUse)
-                GearTool.TIMER -> TimerTool(model, onUse)
-                GearTool.STOPWATCH -> StopwatchTool(model, onUse)
-                GearTool.EVERYDAY -> EverydayTool(model, onUse)
-                GearTool.WORLD_CLOCK -> WorldClockTool(model, onUse)
-                GearTool.COMPASS -> CompassTool(model, onUse)
-                GearTool.LEVEL -> LevelTool(model, onUse)
-                GearTool.WAYPOINTS -> WaypointsTool(model, onUse)
-                GearTool.SOUND -> SoundTool(model, onUse)
-                GearTool.QR -> QrTool(model, onUse)
-                GearTool.NETWORK -> NetworkTool(model, onUse)
-                GearTool.IMAGES -> ImageConverterTool(model, onUse)
-                GearTool.GIF -> GifMakerTool(model, onUse)
-                GearTool.MEDIA -> MediaConverterTool(model, onUse)
-                GearTool.EXIF -> ExifTool(model, onUse)
-                GearTool.LOCKET -> LocketTool(model, onUse)
-                GearTool.PDF -> PdfTool(model, onUse)
-                GearTool.COMPOSITION -> Unit
-            }
-            if (tool != GearTool.CALCULATOR) helper()
-            if (sheet) HelperSheet(model, tool, { sheet = false }, closeTool)
-        }
+        if (tool != GearTool.CALCULATOR) helper()
+        if (sheet) HelperSheet(model, tool, { sheet = false }, closeTool)
     }
 }
 

@@ -1,5 +1,9 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.ui.PixelGlide
+import app.pokeplan.ui.theme.DOT_STEPS
+import app.pokeplan.ui.theme.dimStep
+import app.pokeplan.ui.theme.pixelDim
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.rememberTransition
@@ -92,15 +96,15 @@ internal fun SideMenu(module: Module, onClosed: () -> Unit, content: @Composable
         if (state.isIdle && !state.currentState && !state.targetState) { onClosed(); after?.invoke() }
     }
     Dialog({ close {} }, DialogProperties(usePlatformDefaultWidth = false)) {
-        MenuWindow { shown.value }
+        MenuWindow { dimStep(shown.value) / DOT_STEPS.toFloat() }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
             Box(
-                Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }.background(Color.Black.copy(alpha = 0.4f))
+                Modifier.fillMaxSize().pixelDim { shown.value }
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { close {} }
                     .semantics { contentDescription = "Close menu" },
             )
             Column(
-                Modifier.width(280.dp).fillMaxHeight().graphicsLayer { translationX = (1f - shown.value) * size.width }
+                Modifier.width(280.dp).fillMaxHeight().graphicsLayer { translationX = PixelGlide.snap((1f - shown.value) * size.width, PixelGlide.artPixel(this)).toFloat() }
                     .windowInsetsPadding(WindowInsets.safeDrawing).background(Pixel.Panel).pointerInput(Unit) { detectTapGestures {} },
             ) {
                 Box(Modifier.fillMaxWidth().heightIn(min = 72.dp).background(module.look.header).padding(horizontal = Spacing.L), contentAlignment = Alignment.CenterStart) {

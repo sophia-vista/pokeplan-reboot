@@ -52,14 +52,14 @@ internal fun UtilityScreen(model: AppModel, utility: UtilityApp, onClose: () -> 
                 model.backOr(fallback)
                 if (model.module == null) model.closeTask()
             }) {
-                Box(Modifier.fillMaxSize().background(Pixel.Paper).pointerInput(Unit) {}.safeDrawingPadding()) {
+                Box(Modifier.fillMaxSize().background(Pixel.Paper).pointerInput(Unit) {}.safeDrawingPadding()) { CompositionLocalProvider(LocalPageBackdrop provides null) {
                     BackHandler { model.module = null }
                     ModulesScreen(model, focusTab = false) { id -> model.openPokemonId = id }
                     Column(Modifier.align(Alignment.BottomCenter)) {
                         FeedbackHost(model)
                         UndoBar(model)
                     }
-                }
+                } }
             }
         }
         PhotoViewerHost(model)

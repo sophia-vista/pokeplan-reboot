@@ -108,8 +108,8 @@ internal fun Toned(module: String, content: @Composable () -> Unit) =
     if (ModuleAccent.entries.any { it.name == module }) ModuleTone(accentOf(module), content) else content()
 
 @Composable
-internal fun ShareScreen(model: AppModel) {
-    val share = model.pendingShare ?: return
+internal fun ShareScreen(model: AppModel, share: PendingShare? = model.pendingShare) {
+    if (share == null) return
     val close = { model.pendingShare = null }
     val targets = remember(share) { model.aiTargets() }
     val locks = remember(share) { ModuleLocks(model) }

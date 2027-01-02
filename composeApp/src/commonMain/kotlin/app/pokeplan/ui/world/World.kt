@@ -199,12 +199,22 @@ private fun WorldBody(model: AppModel, openPokemon: (String) -> Unit) {
         model.store.worldSettle()
         model.worldNow = model.store.nowMillis
     }
-    ScreenSwitch(model.worldSection, depth = { if (it == null) 0 else 1 }) { section -> WorldPage(model, section, openPokemon) }
+    ScreenSwitch(WorldRoute(model.worldSection, model.worldSection == WorldSection.EXPLORE && model.worldExploreGuild), depth = { it.depth }) { WorldPage(model, it.section, it.jobs, openPokemon) }
+}
+
+private data class WorldRoute(val section: WorldSection?, val jobs: Boolean) {
+    val depth: Int get() = when (section) {
+        null -> 0
+        WorldSection.EXPLORE -> if (jobs) 2 else 1
+        WorldSection.TEAMS, WorldSection.TOWN, WorldSection.ARCHIVE, WorldSection.SKILLS, WorldSection.BAG, WorldSection.GAMES, WorldSection.SETTINGS -> 1
+        WorldSection.SEND -> 3
+        else -> 2
+    }
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-private fun WorldPage(model: AppModel, section: WorldSection?, openPokemon: (String) -> Unit) {
+private fun WorldPage(model: AppModel, section: WorldSection?, jobs: Boolean, openPokemon: (String) -> Unit) {
     val toToday = { model.worldSection = null }
     val toMap = { model.worldSection = WorldSection.EXPLORE }
     val color = Module.WORLD.look.header
@@ -219,7 +229,7 @@ private fun WorldPage(model: AppModel, section: WorldSection?, openPokemon: (Str
                 }
             }
         }
-        WorldSection.EXPLORE -> if (model.worldExploreGuild) {
+        WorldSection.EXPLORE -> if (jobs) {
             SectionScaffold("Jobs", null, onBack = { model.worldExploreGuild = false }, color = color, trailing = { WorldMenuKey(model) }) { WorldMissionsView(model) }
         } else {
             val world = model.data.world
