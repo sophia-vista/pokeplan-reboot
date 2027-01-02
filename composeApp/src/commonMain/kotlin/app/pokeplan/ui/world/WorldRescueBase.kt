@@ -829,7 +829,7 @@ private fun HoldButton(label: String, color: androidx.compose.ui.graphics.Color,
 private const val ATTACK_SECONDS = 1.6f
 private const val LUNGE_SECONDS = 0.15f
 
-internal suspend fun attackMove(form: Int): Int? = signatureMove(RescueBase.form(form).speciesId)
+internal suspend fun attackMove(form: Int): Int? = signatureMove(RescueBase.form(form))
 
 private fun giant(form: Int): Int = if (RescueBase.form(form).kind == FormKind.GMAX) 2 else 1
 
