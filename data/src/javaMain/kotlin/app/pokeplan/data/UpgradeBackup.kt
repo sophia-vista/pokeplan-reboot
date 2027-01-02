@@ -3,6 +3,8 @@ package app.pokeplan.data
 import java.io.DataInputStream
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 
 class DamagedDatabaseException(cause: Throwable? = null) : IllegalStateException("the database file is damaged", cause)
@@ -163,7 +165,7 @@ class UpgradeBackup(
                 copy.file
             }
             for (side in SIDES) File(database.path + side).let { if (it.exists() && !it.delete()) throw IOException("a leftover of the failed upgrade could not be removed") }
-            if (!source.renameTo(database)) throw IOException("the database from before the upgrade could not be put back")
+            Files.move(source.toPath(), database.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
         }
         if (!marker.delete()) throw IOException("the database was put back, but the note about it could not be removed")
     }
@@ -235,7 +237,7 @@ class UpgradeBackup(
             file.parentFile.mkdirs()
             val temp = File(file.path + ".tmp")
             temp.outputStream().use { out -> out.write(text.encodeToByteArray()); out.fd.sync() }
-            if (!temp.renameTo(file)) throw IOException("${file.name} could not be written")
+            Files.move(temp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
         }
     }
 }

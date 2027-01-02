@@ -4,6 +4,8 @@ import android.content.Context
 import app.pokeplan.data.AndroidDatabase
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 
 internal class SaveRecovery(context: Context) {
     enum class Step(val word: String) { MOVING("moving"), PENDING("pending"), OLDER("older"), FRESH("fresh") }
@@ -25,7 +27,7 @@ internal class SaveRecovery(context: Context) {
     fun set(step: Step) {
         val temp = File(files, "$FLAG.tmp")
         temp.outputStream().use { out -> out.write(step.word.encodeToByteArray()); out.fd.sync() }
-        if (!temp.renameTo(flag)) throw IOException("the recovery step could not be written")
+        Files.move(temp.toPath(), flag.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
     }
 
     fun finish() { if (flag.exists() && !flag.delete()) throw IOException("the recovery step could not be cleared") }
