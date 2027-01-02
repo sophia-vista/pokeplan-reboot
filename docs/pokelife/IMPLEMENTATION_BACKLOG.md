@@ -87,9 +87,6 @@ Old board positions, for the rows that had one: REP-050 T1, REP-033 T2.20, REP-0
 
 | Id | Still open | Needs |
 |---|---|---|
-| REP-300 | **A key or decrypt fault must never lose sealed data.** Any decrypt error reads as empty, after which a save moves the real HEAL or MINT rows aside; CARE, and MINT after a failed table move, show as empty and editable instead of locked; backup pruning can drop the last copy that held a locked module | Ask first: sealed data |
-| REP-301 | **Plain text left behind.** A restore into a new database after damage writes plain until the same opening seals it; old `heal.json`, `home.json` and `.bak` files are never deleted, even by Erase this device; one failed decrypt empties the list of banks MINT reads | Ask first: sealed data |
-| REP-302 | **Save recovery.** A reward note that cannot be afforded can silently roll back a restore or later saves; a damaged database with no backup can start an empty game without asking; one backup made with a future clock stops automatic backups until that date | - |
 
 ## WORLD
 
@@ -196,9 +193,8 @@ CARE and LINK have no rows of their own.
 
 | Id | Still open | Needs |
 |---|---|---|
-| REP-170 | **Safety copy, everything encrypted.** The daily copy to a chosen folder stays (the owner points it at a cloud app's folder); the app uploads nothing itself. Zip archives with photos and sealed private documents are built. Left: seal the rest (BASE, PLAN outside notes, the database) with the same passphrase, and a notification that says a copy is old | Ask first: sealed data |
 | REP-165 | **Backup edges, the rest:** daily backups and the copy kept aside by a restore still hold LINK's photos inside one document, so a very large archive can run out of memory there | A real archive large enough to show it |
-| REP-209 | **A backup by itself before the database is upgraded,** the last one kept, sealed parts stay sealed | Ask first: stored data |
+| REP-328 | **Bring back records a version up to 0.525 set aside.** A module that could not be opened used to have its rows moved aside, sealed, at the next save. They are still in the database under `aside:<module>:locked:`, and nothing in the app opens them. Offer it only when one can be opened with the phone's key | Ask first: sealed data |
 | REP-020 | **One storage system.** The old single-document copies and the plain-file fallback are still there behind the per-module tables | Ask first |
 | REP-105 | **Four repeat formats.** `Recurrence.kt` and `PlanEvents.kt` (PLAN), BASE and MINT each store "every week" their own way, so an option added in one is missing in the others. Start with PLAN and BASE. It needs a converter that runs before BASE's data is read, with backup and restore tests: read directly, every repeating chore would silently become a one-time one | Ask first, with the owner there to check a restore |
 | REP-104 | One interface in front of every module's storage (`ARCHITECTURE/DATA_AND_MIGRATIONS.md`) | Ask first |

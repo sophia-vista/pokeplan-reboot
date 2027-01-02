@@ -111,16 +111,14 @@ class PokemonTables(private val store: DataStore) {
             val poke = note.long("poke") ?: 0L
             val items = (note["items"] as? JsonObject).orEmpty().mapNotNull { (item, n) -> (n as? JsonPrimitive)?.longOrNull?.let { item to it } }.toMap()
             if (poke == 0L && items.isEmpty()) continue
-            try {
-                store.economy.settle(
-                    RewardEventInput(
-                        eventId = id, sourceModule = note.text("module") ?: "APP", sourceRecordId = note.text("ref") ?: id,
-                        eventKind = note.text("kind") ?: "reward", policyVersion = LIVE_POLICY, occurredAt = note.long("atMillis") ?: nowMillis,
-                        poke = poke, items = items,
-                    ),
-                )
-            } catch (e: InsufficientFundsException) {
-            }
+            if (!store.economy.affords(poke, items)) continue
+            store.economy.settle(
+                RewardEventInput(
+                    eventId = id, sourceModule = note.text("module") ?: "APP", sourceRecordId = note.text("ref") ?: id,
+                    eventKind = note.text("kind") ?: "reward", policyVersion = LIVE_POLICY, occurredAt = note.long("atMillis") ?: nowMillis,
+                    poke = poke, items = items,
+                ),
+            )
         }
     }
 

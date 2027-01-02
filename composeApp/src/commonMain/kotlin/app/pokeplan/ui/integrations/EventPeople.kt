@@ -44,11 +44,11 @@ private const val UPCOMING_DAYS = 90
 private const val EVENTS_SHOWN = 4
 
 internal fun linkPeopleAvailable(model: AppModel): Boolean =
-    Module.LINK.name !in model.data.settings.lockedModules && model.linkData.people.any { !it.isMe }
+    Module.LINK.name !in model.closedModules && model.linkData.people.any { !it.isMe }
 
 @Composable
 internal fun OpenLinkForCalendar(model: AppModel) {
-    val locked = Module.LINK.name in model.data.settings.lockedModules
+    val locked = Module.LINK.name in model.closedModules
     LaunchedEffect(locked) { if (!locked) model.openModule(Module.LINK) }
 }
 
@@ -58,7 +58,7 @@ internal fun peopleOfEvent(model: AppModel, eventId: String): List<String> {
 }
 
 internal fun eventWith(model: AppModel, eventId: String): String? {
-    if (Module.LINK.name in model.data.settings.lockedModules) return null
+    if (Module.LINK.name in model.closedModules) return null
     val ids = peopleOfEvent(model, eventId)
     return if (ids.isEmpty()) null else LinkRules.withLine(model.linkData, ids)
 }
@@ -136,7 +136,7 @@ private fun clock(e: PlanEvent): String = app.pokeplan.ui.AppFormats.time(e.star
 
 @Composable
 internal fun LinkInCalendarCard(model: AppModel) {
-    if (Module.LINK.name in model.data.settings.lockedModules) return
+    if (Module.LINK.name in model.closedModules) return
     OpenLinkForCalendar(model)
     if (!model.linkReady) return
     val settings = model.integrationData
@@ -150,14 +150,14 @@ internal fun LinkInCalendarCard(model: AppModel) {
 
 @Composable
 internal fun AgendaInCalendarCard(model: AppModel) {
-    if (Module.MINT.name in model.data.settings.lockedModules && Module.BASE.name in model.data.settings.lockedModules) return
+    if (Module.MINT.name in model.closedModules && Module.BASE.name in model.closedModules) return
     androidx.compose.runtime.LaunchedEffect(Unit) { model.openIntegrations() }
     if (!model.integrationsReady) return
     val settings = model.integrationData
     GroupBox("Bills and chores in the calendar") {
         Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            if (Module.MINT.name !in model.data.settings.lockedModules) app.pokeplan.ui.theme.ToggleRow("Bills due", settings.billsInCalendar) { model.integrations.setBillsInCalendar(it) }
-            if (Module.BASE.name !in model.data.settings.lockedModules) app.pokeplan.ui.theme.ToggleRow("Chores due", settings.choresInCalendar) { model.integrations.setChoresInCalendar(it) }
+            if (Module.MINT.name !in model.closedModules) app.pokeplan.ui.theme.ToggleRow("Bills due", settings.billsInCalendar) { model.integrations.setBillsInCalendar(it) }
+            if (Module.BASE.name !in model.closedModules) app.pokeplan.ui.theme.ToggleRow("Chores due", settings.choresInCalendar) { model.integrations.setChoresInCalendar(it) }
             Text("Only the name and the day show; never an amount.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
     }

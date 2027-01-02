@@ -888,6 +888,10 @@ A queued write is visible to other stores in the process until it is on disk. A 
 
 `shareKey` names the document a storage holds, the same for every storage over that document in the process (the app's, a widget's, a notification's), so stores opened on the same key see each other's writes instead of saving an older copy over them. It is null for a storage nothing else opens.
 
+### GuardedStorage
+
+A module that cannot open gets a storage in memory for the whole run, even if its key answers a second later. What was typed meanwhile never meets the real records, and the storage has no share key, so it is not shared with a store that did open. The check runs at the first use, not when the storage is made, because it opens every sealed row.
+
 ## `app-core/src/commonMain/kotlin/app/pokeplan/app/storage/StoreLock.kt`
 
 ### StoreLock

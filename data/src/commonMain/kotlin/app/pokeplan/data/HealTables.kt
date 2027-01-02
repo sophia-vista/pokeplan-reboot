@@ -56,7 +56,7 @@ class HealTables(private val store: DataStore) {
             store.transaction {
                 if (isSealed()) {
                     if (store.healCipher == null) throw HealLockedException()
-                    if (!openChecked) { if (locked()) keepLockedAside(); openChecked = true }
+                    if (!openChecked) { if (locked()) throw HealLockedException(); openChecked = true }
                 }
                 pending = replaceRows(parsed)
             }
@@ -68,23 +68,27 @@ class HealTables(private val store: DataStore) {
         if (!isSealed()) return false
         val c = store.healCipher ?: return true
         if (validCache() != null) return false
-        return SLICES.any { slice -> rows.records(slice.table).any { c.open(it.json) == null } } || rows.state("heal_state").values.any { c.open(it) == null }
+        return SLICES.any { slice -> rows.records(slice.table).any { !c.opens(it.json) } } || rows.state("heal_state").values.any { !c.opens(it) }
     }
 
     fun readOrNull(): String? = store.transaction {
         try {
             assemble()?.let { JSON.encodeToString(JsonElement.serializer(), it) }
-        } catch (e: HealLockedException) {
+        } catch (e: SealedRowsException) {
             null
         }
     }
 
     fun snapshot(): String? = readOrNull()?.let { text -> if (isSealed()) (store.healCipher ?: throw HealLockedException()).seal(text) else text }
 
-    private fun keepLockedAside() {
+    fun opens(): Boolean = store.transaction { try { assemble(); true } catch (e: SealedRowsException) { false } }
+
+    fun holdsSealedRows(): Boolean = isSealed() && !rows.isEmpty(tableNames)
+
+    fun setLockedAside() = store.transaction {
         cache = null
-        val raw = JsonObject(SLICES.associate { it.table to JsonArray(rows.records(it.table).map { r -> JsonPrimitive(r.json) }) } + ("heal_state" to JsonArray(rows.state("heal_state").values.map { JsonPrimitive(it) })))
-        val text = JSON.encodeToString(JsonElement.serializer(), raw)
+        openChecked = false
+        val text = rows.asSealedText(SLICES.map { it.table }, "heal_state")
         q.liveWrite("aside:heal:locked:" + Sha256.hex(text).take(16), text, 0L)
         for (slice in SLICES) store.driver.execute(null, "DELETE FROM ${slice.table}", 0)
         store.driver.execute(null, "DELETE FROM heal_state", 0)

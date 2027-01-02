@@ -600,6 +600,9 @@ INSERT OR REPLACE INTO live_document(name, json, updated_at) VALUES (?, ?, ?);
 liveNames:
 SELECT name FROM live_document ORDER BY name;
 
+liveSealedCopies:
+SELECT COUNT(*) FROM live_document WHERE (name = :document OR name LIKE :copies) AND (substr(json, 1, 3) = 'm1.' OR name LIKE :locked);
+
 liveDelete:
 DELETE FROM live_document WHERE name = ?;
 

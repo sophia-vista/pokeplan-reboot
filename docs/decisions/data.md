@@ -44,7 +44,7 @@ Care keeps the opened diary and journal rows in memory only, so a save need not 
 
 Every Care table is sealed (REP-034). A phone that had sealed only the diary and journal keeps reading with that scope until `seal` converts the rest, marked by `care_sealed_all`. The days a routine was ticked move inside its sealed row, because `care_routine_completion` has a plain date column; the table stays, empty, so no schema change is needed.
 
-The sealed marker is never cleared. Sealing runs in one transaction and reads the whole document back equal. Without a key nothing is written. Exceptions are caught inside the transaction body because one leaving a nested transaction would roll back the outer one. Rows sealed with another key are set aside still sealed. Afterwards a vacuum and checkpoint remove old plain text from free pages and the log, retried until it succeeds.
+The sealed marker is never cleared. Sealing runs in one transaction and reads the whole document back equal. Without a key nothing is written. Exceptions are caught inside the transaction body because one leaving a nested transaction would roll back the outer one. Afterwards a vacuum and checkpoint remove old plain text from free pages and the log, retried until it succeeds.
 
 ## `data/src/commonMain/kotlin/app/pokeplan/data/HealTables.kt`
 
@@ -243,12 +243,25 @@ LiveBackup.restoreNewest restores the newest backup that can be opened: a backup
 - One PBKDF2 key per file, not per entry: 600,000 rounds for each photo would take minutes.
 - Each entry is sealed with its own path as associated data, so entries cannot be swapped.
 - Photos are written one at a time so a large archive is never one string in memory.
-- The manifest is in clear, like the older format. It holds names and checksums only.
+- The manifest is in clear, like the older format. It holds the date, names and checksums only, so a file can be checked and described before the passphrase is typed.
+- Since version 3 every document is sealed. `locked` keeps the rule for older files in one place: in version 2 only the private modules were.
+- `upTo` reads a stream by hand because `InputStream.readNBytes` is only on Android 13 and later.
 - `write` answers how many LINK photos it could not read, or null when a document could not be opened. A missing photo never stops a copy, because the rest is worth having (REP-318).
 
 ## Files a copy misses
 
 `LiveDocuments.withFiles` reads and opens each note file and recipe photo, so it finds a file that is there but cannot be opened. `missingFiles` only asks whether each file exists: it runs in the daily backup and after a restore, where opening every file would take too long. `LiveBackup` keeps the counts in a `MISSING` file beside `LEFT`.
+
+## `data/src/javaMain/kotlin/app/pokeplan/data/UpgradeBackup.kt`
+
+- A copy of the file, not of the documents: the queries of the new version do not fit the old tables, so the documents cannot be read before the upgrade.
+- Not sealed with the backup key. It sits beside the database, which is no more sealed than the copy, and a copy that needs a key would be lost with it. Private rows keep their own seal.
+- `VACUUM INTO` would do it in one step, but needs a newer SQLite than Android 8 to 10 has. So the write-ahead log is folded in first, and the copy is refused while anything is left in it.
+- The version is read from the file's header. It only ever goes up, so a header at the current version needs no second look, and a normal start opens nothing extra.
+- A damaged database is not copied: it must not replace a good copy. The usual recovery handles it.
+- `PUT_BACK` is written before the database is touched. Whatever a kill leaves behind, the next start does it again from the copy.
+- With no room for a second file, the copy itself is moved into place: the data back in use matters more than the spare.
+- `deleteClear` goes by what the database said about sealing when it was copied. A rule on the run alone would also delete the copy after a restore into a new database, which seals itself too.
 
 ## `data/src/javaMain/kotlin/app/pokeplan/data/OffPhoneBackup.kt`
 
@@ -340,3 +353,14 @@ Documented in `docs/pokelife/ARCHITECTURE/DATA_AND_MIGRATIONS.md`, "Sealing". Ph
 ## Saved places
 
 - Places, their tracker marks and place reminders live in one sealed document, so tasks and trackers need no schema change. It is read again before every change, because a geofence can write it while the app is open.
+
+## Records this phone cannot open (REP-300)
+
+- A null from `RowCipher.open` means a wrong key or damaged text. Anything else the keystore throws is a fault, asked three times and then thrown as `KeyFaultException`. Reading a fault as null once made a full module look empty, and the next save moved the real rows aside.
+- `write` on a sealed module throws while its rows cannot be opened. `startOver` is the only way rows are set aside, because only the player's own choice or a restore says the old rows may leave their place.
+- A set-aside copy holds each row's key and position with the sealed text, so it can be put back. The older format held the text alone.
+- `canOpen` catches inside the transaction body. An exception that leaves a nested transaction rolls the outer one back, even when it is caught.
+- `DataStore.transaction` throws when the outer transaction was rolled back without an exception. A reward note that could not be paid once undid whole saves that were reported as saved.
+- `replaceAll` lets a key fault through, so a restore that meets one changes nothing instead of leaving a module out.
+- `LiveBackup` names what a copy left out from the copy itself, because a key that answers a moment later would hide the gap.
+- `markInUse` is set before a database is handed to the app. A recovery only ever deletes a database without that mark.

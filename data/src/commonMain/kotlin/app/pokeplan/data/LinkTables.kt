@@ -73,7 +73,7 @@ class LinkTables(private val store: DataStore) {
     fun read(): String? = store.transaction { assembleText(inlinePhotos = false) }
 
     fun readOrNull(): String? = store.transaction {
-        try { assembleText(inlinePhotos = false) } catch (e: LinkLockedException) { null }
+        try { assembleText(inlinePhotos = false) } catch (e: SealedRowsException) { null }
     }
 
     /**
@@ -111,7 +111,7 @@ class LinkTables(private val store: DataStore) {
         var written: Pair<Map<String, List<RecordRows.Row>>, Map<String, String>>? = null
         try {
             store.transaction {
-                if (isSealed() && !openChecked) { if (locked()) keepLockedAside(); openChecked = true }
+                if (isSealed() && !openChecked) { if (locked()) throw LinkLockedException(); openChecked = true }
                 written = replaceRows(parsed)
             }
         } catch (e: Throwable) { cache = null; throw e }
@@ -122,13 +122,17 @@ class LinkTables(private val store: DataStore) {
         if (!isSealed()) return false
         val c = store.linkCipher ?: return true
         if (validCache() != null) return false
-        return SLICES.any { s -> rows.records(s.table).any { c.open(it.json) == null } } || rows.state(STATE).values.any { c.open(it) == null }
+        return SLICES.any { s -> rows.records(s.table).any { !c.opens(it.json) } } || rows.state(STATE).values.any { !c.opens(it) }
     }
 
-    private fun keepLockedAside() {
+    fun opens(): Boolean = store.transaction { try { assembleText(inlinePhotos = false); true } catch (e: SealedRowsException) { false } }
+
+    fun holdsSealedRows(): Boolean = isSealed() && !rows.isEmpty(SLICES.map { it.table } + STATE)
+
+    fun setLockedAside() = store.transaction {
         cache = null
-        val raw = JsonObject(SLICES.associate { s -> s.table to JsonArray(rows.records(s.table).map { JsonPrimitive(it.json) }) } + (STATE to JsonArray(rows.state(STATE).values.map { JsonPrimitive(it) })))
-        val text = JSON.encodeToString(JsonElement.serializer(), raw)
+        openChecked = false
+        val text = rows.asSealedText(SLICES.map { it.table }, STATE)
         q.liveWrite("aside:link:locked:" + Sha256.hex(text).take(16), text, 0L)
         for (t in SLICES.map { it.table } + STATE) store.driver.execute(null, "DELETE FROM $t", 0)
     }
@@ -293,7 +297,8 @@ class LinkTables(private val store: DataStore) {
      */
     fun sweepPhotoFiles(nowMillis: Long, graceMillis: Long) {
         val files = store.photoFiles ?: return
-        val text = try { store.transaction { opened().second["photos"] } } catch (e: LinkLockedException) { return }
+        if (q.liveNames().executeAsList().any { it.startsWith("aside:link:locked:") }) return
+        val text = try { store.transaction { opened().second["photos"] } } catch (e: SealedRowsException) { return }
         val referenced = if (text == null) emptySet() else runCatching {
             (JSON.parseToJsonElement(text) as JsonArray).mapNotNull { ((it as? JsonObject)?.get("id") as? JsonPrimitive)?.contentOrNull }.toSet()
         }.getOrNull() ?: return

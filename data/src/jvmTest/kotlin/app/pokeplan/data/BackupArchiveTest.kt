@@ -98,4 +98,42 @@ class BackupArchiveTest {
         phone.live.restore(opened.documents, opened.photos, opened.photo, 10)
         assertEquals(mapOf("link" to 1), phone.live.missingFiles(), "said again after the restore")
     }
+
+    @Test fun everyPartOfANewCopyIsLockedByThePassphrase() {
+        val file = File.createTempFile("archive", ".zip")
+        val docs = BackupBundle.KNOWN.associateWith { """{"words":"Quokka $it"}""" }
+        assertNotNull(BackupArchive.write(file, docs, emptyMap(), phrase, sealer, schema, 7L))
+        val entries = contents(file)
+        assertEquals(BackupBundle.KNOWN.map { "doc/$it" }.toSet(), entries.keys - "manifest.json")
+        assertFalse(entries.values.any { "Quokka" in it.decodeToString() })
+        assertNull(BackupArchive.unlock(file, null, sealer, schema))
+        assertNull(BackupArchive.unlock(file, "not the passphrase at all", sealer, schema))
+        assertEquals(docs, assertNotNull(BackupArchive.unlock(file, phrase, sealer, schema)).documents)
+    }
+
+    @Test fun aCopyWithNoPrivatePartStillAsksForThePassphrase() {
+        val file = File.createTempFile("archive", ".zip")
+        assertNotNull(BackupArchive.write(file, mapOf("save" to """{"tasks":["Water"]}"""), emptyMap(), phrase, sealer, schema, 7L))
+        assertTrue(assertIs<BackupArchive.Checked.Ready>(BackupArchive.check(file, schema)).needsPassphrase)
+        assertNull(BackupArchive.unlock(file, null, sealer, schema))
+    }
+
+    @Test fun aCopyFromBeforeEverythingWasLockedStillRestores() {
+        val old = File.createTempFile("old", ".zip").also { file -> file.writeBytes(assertNotNull(javaClass.getResource("/fixtures/backup-version-2.zip")).readBytes()) }
+        val ready = assertIs<BackupArchive.Checked.Ready>(BackupArchive.check(old, schema))
+        assertEquals(listOf("home", "link", "save"), ready.names)
+        val opened = assertNotNull(BackupArchive.unlock(old, phrase, sealer, schema))
+        assertEquals("""{"tasks":["Old task"]}""", opened.documents["save"])
+        assertEquals("""{"chores":["Old chore"]}""", opened.documents["home"])
+        assertTrue("Quokka Reyes" in opened.documents.getValue("link"))
+        assertContentEquals(byteArrayOf(1, 2, 3, 4, 5, 6), opened.photo("ph1"))
+        assertNull(BackupArchive.unlock(old, "not the passphrase at all", sealer, schema))
+    }
+
+    @Test fun anAppThatDoesNotKnowTheFormatRefusesIt() {
+        val entries = contents(made())
+        val newer = entries.getValue("manifest.json").decodeToString().replace("\"version\":${BackupArchive.VERSION}", "\"version\":${BackupArchive.VERSION + 1}")
+        val refused = assertIs<BackupArchive.Checked.Refused>(BackupArchive.check(rebuilt(entries + ("manifest.json" to newer.encodeToByteArray())), schema))
+        assertTrue("newer" in refused.reason)
+    }
 }

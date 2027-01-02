@@ -1848,6 +1848,10 @@ Page changes are pixel block wipes, circles or dissolves and stay under Reduce m
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/ModuleGate.kt`
 
+### A module that cannot open
+
+`AppModel.lockedModules` joins what was locked at the start with storages that refused later. `closedModules` adds the modules the player locked. Every other screen asks `closedModules`, so Home and Quick fill never write into a store that only lives in memory, and links are not pruned against a LINK that looks empty.
+
 ### Screen lock is a door, not encryption
 
 The screen lock in front of a private module is a door only: the person proves themselves with the phone's own lock, nothing is encrypted with it and no password is made, so it can never make a record unreadable. One door serves every private module, Mint included, whose records stay sealed either way.

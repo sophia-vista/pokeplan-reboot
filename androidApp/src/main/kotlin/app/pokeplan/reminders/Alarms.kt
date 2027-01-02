@@ -29,6 +29,7 @@ internal object Channels {
     const val HOME_UPKEEP = "home-upkeep"
     const val LINK_NOTICES = "link-notices"
     const val APP_UPDATES = "app-updates"
+    const val BACKUP_AGE = "backup-age"
 }
 
 internal fun NotificationChannel.withGameSound(context: Context): NotificationChannel = apply {
