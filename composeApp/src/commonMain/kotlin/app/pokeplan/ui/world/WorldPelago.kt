@@ -96,7 +96,7 @@ internal fun PelagoView(model: AppModel, onBack: () -> Unit) {
         }
     }
     val subtitle = if (step == PelagoStep.GROW) "Grow ${isle.label}" else "${isle.label}   ${isle.short}"
-    SectionScaffold("Poké Pelago", subtitle, onBack = onBack, color = Module.WORLD.look.header, trailing = { Beans(state.beans) }, scroll = false, region = true) {
+    SectionScaffold("Poké Pelago", subtitle, onBack = onBack, color = Module.WORLD.look.header, trailing = { Beans(state.beans) }, scroll = false) {
         if (step != PelagoStep.ISLE) UpTo { step = PelagoStep.ISLE }
         when (step) {
             PelagoStep.RESIDENTS -> Residents(state, isle) { species ->

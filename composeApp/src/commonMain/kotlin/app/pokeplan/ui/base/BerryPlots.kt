@@ -118,17 +118,15 @@ internal fun BerryLine(model: AppModel, onlyRipe: Boolean = false) {
 
 @Composable
 internal fun BerryPlotsPanel(plots: List<Plot>, now: Long, note: String?, onGather: (String) -> Unit) {
-    GroupBox("Berry plots") {
-        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text(
-                "Chores and maintenance you finish water a plot, and a watered tree gives 2 berries. Nothing wilts: ripe berries wait.",
-                style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft,
-            )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                plots.forEachIndexed { i, plot -> PlotCell(plot, i, now, Modifier.weight(1f)) { onGather(plot.id) } }
-            }
-            if (note != null) Text(note, style = MaterialTheme.typography.labelMedium, color = Pixel.Ink)
+    app.pokeplan.ui.theme.ContentGroup("Berry plots", gap = Spacing.S) {
+        Text(
+            "Chores and maintenance you finish water a plot, and a watered tree gives 2 berries. Nothing wilts: ripe berries wait.",
+            style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft,
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+            plots.forEachIndexed { i, plot -> PlotCell(plot, i, now, Modifier.weight(1f)) { onGather(plot.id) } }
         }
+        if (note != null) Text(note, style = MaterialTheme.typography.labelMedium, color = Pixel.Ink)
     }
 }
 

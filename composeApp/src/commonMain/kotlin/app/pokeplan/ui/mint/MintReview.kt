@@ -38,7 +38,6 @@ import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelIconButton
 import app.pokeplan.ui.theme.DecimalField
 import app.pokeplan.ui.theme.PixelField
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.pokemon.label
@@ -65,7 +64,7 @@ internal fun MintReviewView(model: AppModel) {
     }
     OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("Review")
+            app.pokeplan.ui.theme.SectionLabel("Review")
             val items = mint.reviewInbox()
             if (items.isEmpty()) {
                 Text("Nothing needs you right now.", style = MaterialTheme.typography.bodyLarge)

@@ -6,7 +6,7 @@ One deep side game per region (owner, 26 December 2026). Rescue Team's is `RESCU
 
 - Opened from its region on the WORLD map, never from the WORLD menu or Town. It opens with its region (`WORLD.md`, "Opening regions"), and its progress is kept when WORLD is restarted.
 - Kanto is kept and built up; its days move on only when played. It also earns a little while away (below), Unova's Join Avenue sells while away, and Alola's isles gather while away (owner, 27 December 2026). No energy timers, and nothing is lost by staying away.
-- Every region game has the same compact header: a small back key, a small title with its line under it, money and stars at the right (owner, 27 December 2026). Every other WORLD page with a Back key uses it too, with one fact under the title (owner, 28 December 2026).
+- Every region game and every other WORLD page uses the app's one header (`../FEATURES/DESIGN_SYSTEM.md`, "Moving around"), with one fact under the title and money and stars at the right (owner, 2 January 2027).
 - **No menu key in a region game or the Game Corner** (owner, 28 December 2026). The Map, Town, Journal, Teams and the other WORLD pages keep theirs.
 - **One main key a screen** (owner, 28 December 2026): the filled one. What is used less waits behind **More**.
 - Moves, team pickers and battle panels are the same parts in every game (`../FEATURES/DESIGN_SYSTEM.md`, "Shared parts"). Pickers show no levels (owner, 28 December 2026).

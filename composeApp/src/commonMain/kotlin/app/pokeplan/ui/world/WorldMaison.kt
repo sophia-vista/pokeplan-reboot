@@ -170,7 +170,7 @@ internal fun MaisonView(model: AppModel, onBack: () -> Unit) {
     }
     val theme = Maison.theme(now)
     val subtitle = "${theme.label} week   Rank ${Maison.rank(state)}"
-    SectionScaffold("Battle Maison", subtitle, onBack = onBack, color = Module.WORLD.look.header, trailing = { Purse("${amount(state.bp)} BP", "Battle Points") }, scroll = false, region = true) {
+    SectionScaffold("Battle Maison", subtitle, onBack = onBack, color = Module.WORLD.look.header, trailing = { Purse("${amount(state.bp)} BP", "Battle Points") }, scroll = false) {
         if (step == MaisonStep.PICK) UpTo { step = MaisonStep.TEAM } else if (step != MaisonStep.FLOOR) UpTo { step = MaisonStep.FLOOR }
         fun challenge(practice: Boolean) {
             val prize = model.store.maisonPrize(state)

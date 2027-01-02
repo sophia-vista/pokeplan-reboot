@@ -76,30 +76,28 @@ internal fun PersonPicture(model: AppModel, p: Person, onDone: () -> Unit) {
     val random = remember(seed) { Dex.species.map { it.id }.shuffled(Random(seed)) }
     val shown = if (query.isNotBlank()) Dex.species.filter { it.name.contains(query.trim(), ignoreCase = true) }.map { it.id }
         else if (mine && owned.isNotEmpty()) owned else random
-    GroupBox("Choose a picture") {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                if (p.avatar != 0) PixelButton("No picture", { model.link.setAvatar(p.id, 0); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                PixelButton("Back", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            }
-            PixelField(query, { query = it.take(24) }, Modifier.fillMaxWidth(), placeholder = "Search Pokémon", singleLine = true)
-            if (query.isBlank()) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelButton("Shuffle", { mine = false; seed = Random.nextInt() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                if (owned.isNotEmpty()) PixelButton(if (mine) "Random" else "My Pokémon", { mine = !mine }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-            }
-            if (shown.isEmpty()) Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val cell = (maxWidth - Spacing.S * (PICK_COLUMNS - 1)) / PICK_COLUMNS
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    shown.take(PICK_PAGE).chunked(PICK_COLUMNS).forEach { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                            row.forEach { id -> Avatar(id, cell, "Use ${Dex.species(id).name}", onClick = { model.link.setAvatar(p.id, id); model.haptic(); onDone() }) }
-                        }
+    app.pokeplan.ui.theme.ContentGroup("Choose a picture") {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            if (p.avatar != 0) PixelButton("No picture", { model.link.setAvatar(p.id, 0); onDone() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            PixelButton("Back", onDone, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+        }
+        PixelField(query, { query = it.take(24) }, Modifier.fillMaxWidth(), placeholder = "Search Pokémon", singleLine = true)
+        if (query.isBlank()) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PixelButton("Shuffle", { mine = false; seed = Random.nextInt() }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+            if (owned.isNotEmpty()) PixelButton(if (mine) "Random" else "My Pokémon", { mine = !mine }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+        }
+        if (shown.isEmpty()) Text("Nothing matches.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val cell = (maxWidth - Spacing.S * (PICK_COLUMNS - 1)) / PICK_COLUMNS
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                shown.take(PICK_PAGE).chunked(PICK_COLUMNS).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                        row.forEach { id -> Avatar(id, cell, "Use ${Dex.species(id).name}", onClick = { model.link.setAvatar(p.id, id); model.haptic(); onDone() }) }
                     }
                 }
             }
-            if (query.isNotBlank() && shown.size > PICK_PAGE) Text("Search to narrow the ${shown.size} Pokémon.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
+        if (query.isNotBlank() && shown.size > PICK_PAGE) Text("Search to narrow the ${shown.size} Pokémon.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
 }
 
@@ -113,30 +111,28 @@ internal fun SafariPanel(model: AppModel, p: Person) {
     val day = link.safariToday(p.id)
     val caught = model.data.player.caught
     var asking by remember(p.id) { mutableStateOf(false) }
-    GroupBox("Friend Safari") {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                pool.forEach { o ->
-                    val name = Dex.species(o.speciesId).name
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                        if (o.speciesId in caught) Avatar(o.speciesId, 64.dp, name) else Avatar(0, 64.dp, "Not met yet")
-                        Text(if (o.speciesId in caught) name else "?", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                    }
+    app.pokeplan.ui.theme.ContentGroup("Friend Safari") {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            pool.forEach { o ->
+                val name = Dex.species(o.speciesId).name
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                    if (o.speciesId in caught) Avatar(o.speciesId, 64.dp, name) else Avatar(0, 64.dp, "Not met yet")
+                    Text(if (o.speciesId in caught) name else "?", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 }
             }
-            val missing = link.safariMissing(p.id)
-            if (missing > 0) Text(
-                "Fill in $missing more ${if (missing == 1) "detail" else "details"} about ${LinkRules.displayName(p)} to open their Safari: a way to reach them, where they belong, a tag, a date, a note or a memory.",
-                style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
-            )
-            else if (day.visited) Text("Come back tomorrow.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-            else if (!asking) PixelButton("Visit", { asking = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
-            else {
-                Text("Visit today? It catches one Pokémon.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    PixelButton("Not now", { asking = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                    PixelButton("Visit now", { asking = false; link.visitSafari(p.id)?.let { model.haptic() } }, Modifier.weight(1f), tint, compact = true)
-                }
+        }
+        val missing = link.safariMissing(p.id)
+        if (missing > 0) Text(
+            "Fill in $missing more ${if (missing == 1) "detail" else "details"} about ${LinkRules.displayName(p)} to open their Safari: a way to reach them, where they belong, a tag, a date, a note or a memory.",
+            style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
+        )
+        else if (day.visited) Text("Come back tomorrow.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+        else if (!asking) PixelButton("Visit", { asking = true }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true)
+        else {
+            Text("Visit today? It catches one Pokémon.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                PixelButton("Not now", { asking = false }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                PixelButton("Visit now", { asking = false; link.visitSafari(p.id)?.let { model.haptic() } }, Modifier.weight(1f), tint, compact = true)
             }
         }
     }

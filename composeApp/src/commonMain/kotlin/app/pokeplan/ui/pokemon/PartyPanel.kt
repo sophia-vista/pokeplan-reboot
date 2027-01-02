@@ -142,39 +142,37 @@ internal fun PartyPanel(
 ) {
     val ordered = members.sortedByDescending { it.id == leadId }.take(PARTY_SIZE)
     var showPerks by remember { mutableStateOf(false) }
-    GroupBox("Party") {
-        Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text(
-                ordered.firstOrNull { it.id == leadId }?.let { "Lead: ${it.nickname}, Lv. ${it.level}" } ?: "${ordered.size} of $PARTY_SIZE",
-                style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
-            )
-            (0 until PARTY_SIZE).chunked(3).forEach { row ->
-                Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    row.forEach { i ->
-                        val p = ordered.getOrNull(i)
-                        val slot = Modifier.weight(1f).fillMaxHeight()
-                        if (p == null) EmptySlot(slot) else PartySlot(model, p, p.id == leadId, slot, onOpen, tapOpens)
-                    }
+    app.pokeplan.ui.theme.ContentGroup("Party", gap = Spacing.S) {
+        Text(
+            ordered.firstOrNull { it.id == leadId }?.let { "Lead: ${it.nickname}, Lv. ${it.level}" } ?: "${ordered.size} of $PARTY_SIZE",
+            style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
+        )
+        (0 until PARTY_SIZE).chunked(3).forEach { row ->
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                row.forEach { i ->
+                    val p = ordered.getOrNull(i)
+                    val slot = Modifier.weight(1f).fillMaxHeight()
+                    if (p == null) EmptySlot(slot) else PartySlot(model, p, p.id == leadId, slot, onOpen, tapOpens)
                 }
             }
-            if (perks.isNotEmpty()) {
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = Spacing.Target).rowTap(if (showPerks) "Hide $perksTitle" else "Show $perksTitle") { showPerks = !showPerks },
-                    horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        if (showPerks) perksTitle else "Perks: " + perks.joinToString(", ") { "${it.label} ${pct(it.percent)}" },
-                        Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
-                    app.pokeplan.ui.Glyph(if (showPerks) "chevron-up" else "chevron-down", Pixel.InkSoft)
-                }
-                app.pokeplan.ui.theme.Reveal(showPerks) {
-                    Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                        perks.forEach { line ->
-                            Row {
-                                Text(line.label, Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.bodyLarge)
-                                Text(pct(line.percent), Modifier.alignByBaseline(), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = Pixel.Green)
-                            }
+        }
+        if (perks.isNotEmpty()) {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = Spacing.Target).rowTap(if (showPerks) "Hide $perksTitle" else "Show $perksTitle") { showPerks = !showPerks },
+                horizontalArrangement = Arrangement.spacedBy(Spacing.M), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    if (showPerks) perksTitle else "Perks: " + perks.joinToString(", ") { "${it.label} ${pct(it.percent)}" },
+                    Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+                app.pokeplan.ui.Glyph(if (showPerks) "chevron-up" else "chevron-down", Pixel.InkSoft)
+            }
+            app.pokeplan.ui.theme.Reveal(showPerks) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
+                    perks.forEach { line ->
+                        Row {
+                            Text(line.label, Modifier.weight(1f).alignByBaseline(), style = MaterialTheme.typography.bodyLarge)
+                            Text(pct(line.percent), Modifier.alignByBaseline(), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = Pixel.Green)
                         }
                     }
                 }

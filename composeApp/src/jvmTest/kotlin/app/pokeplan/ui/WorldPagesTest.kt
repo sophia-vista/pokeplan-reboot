@@ -186,6 +186,7 @@ class WorldPagesTest {
         model.worldSection = WorldSection.EXPLORE
         page(model) {
             assertTrue(shows(" missing"))
+            press("More in")
             press("Lookout")
             press("Build")
             assertEquals(1, app.pokeplan.world.Lookouts.level(model.data.world, model.worldLayer))

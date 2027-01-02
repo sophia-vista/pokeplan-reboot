@@ -36,7 +36,6 @@ import app.pokeplan.ui.theme.ListRow
 import app.pokeplan.ui.theme.ModuleAccent
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
 import kotlinx.coroutines.delay
 import app.pokeplan.ui.pokemon.label
@@ -167,7 +166,7 @@ internal fun HuaweiProbeBox(model: AppModel, reader: HuaweiReader, startShowing:
                 onAdd = { val p = heal.importFromProvider(read); note = "Added ${plural(p.candidates.size, "record")}" }, // copy-ok: result
                 onCancel = { dismissed = seen.screens.size })
             if (state.installed) {
-                PixelTitle("Remind me to read", Modifier.padding(top = Spacing.S))
+                app.pokeplan.ui.theme.SectionLabel("Remind me to read")
                 val every = settings.huaweiEveryDays
                 app.pokeplan.ui.screens.PageTabs(listOf(null, 1, 7), every, { if (it == null) "Off" else if (it == 1) "Nightly" else "Weekly" }) { heal.setHuaweiReminder(it, settings.huaweiRemindAt) }
                 if (every != null) PixelTimeField(settings.huaweiRemindAt, { t -> t?.let { heal.setHuaweiReminder(every, it) } }, ModuleAccent.HEAL.accent, label = "At")

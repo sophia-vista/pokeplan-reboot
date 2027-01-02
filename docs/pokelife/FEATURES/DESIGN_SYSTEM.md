@@ -34,7 +34,8 @@ One job, one part, in every module, WORLD's games included. Where a job lists se
 | A list of places | `MenuRows`, `MenuList` | Records |
 | A hand-built row you can tap (tap sound and keyboard ring; `RecordRow` has it) | `Modifier.rowTap` | A key |
 | The line between rows | `Rule`, at the full Border colour; inside a group `GroupLine`, which starts under the words | Space between groups, which is a gap |
-| A group of rows: a heading on the box's edge, a thin-edged box, a line of help under it | `GroupBox`; the box alone `Modifier.groupPlate` | The page's one framed box, `TextBox` |
+| A group of rows: a heading on the box's edge, a thin-edged box, a line of help under it | `GroupBox`; the box alone `Modifier.groupPlate` | The page's one framed box, `TextBox`; text and keys, which are `ContentGroup` |
+| A group of text, fields or keys: the same box with 16 dp inside on every side and 12 dp between its parts | `ContentGroup`; in a form `FormGroup` | Rows, which bring their own space |
 | A section that folds | `Accordion`; inside a form `FormDisclosure` | A single hidden line |
 | A key | `PixelButton`; an icon alone `PixelIconButton`, `GlyphKey`. On a coloured band inside `OnBand` | A whole row |
 | Two to four short choices or views, one picked | `PageTabs`, `PixelChoice`, `ModuleTabs`, all drawn by `Segments` | Several at once, which are pills |
@@ -44,7 +45,7 @@ One job, one part, in every module, WORLD's games included. Where a job lists se
 | The end of a form | `FormSave` | |
 | A pop-up | `NavSheet`, on `PixelSheet` | A Pokémon moment, a full-screen picture |
 | Asking before something is lost | `Confirm` | What Undo can bring back |
-| Nothing here yet | `EmptyState` | |
+| Nothing here yet, or a permission to ask for: a thin box, never the thick frame (owner, 2 January 2027) | `EmptyState`, `PermissionBox` | |
 | A page with Back | `SectionScaffold` and `pageFrame` | |
 | A module's menu | `ModuleMenuKey` | |
 | A bar | `PixelBar` | |
@@ -56,7 +57,7 @@ One job, one part, in every module, WORLD's games included. Where a job lists se
 | One line of a game's books | `BookLine` | |
 | A Pokémon's feet and shadow, wherever it stands | `AnimatedSprite`, `Sprite`; on a canvas `footing` and `spriteShadow` | A person or an object |
 | Pokémon standing on a game's backdrop | `GameScene` | A map the player scrolls or taps |
-| A region game's header, with its money, and every other WORLD page with Back | `SectionScaffold` with `region = true`, `Purse` | The slim header of a full-screen dungeon |
+| A region game's header, with its money, and every other WORLD page with Back | `SectionScaffold`, the same as everywhere, with `Purse` | The slim header of a full-screen dungeon |
 | How much of a game's day is left | `DayBar` | |
 | A picked box or key in a game | `pickFrame`, `KeyFrame`: WORLD purple with a tint | Starred, shiny or complete, which is gold |
 | A move, in every game | `MoveKey`, laid out by `MoveKeys`: name, type plate, uses, one note. A grey frame is only to read | Any other key |
@@ -100,7 +101,7 @@ One job, one part, in every module, WORLD's games included. Where a job lists se
 - **Side menu.** One key, **Menu**, at the right end of the module's header, opens a menu from the right. It lists Today, the module's domains, a line, then **Settings**. The place you are in is marked, not by colour alone. Choosing a place opens it and closes the menu. Back or a tap outside closes it. It opens from the key only, never from an edge swipe, because Android uses that swipe for Back. It is a flat panel with no frame: the module's name on a band in its colour, ruled rows each with a line icon (not item sprites), the current row marked by a colour bar and a bold title, and Settings at the foot. It slides in from the right and out again, with no motion under Reduce motion.
 - **A pop-up is a plain panel from the bottom:** no frame and no Close key, only an X at its top right (owner, 27 December 2026) and a short grey grip at the top. The X, Back, a tap above it or a pull down on its head closes it.
 - **A found Pokémon pops up** as it is found, with Catch and Later and no skip. It waits while the keyboard, a scene or Quick fill is up. Later leaves a one-line row on the module page that opens the pop-up again; nothing is lost.
-- **Back and Menu are icons alone** (a chevron and three lines), the same size, in every header: white with a dark pixel shadow, no box, 16 dp from the edges (owner, 28 December 2026). The header is one line, 68 dp. Modules, Pokémon and Me have no Back, so their title stands in the middle, one step larger, and their text is a fifth larger (`MainText`, up to 150%; text the player already set larger stays as it is). Home keeps its own header and text size (owner, 28 December 2026: "home as settled, the rest as new idea"). WORLD's region games keep their own. A screen reader hears their names.
+- **Back and Menu are icons alone** (a chevron and three lines), the same size, in every header: white with a dark pixel shadow, no box, 16 dp from the edges (owner, 28 December 2026). The header is one line, 68 dp. Modules, Pokémon and Me have no Back, so their title stands in the middle, one step larger, and their text is a fifth larger (`MainText`, up to 150%; text the player already set larger stays as it is). Home keeps its own header and text size (owner, 28 December 2026: "home as settled, the rest as new idea"). **WORLD uses this same header, its region games included** (owner, 2 January 2027; before, they had their own): the same title size and icon places, with room for a small second line and the money. Only a full-screen dungeon keeps its slim one. The 16 dp is measured to the picture, not to its touch target, on both sides; `ScreenHeader` does this itself. A screen reader hears their names.
 - **A menu lists domains, not features.** A domain may hold two or three related views behind one row of pills, the only row of keys on its page. A domain that is not built is not listed.
 
 | Module | Domains in its menu |
@@ -244,6 +245,7 @@ Take every gap and inset from the scale. No 6 or 10 dp, no bare numbers. Keys si
 - **Long text** (notes, journal, memories, recipes) is in pixel letters, with a switch in Settings to the phone's plain letters.
 - Nothing in the app is smaller than 16 sp. Widgets use 15 for a title and 13 for the rest.
 - When a screen seems to need another size, use weight, colour or spacing.
+- **One large heading on a page:** the title of its main box, such as Today. Every other group heading, a folded section's included, is small and bold, 18 sp (owner, 1 January 2027): `GroupBox` and `SectionLabel` do this. `PixelTitle` is for the main box, a pop-up and a whole-page message; a form opens with `FormHeadline`.
 - **Bold is for group headings, totals and the picked tab.** Everything else in a list is regular, one amount included, so figures line up. Second lines are InkSoft.
 - Line height equals the font size. A wrapped line gets no extra gap, and bitmap titles get no letter spacing.
 - Titles, labels and buttons use the PMD dialogue font. Body and typed text use the Pokémon DP font. A box title always uses the title font; bold body text names an item inside the box.

@@ -60,7 +60,6 @@ import app.pokeplan.ui.theme.NoticeTone
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.TickButton
 import kotlinx.datetime.LocalDate
@@ -122,7 +121,7 @@ internal fun ChoresPage(model: AppModel, focus: String?, onOpen: (String) -> Uni
     var openId by remember { mutableStateOf(focus) }
     val groups = BaseRules.choresPage(data, model.store.today, app.pokeplan.ui.AppFormats.weekStart)
     if (groups.isEmpty()) {
-        PixelTitle(if (data.chores.isEmpty()) "No chores yet" else "Nothing on the list")
+        app.pokeplan.ui.screens.EmptyState(if (data.chores.isEmpty()) "No chores yet" else "Nothing on the list")
         if (data.chores.isEmpty()) ExampleChips(BaseRules.STARTER_CHORES) { t ->
             val out = model.base.addChore(t)
             if (out.record != null) model.saved() else model.refused(out.refused ?: "Could not save. Try again.")
@@ -152,7 +151,7 @@ internal fun ChoresPage(model: AppModel, focus: String?, onOpen: (String) -> Uni
     val every = groups.flatMap { it.second }
     val later = every.filter { !isFinished(it) && isLater(it, today) }
     val done = every.filter { isFinished(it) }
-    if (every.isNotEmpty() && later.size + done.size == every.size) PixelTitle("Nothing due")
+    if (every.isNotEmpty() && later.size + done.size == every.size) app.pokeplan.ui.screens.EmptyState("Nothing due")
     areas { !isFinished(it) && !isLater(it, today) }
     if (later.isNotEmpty()) Accordion("Not due yet", count = later.size, startOpen = later.any { it.id == focus }) {
         SectionGroup { areas { !isFinished(it) && isLater(it, today) } }
@@ -216,7 +215,7 @@ internal fun StockPage(model: AppModel, onOpen: (String) -> Unit) {
         "Shopping list", trail = { Text(if (listed.isEmpty()) "Empty" else "${listed.size} to buy", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) },
         onClick = { model.baseSection = BaseSection.SHOPPING }, onClickLabel = "Open the shopping list",
     )
-    if (active.isEmpty()) PixelTitle("No supplies yet")
+    if (active.isEmpty()) app.pokeplan.ui.screens.EmptyState("No supplies yet")
     val names = data.areas.associate { it.id to it.name }
     val grouped = active.groupBy { names[it.areaId] ?: BaseRules.EVERYWHERE }
     (data.areas.map { it.name } + BaseRules.EVERYWHERE).distinct().forEach { area ->
@@ -279,7 +278,7 @@ internal fun RowScope.ShoppingFoot(model: AppModel, state: ShoppingState) {
 /** The one screen Put away asks on: how much to add to each ticked supply, starting at 1. */
 @Composable
 private fun AmountList(state: ShoppingState, lines: List<RestockLine>) {
-    PixelTitle("How much did you get?")
+    app.pokeplan.ui.theme.SectionLabel("How much did you get?")
     lines.forEachIndexed { i, line ->
         if (i > 0) Rule()
         val key = BaseRules.basketKey(line)
@@ -326,7 +325,7 @@ internal fun ShoppingPage(model: AppModel, state: ShoppingState) {
         )
     }
     refused?.let { Report(model, it, NoticeTone.WARNING) }
-    if (groups.isEmpty()) PixelTitle("Nothing to buy")
+    if (groups.isEmpty()) app.pokeplan.ui.screens.EmptyState("Nothing to buy")
     groups.forEach { group ->
         val lines = group.lines.filter { BaseRules.basketKey(it) !in data.basket }
         if (lines.isNotEmpty()) app.pokeplan.ui.theme.GroupBox(group.title) {

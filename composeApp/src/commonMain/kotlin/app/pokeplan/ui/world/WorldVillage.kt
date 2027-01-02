@@ -132,7 +132,7 @@ internal fun VillageView(model: AppModel, onBack: () -> Unit) {
     }, leave = { run?.let { model.store.villageSave(it) } })
 
     val subtitle = run?.let { "Jubilife Village   Wave ${it.wave} of ${Village.WAVES}" } ?: "Jubilife Village"
-    SectionScaffold("Village Defence", subtitle, onBack = onBack, color = Module.WORLD.look.header, trailing = { VillagePurse(run, village) }, scroll = false, region = true) {
+    SectionScaffold("Village Defence", subtitle, onBack = onBack, color = Module.WORLD.look.header, trailing = { VillagePurse(run, village) }, scroll = false) {
         if (post != null) UpTo { post = null }
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             val playing = run?.takeIf { !it.over }

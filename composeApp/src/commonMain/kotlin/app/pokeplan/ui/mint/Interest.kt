@@ -36,7 +36,6 @@ import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.DecimalField
 import app.pokeplan.ui.theme.PixelField
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Spacing
 import app.pokeplan.ui.theme.ToggleRow
 
@@ -109,7 +108,7 @@ internal fun PendingReview(model: AppModel) {
     var message by remember { mutableStateOf<String?>(null) }
     OpenSection {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            PixelTitle("To confirm")
+            app.pokeplan.ui.theme.SectionLabel("To confirm")
             unplaced.forEach { c ->
                 UnplacedRow(model, c) { accountId ->
                     if (accountId != null) mint.capture(c, accountId)

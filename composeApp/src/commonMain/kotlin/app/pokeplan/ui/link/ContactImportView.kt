@@ -41,7 +41,6 @@ import app.pokeplan.ui.theme.NoticeTone
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.PixelField
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.PixelToggle
 import app.pokeplan.ui.theme.SectionLabel
 import app.pokeplan.ui.theme.SkeletonRows
@@ -93,7 +92,7 @@ internal fun ContactImportView(model: AppModel, source: ContactSource, onClose: 
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-        PixelTitle("Import contacts")
+        app.pokeplan.ui.theme.SectionLabel("Import contacts")
         when (stage) {
             Stage.ASK, Stage.DENIED -> {
                 app.pokeplan.ui.screens.PermissionBox(

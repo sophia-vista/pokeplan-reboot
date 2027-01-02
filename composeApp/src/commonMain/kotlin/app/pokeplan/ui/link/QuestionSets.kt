@@ -51,48 +51,46 @@ internal fun QuestionSetsBox(model: AppModel) {
     val questions = ProfileKit.questionsOfSet(settings, shown)
     val customised = ProfileKit.isCustomised(settings, shown)
     val hidden = ProfileKit.defaultQuestions(shown).plus(ProfileKit.questions).distinct().filter { q -> questions.none { it.equals(q, ignoreCase = true) } }
-    GroupBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            if (making) {
-                NewSet(model, sets) { made -> making = false; if (made != null) chosen = made }
-                return@Column
-            }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                sets.forEach { c -> ChoiceChip(c.ifBlank { "General" }, shown == c, { chosen = c; opened = null }, key = accent) }
-                PixelButton("New set", { making = true }, color = Pixel.InkSoft, compact = true)
-            }
-            Column {
-                questions.forEachIndexed { i, q ->
-                    Row(
-                        Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).rowTap("Move or hide $q") { opened = if (opened == q) null else q },
-                        horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(q, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                        Glyph(if (opened == q) "chevron-down" else "chevron-right", Pixel.InkSoft, size = 16.dp)
-                    }
-                    if (opened == q) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                        PixelButton("Up", { link.setQuestions(shown, questions.toMutableList().also { it.add(i - 1, it.removeAt(i)) }) }, Modifier.weight(1f), Pixel.InkSoft, enabled = i > 0, compact = true)
-                        PixelButton("Down", { link.setQuestions(shown, questions.toMutableList().also { it.add(i + 1, it.removeAt(i)) }) }, Modifier.weight(1f), Pixel.InkSoft, enabled = i < questions.lastIndex, compact = true)
-                        PixelButton("Hide", { link.setQuestions(shown, questions.filterIndexed { j, _ -> j != i }); opened = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
-                    }
-                }
-            }
-            Text("Tap a question to move or hide it. Answers are always kept.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
-            if (hidden.isNotEmpty()) {
-                FieldLabel("Hidden")
-                PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                    hidden.forEach { q -> PixelButton(q, { link.setQuestions(shown, questions + q) }, color = Pixel.InkSoft, compact = true) }
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
-                PixelField(own, { own = it.take(ProfileKit.TEXT_MAX) }, Modifier.weight(1f), label = "Your own question", singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
-                PixelButton("Add", { link.setQuestions(shown, questions + own.trim()); own = "" }, color = accent, enabled = own.isNotBlank() && questions.none { it.equals(own.trim(), ignoreCase = true) })
-            }
-            if (customised) PixelButton(
-                if (ProfileKit.isBuiltIn(shown)) "Back to the starting set" else "Remove this set",
-                { link.resetQuestions(shown) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,
-            )
+    app.pokeplan.ui.theme.ContentGroup {
+        if (making) {
+            NewSet(model, sets) { made -> making = false; if (made != null) chosen = made }
+            return@ContentGroup
         }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            sets.forEach { c -> ChoiceChip(c.ifBlank { "General" }, shown == c, { chosen = c; opened = null }, key = accent) }
+            PixelButton("New set", { making = true }, color = Pixel.InkSoft, compact = true)
+        }
+        Column {
+            questions.forEachIndexed { i, q ->
+                Row(
+                    Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).rowTap("Move or hide $q") { opened = if (opened == q) null else q },
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(q, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    Glyph(if (opened == q) "chevron-down" else "chevron-right", Pixel.InkSoft, size = 16.dp)
+                }
+                if (opened == q) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                    PixelButton("Up", { link.setQuestions(shown, questions.toMutableList().also { it.add(i - 1, it.removeAt(i)) }) }, Modifier.weight(1f), Pixel.InkSoft, enabled = i > 0, compact = true)
+                    PixelButton("Down", { link.setQuestions(shown, questions.toMutableList().also { it.add(i + 1, it.removeAt(i)) }) }, Modifier.weight(1f), Pixel.InkSoft, enabled = i < questions.lastIndex, compact = true)
+                    PixelButton("Hide", { link.setQuestions(shown, questions.filterIndexed { j, _ -> j != i }); opened = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
+                }
+            }
+        }
+        Text("Tap a question to move or hide it. Answers are always kept.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
+        if (hidden.isNotEmpty()) {
+            FieldLabel("Hidden")
+            PillFlow(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
+                hidden.forEach { q -> PixelButton(q, { link.setQuestions(shown, questions + q) }, color = Pixel.InkSoft, compact = true) }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
+            PixelField(own, { own = it.take(ProfileKit.TEXT_MAX) }, Modifier.weight(1f), label = "Your own question", singleLine = true, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences))
+            PixelButton("Add", { link.setQuestions(shown, questions + own.trim()); own = "" }, color = accent, enabled = own.isNotBlank() && questions.none { it.equals(own.trim(), ignoreCase = true) })
+        }
+        if (customised) PixelButton(
+            if (ProfileKit.isBuiltIn(shown)) "Back to the starting set" else "Remove this set",
+            { link.resetQuestions(shown) }, Modifier.fillMaxWidth(), Pixel.InkSoft, compact = true,
+        )
     }
 }
 

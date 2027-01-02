@@ -163,11 +163,9 @@ internal fun ItemPage(model: AppModel, a: Asset, onEdit: () -> Unit, onGone: () 
             left != null && left < 0 -> "Warranty ended"
             else -> "Covered by warranty"
         }
-        app.pokeplan.ui.theme.GroupBox {
-            Column(Modifier.padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
-                Text(headline, style = MaterialTheme.typography.titleMedium, color = if (state == WarrantyState.ENDING) Pixel.Warning else Pixel.Ink)
-                Caption(listOfNotNull(w.provider.takeIf { it.isNotBlank() }, w.expiryDay?.let { "until ${it.short()}" }).joinToString(", "))
-            }
+        app.pokeplan.ui.theme.ContentGroup(gap = Spacing.XS) {
+            Text(headline, style = MaterialTheme.typography.titleMedium, color = if (state == WarrantyState.ENDING) Pixel.Warning else Pixel.Ink)
+            Caption(listOfNotNull(w.provider.takeIf { it.isNotBlank() }, w.expiryDay?.let { "until ${it.short()}" }).joinToString(", "))
         }
     }
     val care = BaseRules.schedules(data, today).filter { it.schedule.assetId == a.id && it.schedule.status == RecordStatus.ACTIVE }

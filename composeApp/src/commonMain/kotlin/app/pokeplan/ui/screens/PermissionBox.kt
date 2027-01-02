@@ -2,13 +2,10 @@ package app.pokeplan.ui.screens
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import app.pokeplan.ui.theme.ContentGroup
 import app.pokeplan.ui.theme.PixelButton
-import app.pokeplan.ui.theme.Spacing
-import app.pokeplan.ui.theme.TextBox
 
 @Composable
 fun PermissionBox(
@@ -16,10 +13,8 @@ fun PermissionBox(
     denied: Boolean = false, modifier: Modifier = Modifier,
 ) {
     if (allowed) return
-    TextBox(modifier) {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text(reason, style = MaterialTheme.typography.bodyLarge)
-            if (denied && onOpenSettings != null) PixelButton("Open settings", onOpenSettings) else PixelButton("Allow", onAllow)
-        }
+    ContentGroup(modifier = modifier) {
+        Text(reason, style = MaterialTheme.typography.bodyLarge)
+        if (denied && onOpenSettings != null) PixelButton("Open settings", onOpenSettings) else PixelButton("Allow", onAllow)
     }
 }

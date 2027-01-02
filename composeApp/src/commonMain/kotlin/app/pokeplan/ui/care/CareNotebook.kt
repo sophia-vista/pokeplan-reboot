@@ -19,7 +19,6 @@ import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.Sprite
 import app.pokeplan.ui.screens.label
 import app.pokeplan.ui.theme.Pixel
-import app.pokeplan.ui.theme.PixelTitle
 import app.pokeplan.ui.theme.Sizes
 import app.pokeplan.ui.theme.Spacing
 
@@ -47,7 +46,7 @@ internal fun NotebookPage(model: AppModel) {
                             size = Sizes.SpriteS, cosmetic = CosmeticForms.visitorArtKey(page.speciesId, page.visitorId),
                         )
                         Column {
-                            PixelTitle(name)
+                            app.pokeplan.ui.theme.SectionLabel(name)
                             listOf(
                                 if (page.friend) "Friend" else "Visiting",
                                 "Likes: ${note?.likes?.label()?.lowercase() ?: "?"}",

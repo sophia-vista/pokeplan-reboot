@@ -137,14 +137,12 @@ fun CameraPermission(host: CameraHost, content: @Composable () -> Unit) {
     LaunchedEffect(foreground) { if (foreground) granted = host.granted() }
     if (granted) { content(); return }
     if (!asked) return Missing("Asking for the camera")
-    GroupBox {
-        Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            Text("The camera is off", style = MaterialTheme.typography.titleSmall)
-            Text("This tool needs the camera to show the guide over the view. Nothing is uploaded.", style = MaterialTheme.typography.bodyMedium)
-            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
-                PixelButton("Ask again", { host.ask { granted = it } }, compact = true)
-                PixelButton("Phone settings", { host.openSettings() }, color = Pixel.InkSoft, compact = true)
-            }
+    app.pokeplan.ui.theme.ContentGroup {
+        Text("The camera is off", style = MaterialTheme.typography.titleSmall)
+        Text("This tool needs the camera to show the guide over the view. Nothing is uploaded.", style = MaterialTheme.typography.bodyMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PixelButton("Ask again", { host.ask { granted = it } }, compact = true)
+            PixelButton("Phone settings", { host.openSettings() }, color = Pixel.InkSoft, compact = true)
         }
     }
 }

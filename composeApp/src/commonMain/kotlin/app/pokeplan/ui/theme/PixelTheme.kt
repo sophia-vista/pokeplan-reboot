@@ -373,7 +373,7 @@ fun PixelBar(fraction: Float, modifier: Modifier = Modifier, color: Color = Pixe
 }
 
 @Composable
-fun ExpBar(fraction: Float, label: String, modifier: Modifier = Modifier, tag: String = "EXP", color: Color = Pixel.Blue, tagColor: Color = Color.White, barHeight: Dp = 14.dp) {
+fun ExpBar(fraction: Float, label: String, modifier: Modifier = Modifier, color: Color = Pixel.Blue, barHeight: Dp = 14.dp) {
     val f = fraction.coerceIn(0f, 1f)
     val draw = rememberBar(f)
     androidx.compose.foundation.layout.Row(
@@ -381,7 +381,6 @@ fun ExpBar(fraction: Float, label: String, modifier: Modifier = Modifier, tag: S
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(Spacing.S),
     ) {
-        if (tag.isNotEmpty()) Text(tag, style = MaterialTheme.typography.bodyLarge.copy(fontFamily = pixelFont(), fontWeight = FontWeight.Bold), color = tagColor)
         Box(
             Modifier.weight(1f).height(barHeight).drawBehind { draw(color) },
         )

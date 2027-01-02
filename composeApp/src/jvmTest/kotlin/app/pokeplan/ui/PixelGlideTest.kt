@@ -119,7 +119,7 @@ class PixelGlideTest {
     @Test
     fun aFullBarStaysInsideItsEdgeInEveryFrame() {
         val fill = Color(0xFFFF00FF)
-        listOf<@Composable (Float) -> Unit>({ PixelBar(it, color = fill) }, { ExpBar(it, "Exp", color = fill, tag = "") }).forEach { bar ->
+        listOf<@Composable (Float) -> Unit>({ PixelBar(it, color = fill) }, { ExpBar(it, "Exp", color = fill) }).forEach { bar ->
             listOf(0f to 1f, 0.95f to 1f, 1f to 0f).forEach { (from, to) ->
                 val value = mutableStateOf(from)
                 val scene = pumpedScene(300, 60, Density(DENSITY, 1f)) { PixelTheme { Box(Modifier.padding(10.dp)) { bar(value.value) } } }

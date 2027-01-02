@@ -180,7 +180,7 @@ internal fun AvenueView(model: AppModel, onBack: () -> Unit, opened: AvenueRegul
     val money = open?.money ?: state.money
     val date = model.store.today.toEpochDays().toInt()
     val subtitle = if (open != null) "Rush Hour   Shoppers ${open.results.size} of ${open.shoppers.size}" else "Rank ${state.rank}"
-    SectionScaffold("Join Avenue", subtitle, onBack = onBack, color = Module.WORLD.look.header, trailing = { Purse(amount(money), "avenue money") }, scroll = false, region = true) {
+    SectionScaffold("Join Avenue", subtitle, onBack = onBack, color = Module.WORLD.look.header, trailing = { Purse(amount(money), "avenue money") }, scroll = false) {
         if (step != AvenueStep.LOOK) UpTo { leaveStep() }
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val tall = maxHeight

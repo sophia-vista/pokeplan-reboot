@@ -155,7 +155,7 @@ internal fun AceTournamentView(model: AppModel, onBack: () -> Unit, engine: AceE
         }
     }
     val titles = if (state.titles == 1) "1 title" else "${state.titles} titles"
-    SectionScaffold("Ace Tournament", subtitle, onBack = onBack, color = Module.WORLD.look.header, trailing = { Purse(titles, "won") }, scroll = false, foot = start, region = true) {
+    SectionScaffold("Ace Tournament", subtitle, onBack = onBack, color = Module.WORLD.look.header, trailing = { Purse(titles, "won") }, scroll = false, foot = start) {
         if (step != AceStep.BRACKET) UpTo { step = AceStep.BRACKET }
         when (step) {
             AceStep.BRACKET -> Bracket(

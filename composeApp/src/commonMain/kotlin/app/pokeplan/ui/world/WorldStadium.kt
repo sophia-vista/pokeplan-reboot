@@ -63,7 +63,7 @@ internal fun StadiumView(model: AppModel, onBack: () -> Unit) {
         career.over -> "Season over"
         else -> "Turn ${career.turn} of ${Stadium.TURNS}"
     }
-    SectionScaffold("Stadium League", subtitle, onBack = onBack, color = Module.WORLD.look.header, trailing = { Honours(state) }, region = true) {
+    SectionScaffold("Stadium League", subtitle, onBack = onBack, color = Module.WORLD.look.header, trailing = { Honours(state) }) {
         val act: (Sfx, (StadiumState) -> StadiumState) -> Unit = { sound, edit ->
             model.tap(sound)
             state = model.store.stadiumAct(edit)

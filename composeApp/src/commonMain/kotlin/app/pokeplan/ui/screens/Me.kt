@@ -57,7 +57,7 @@ private enum class MeSection(val label: String, val icon: String) {
     STATS("Stats", "exp-share"),
 
     GENERAL("Look and sound", "gb-sounds"), PRIVACY("Modules", "member-card"), NOTIFICATIONS("Notifications", "soothe-bell"), BACKUPS("Backups", "journal"), DIAGNOSTICS("Diagnostics", "zoom-lens"), ABOUT("About", "member-card"), AI("AI prompt", "journal"),
-    UNITS("Date, time and units", "town-map"), HOME("Modules", "member-card"), REWARDS("Modules", "member-card"), LOOK_BACK("Look back", "exp-share"),
+    UNITS("Date, time and units", "town-map"), HOME("Modules", "member-card"), REWARDS("Modules", "member-card"), LOOK_BACK("Look back", "exp-share"), CREDITS("Credits", "member-card"), CHANGES("What's new", "journal"),
 }
 
 private val helpPages = listOf(MeSection.HELP, MeSection.ABOUT, MeSection.DIAGNOSTICS)
@@ -65,6 +65,7 @@ private val helpPages = listOf(MeSection.HELP, MeSection.ABOUT, MeSection.DIAGNO
 private fun parentOf(s: MeSection): MeSection? = when (s) {
     MeSection.PROGRESS, MeSection.TRENDS, MeSection.LOOK_BACK -> MeSection.STATS
     in helpPages -> MeSection.ABOUT_HELP
+    MeSection.CREDITS, MeSection.CHANGES -> MeSection.ABOUT
     else -> null
 }
 
@@ -77,7 +78,7 @@ fun MeScreen(model: AppModel, startSection: Int = -1, resetSignal: Int = 0) {
     LaunchedEffect(model.meRequest) { model.meRequest?.let { section = MeSection.valueOf(it); model.meRequest = null } }
     val data = model.data
     SideEffect { app.pokeplan.app.diag.Diagnostics.screen(section?.let { "Me > ${it.label}" } ?: "Me") }
-    ScreenSwitch(section, depth = { if (it == null) 0 else if (parentOf(it) != null) 2 else 1 }) { current ->
+    ScreenSwitch(section, depth = { generateSequence(it, ::parentOf).count() }) { current ->
         if (current == null) {
             Column(Modifier.fillMaxSize()) {
                 ScreenHeader("Me")
@@ -109,7 +110,9 @@ fun MeScreen(model: AppModel, startSection: Int = -1, resetSignal: Int = 0) {
                 MeSection.NOTIFICATIONS -> AllModulesOpen(model) { NotificationSettings(model) }
                 MeSection.BACKUPS -> AllModulesOpen(model) { BackupsPage(model) }
                 MeSection.DIAGNOSTICS -> DiagnosticsSettings(model)
-                MeSection.ABOUT -> AboutCard(model)
+                MeSection.ABOUT -> AboutCard(model, { section = MeSection.CREDITS }, { section = MeSection.CHANGES })
+                MeSection.CREDITS -> app.pokeplan.ui.theme.ContentGroup { CreditsList() }
+                MeSection.CHANGES -> app.pokeplan.ui.theme.GroupBox { ChangelogList() }
                 MeSection.HELP -> HelpView()
                 MeSection.PROGRESS -> app.pokeplan.ui.plan.ProgressView(model)
                 MeSection.TRENDS -> { LaunchedEffect(Unit) { model.openModule(Module.CARE) }; ModuleGate(model, Module.CARE, inPage = true) { app.pokeplan.ui.care.CareTrendsView(model) } }

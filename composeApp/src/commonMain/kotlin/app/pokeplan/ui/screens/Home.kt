@@ -534,7 +534,7 @@ private fun RankProgress(points: Int) {
     val high = TrainerRank.thresholds.getOrNull(rank + 1)
     val next = TrainerRank.pointsToNext(points)
     val label = if (next == null) "Top rank" else "$next points to ${TrainerRank.names[rank + 1]}"
-    ExpBar(if (high == null) 1f else (points - low).toFloat() / (high - low), label, tag = "", color = Pixel.Yellow, barHeight = 8.dp)
+    ExpBar(if (high == null) 1f else (points - low).toFloat() / (high - low), label, color = Pixel.Yellow, barHeight = 8.dp)
 }
 
 @Composable

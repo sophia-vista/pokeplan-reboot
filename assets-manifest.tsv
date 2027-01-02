@@ -1612,8 +1612,8 @@ asset	files/cries/996.ogg	cries	cry	996	pokeapi-cries	Nintendo, Game Freak, Crea
 asset	files/cries/997.ogg	cries	cry	997	pokeapi-cries	Nintendo, Game Freak, Creatures	assets/cries/997.ogg	c568a1c7efd491009ffd25d97ac09c3731b93a48d908d6795bdcb3b2b309d3e1	14453
 asset	files/cries/998.ogg	cries	cry	998	pokeapi-cries	Nintendo, Game Freak, Creatures	assets/cries/998.ogg	aade486ed99bceb24c3175f71250b1b7dc0ed126b251d446ed1afa24cd7746b6	20845
 asset	files/cries/999.ogg	cries	cry	999	pokeapi-cries	Nintendo, Game Freak, Creatures	assets/cries/999.ogg	b1645b2850652ac6f7c367f8fde43fd8ad30ff88410a95ecdb36c413a4764e1d	22030
-asset	files/fonts/pmd-dialogue.png	fonts	font	-	dialogue-font	Chunsoft, Nintendo; ripped by John2k4	assets/fonts/pmd-dialogue.png	e059f9a3e44f8b7641b29b18f14a52633401138fc4708ed9add8e956c749a452	4350
-asset	files/fonts/pmd-dialogue.tsv	fonts	font	-	dialogue-font	Chunsoft, Nintendo; ripped by John2k4	assets/fonts/pmd-dialogue.tsv	a8ee2524385b50ae20414b498a8e45e28f8bc63098dbb3d49f0e4aae6ff041ad	1423
+asset	files/fonts/pmd-dialogue.png	fonts	font	-	dialogue-font	Chunsoft, Nintendo; ripped by John2k4	assets/fonts/pmd-dialogue.png	d4200715cfeeb4222fa2f47d670385c2b2c98f69bdb8ad1aedc93354a18a5ddb	4408
+asset	files/fonts/pmd-dialogue.tsv	fonts	font	-	dialogue-font	Chunsoft, Nintendo; ripped by John2k4	assets/fonts/pmd-dialogue.tsv	507af6dc47a47a3d6bcac5e3a176d79893aadc2712bea9f51849ba280dc51650	2655
 asset	files/galar/badge-1.png	galar	stadium	-	galar-league	Nintendo, Game Freak, Creatures	assets/galar/badge-1.png	1e1ec0c40b222b4b52ec245cfcc18d4e8c08ad8870f03ca2a023451e664a905e	7839
 asset	files/galar/badge-2.png	galar	stadium	-	galar-league	Nintendo, Game Freak, Creatures	assets/galar/badge-2.png	931aaeea867cd28ad5f311baf36573e6c928b4d24b26862ceefab0a4d3655479	6326
 asset	files/galar/badge-3.png	galar	stadium	-	galar-league	Nintendo, Game Freak, Creatures	assets/galar/badge-3.png	db4ed856333554b6d6a4cc2f838270bb6aa5a66e31ec22557da2392e8719d345	8568
