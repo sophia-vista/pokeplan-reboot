@@ -2,7 +2,11 @@ package app.pokeplan.ui
 
 import app.pokeplan.app.GameStore
 import app.pokeplan.app.care.CareStore
+import app.pokeplan.app.integrations.IntegrationStore
+import app.pokeplan.app.link.LinkStore
+import app.pokeplan.app.plan.addAllDayEvent
 import app.pokeplan.app.storage.Clock
+import app.pokeplan.app.storage.GuardedStorage
 import app.pokeplan.app.storage.MemoryStorage
 import app.pokeplan.ui.screens.Module
 import kotlin.test.Test
@@ -56,6 +60,23 @@ class LazyModulesTest {
     fun aModelWithoutAStartupScreenOpensEverythingAtOnce() {
         val m = model(lazy = false)
         assertTrue(m.careReady && m.healReady && m.mintReady && m.baseReady && m.linkReady)
+    }
+
+    @Test
+    fun aLinkThatCannotOpenKeepsWhoWasAtEachEventAndStaysOffTheOtherScreens() = runBlocking {
+        val game = GameStore(MemoryStorage(), clock).also { it.start("Sophia", 25) }
+        val event = game.addAllDayEvent("Dinner", game.today)
+        val links = MemoryStorage()
+        IntegrationStore(links).setPeople(event.id, listOf("p1"))
+        val sealed = GuardedStorage(MemoryStorage("""{"people":[{"id":"p1","name":"Mina"}]}""")) { false }
+        val m = AppModel(
+            game, linkOpener = { LinkStore(sealed, clock, game) }, integrationsOpener = { IntegrationStore(links) },
+            lazyModules = true, moduleStorage = mapOf(Module.LINK to sealed),
+        )
+        m.openModule(Module.LINK)
+        assertEquals(setOf(Module.LINK), m.lockedModules)
+        assertTrue(Module.LINK.name in m.closedModules)
+        assertEquals(listOf("p1"), IntegrationStore(links).data.eventPeople.single().personIds)
     }
 
     @Test

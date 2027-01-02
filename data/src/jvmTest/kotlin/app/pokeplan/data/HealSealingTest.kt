@@ -158,14 +158,17 @@ class HealSealingTest {
     }
 
     @Test
-    fun aDatabaseCopiedToAnotherPhoneIsLockedAndTheOldRowsAreKeptAsideSealedBeforeAnythingIsWritten() {
+    fun aDatabaseCopiedToAnotherPhoneIsLockedAndOnlyStartingOverSetsItsRowsAside() {
         val (s, _) = clearPhone()
         s.healCipher = key(1); s.healTables.seal(10)
         val before = everyStoredText(s).toSet()
         s.healCipher = key(2)
         assertTrue(s.healTables.locked())
-        assertNull(s.live.read("heal"), "Heal reads as empty, never as garbage")
+        assertNull(s.live.read("heal"), "nothing is shown, never garbage")
         val g = game()
+        assertFailsWith<HealLockedException> { healOn(s, g).logDrink(100) }
+        assertEquals(before, everyStoredText(s).toSet(), "a save does not touch rows it cannot open")
+        assertTrue(s.live.startOver("heal"))
         healOn(s, g).logDrink(100)
         val asides = s.live.names().filter { it.startsWith("aside:heal:locked:") }
         assertEquals(1, asides.size)

@@ -412,6 +412,7 @@ class GameStore(
 
         const val MINT_PAID_KEPT = 1000
         internal const val MINT_TARGET_ID = "mint:target:"
+        internal const val WHENEVER_ID = ":whenever"
         const val TRADE_PAID_KEPT = 5000
 
         const val HEAL_PAID_KEPT = 1000

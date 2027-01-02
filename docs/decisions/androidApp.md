@@ -132,6 +132,10 @@ Debug builds log disk, database and Keystore calls on the UI thread. A violation
 
 A bank alert waiting for MINT is MINT data, so resetting the phone's copy leaves none behind.
 
+### Modules that were locked
+
+The stores blank their own records, but a locked module's store works in memory. `eraseLeftovers` takes the names of the modules that were locked in this run and clears their tables itself.
+
 ## `androidApp/src/main/kotlin/app/pokeplan/LiveStore.kt`
 
 ### Daily backup interval is 20 hours
@@ -144,7 +148,15 @@ Care, Plan and the player's side (Pokémon, places, Bag, Poké and its ledger) m
 
 ### Keys installed before a backup is restored
 
-Before the newest backup is restored into a fresh database, the Mint and Heal Keystore keys are installed (`useKeys`), because the backup holds those modules sealed and without the keys they would be set aside as locked.
+Before the newest backup is restored into a fresh database, every Keystore key is installed (`useKeys`), because the backup holds those modules sealed and without the keys they would be set aside as locked. If one key does not answer, nothing is restored yet and the player can try again. The tables are made and sealed while they are still empty, so nothing restored is ever written in clear (REP-301).
+
+### No key is made over records
+
+A new key replaces the old one under the same name for good. `useKeys` makes one only when the database holds nothing sealed for that module; a keystore that says a key is missing may be wrong for a moment. The backup key waits a day for the same reason, then daily backups go on with a new one.
+
+### Recovery steps
+
+`SaveRecovery` writes its step before it moves the damaged file, so a crash at any point is picked up at the next start. `moving`: the main file goes first, so if it is still there nothing has moved. `pending`: what is at the database's path is an unfinished copy of ours, unless it carries the in-use mark. `older` and `fresh` are the player's answer. A database that was in use and is gone counts as damaged. After a fresh start the picture and note folders are renamed to `<name>.kept`: the new, empty records name none of those files, and the sweep would remove them.
 
 ## `androidApp/src/main/kotlin/app/pokeplan/MainActivity.kt`
 
@@ -733,7 +745,7 @@ A key that fails for a moment and a damaged file look the same, so neither is tr
 
 ### Which packages may be read
 
-The listener checks a notification's package against a small sealed file before reading any field, without opening the save. It holds package names and account labels only. An install that has never written it uses the fixed list of banks, but a file that exists and cannot be opened reads nothing.
+The listener checks a notification's package against a small sealed file before reading any field, without opening the save. It holds package names and account labels only. An install that has never written it uses the fixed list of banks, but a file that exists and cannot be opened reads nothing. A failed read is not remembered, and a list that cannot be sealed leaves the one before in place: removing it would bring back the wide fixed list. The database is opened only if the key is missing, to learn whether a new one may be made.
 
 ## `androidApp/src/main/kotlin/app/pokeplan/capture/MintNotificationService.kt`
 
@@ -895,6 +907,22 @@ The mood widget never shows which mood was chosen, because the home screen is fo
 ## `androidApp/src/main/kotlin/app/pokeplan/platform/RemovedAiReader.kt`
 
 Mint's screenshot reader is gone (REP-195), but a phone may still hold its sealed API key. The key and its Keystore alias are deleted when the app starts. Delete this file once every phone has run a build that has it.
+
+## `androidApp/src/main/kotlin/app/pokeplan/LiveStore.kt`, a held upgrade
+
+- A held upgrade is not treated as damage, even when its cause says "malformed": the old data is back in place, and the daily backup is up to a day older.
+- `upgrade.choice` holds the player's answer until a start succeeds, so a kill in between does not lose it. It is then deleted: going on without a copy counts for one upgrade.
+- Opening the newest backup first checks that one can be read. The old database is moved aside, never deleted, and the copy from before the upgrade stays 30 days, so nothing done since the backup is lost.
+- `retryHeldUpgrade` runs at every start of the activity, because the process can outlive it: a player who frees some space and comes back should not need to press Try again.
+- The held screen uses the phone's own 12 or 24 hour clock. The app's setting is in the database that did not open.
+
+## `androidApp/src/main/kotlin/app/pokeplan/AndroidBackups.kt`, the copy from before an update
+
+The copy is duplicated to the cache and opened there, so its own schema step never touches the copy itself. An error while opening is worded as "cannot open", not "damaged": the checksum has already passed, and it is most likely the upgrade that failed before.
+
+## `androidApp/src/main/kotlin/app/pokeplan/OffPhone.kt`, an old copy
+
+The age is checked by a worker of its own. The one that makes the copies waits for free storage, which is one of the reasons a copy grows old. The time of the last notice is saved only when it could be shown, so allowing notifications later does not cost a week.
 
 ## `androidApp/src/main/kotlin/app/pokeplan/LiveStore.kt`, flush outside the lock
 

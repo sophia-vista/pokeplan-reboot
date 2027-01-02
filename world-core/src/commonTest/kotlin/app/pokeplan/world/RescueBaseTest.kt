@@ -425,6 +425,20 @@ class RescueBaseTest {
     }
 
     @Test
+    fun swapOrderPutsTheTeamLastAndRanksTheRestByTeamDamage() {
+        val state = RescueState(helpers = List(6) { RescueHelper(60, if (it % 2 == 0) RescueJob.BATTLE else RescueJob.GATHER) }, recruited = RescueBase.recruits.toSet(), iq = (0..5).associateWith { 40 }, seed = 7)
+        fun damage(s: RescueState) = s.helpers.indices.filter { s.helpers[it].job == RescueJob.BATTLE }.sumOf { RescueBase.strength(s, it) }
+        for (floor in listOf(1, 10, 45, 73)) for (slot in 0..5) {
+            val at = state.copy(floor = floor)
+            val team = at.helpers.indices.map { RescueBase.species(at, it) }.toSet()
+            val expected = (RescueBase.available(at) - RescueBase.species(at, slot)).sortedWith(
+                compareBy<Int> { it in team }.thenByDescending { if (slot % 2 == 0) damage(RescueBase.assign(RescueBase.choose(at, slot, it), slot, RescueJob.BATTLE)) else 0.0 },
+            )
+            assertEquals(expected, RescueBase.swapOrder(at, slot), "floor $floor slot $slot")
+        }
+    }
+
+    @Test
     fun bestTeamLeavesARunningPowerUpAlone() {
         val base = RescueState(helpers = listOf(RescueHelper(50, RescueJob.BATTLE)), lineup = mapOf(0 to 4), floor = 10, lastAt = 1_000, recruited = RescueBase.recruits.toSet())
         val boosted = RescueBase.power(base, 0, RescueBase.powers(base, 0).first())

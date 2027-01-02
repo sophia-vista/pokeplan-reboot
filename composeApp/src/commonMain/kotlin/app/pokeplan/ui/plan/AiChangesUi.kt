@@ -97,18 +97,18 @@ internal fun AiSettingsGroup(model: AppModel) {
 internal fun ExportForAi(model: AppModel, close: () -> Unit) {
     var tasks by remember { mutableStateOf(true) }
     var todos by remember { mutableStateOf(false) }
-    val linkOpen = Module.LINK.name !in model.data.settings.lockedModules
+    val linkOpen = Module.LINK.name !in model.closedModules
     ToggleRow("Open Plan tasks and their notes", tasks) { tasks = it }
     var events by remember { mutableStateOf(false) }
     ToggleRow("Coming events, places and notes", events) { events = it }
     var routines by remember { mutableStateOf(false) }
-    val care = model.uses(Module.CARE) && Module.CARE.name !in model.data.settings.lockedModules
+    val care = model.uses(Module.CARE) && Module.CARE.name !in model.closedModules
     if (care) LaunchedEffect(Unit) { model.openModule(Module.CARE) }
     val careOpen = care && model.careReady
     if (careOpen) ToggleRow("Care routines", routines, detail = "Names, days and times. Never the journal or check-ins.") { routines = it }
     var shopping by remember { mutableStateOf(false) }
     var chores by remember { mutableStateOf(false) }
-    val base = model.uses(Module.BASE) && Module.BASE.name !in model.data.settings.lockedModules
+    val base = model.uses(Module.BASE) && Module.BASE.name !in model.closedModules
     if (base) LaunchedEffect(Unit) { model.openModule(Module.BASE) }
     val baseOpen = base && model.baseReady
     if (baseOpen) ToggleRow("Base shopping lines", shopping) { shopping = it }

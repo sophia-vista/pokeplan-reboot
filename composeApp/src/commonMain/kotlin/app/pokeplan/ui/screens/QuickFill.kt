@@ -75,7 +75,7 @@ import app.pokeplan.app.plan.setEstimate
 
 object QuickFillSources {
     private fun open(model: AppModel, module: Module): Boolean {
-        if (module.name in model.data.settings.lockedModules) return false
+        if (module.name in model.closedModules) return false
         return when (module) {
             Module.MINT -> model.mintReady && !model.mintData.settings.gate
             Module.BASE -> model.baseReady

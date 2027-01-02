@@ -100,7 +100,7 @@ private fun Stage(duel: MaisonDuel, still: Boolean) {
     val room = maisonPicture("stage")
     val mine = MaisonChallenge.form(duel, duel.active)
     val foe = MaisonChallenge.foeForm(duel)
-    val effect by produceState<app.pokeplan.ui.battle.MoveEffect?>(null, mine.speciesId) { value = moveEffect(signatureMove(mine.speciesId)) }
+    val effect by produceState<app.pokeplan.ui.battle.MoveEffect?>(null, mine.speciesId) { value = moveEffect(signatureMove(mine)) }
     var millis by remember { mutableStateOf(-1) }
     LaunchedEffect(duel.turn, effect) {
         val playing = effect

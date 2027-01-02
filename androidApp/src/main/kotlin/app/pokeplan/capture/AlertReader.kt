@@ -15,13 +15,7 @@ import java.util.concurrent.Executors
 internal object AlertReader {
     private val worker = Executors.newSingleThreadExecutor { r -> Thread(r, "mint-capture").apply { isDaemon = true } }
 
-    fun read(
-        context: Context, source: CaptureSource, channel: CaptureChannel, title: String, text: String, atMillis: Long,
-        appLabel: String = "", packageName: String = "",
-    ) {
-        val app = context.applicationContext
-        worker.execute { readNow(app, source, channel, title, text, atMillis, appLabel, packageName) }
-    }
+    fun submit(task: () -> Unit) = worker.execute(task)
 
     fun readNow(
         context: Context, source: CaptureSource, channel: CaptureChannel, title: String, text: String, atMillis: Long,

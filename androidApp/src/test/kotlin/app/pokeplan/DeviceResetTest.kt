@@ -20,6 +20,7 @@ class DeviceResetTest : AndroidTestBase() {
         fill()
         File(files, "save.json").writeText("{}")
         File(files, "care.json").writeText("{}")
+        val old = listOf("heal.json", "heal.json.bak", "home.json", "home.json.bak", "link.json", "save.json.bak", "care.json.unreadable-7").map { File(files, it).apply { writeText("x") } }
         assertTrue(DeviceReset.preferenceNames(context).containsAll(names), "the files exist before")
 
         DeviceReset.clear(context)
@@ -29,6 +30,7 @@ class DeviceResetTest : AndroidTestBase() {
         }
         assertFalse(File(files, "save.json").exists())
         assertFalse(File(files, "care.json").exists())
+        old.forEach { assertFalse(it.exists(), it.name) }
     }
 
     @Test fun theOffPhoneBackupSetupIsGone() {

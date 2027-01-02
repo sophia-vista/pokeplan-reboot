@@ -68,6 +68,94 @@ class BackupArchiveTest {
         assertTrue("Quokka Reyes" in phone.live.read("link")!!)
     }
 
+    @Test fun restoreNeverReplacesExistingPhotoBytesEvenWhenAnotherPhotoFails() {
+        val files = Files()
+        val phone = JvmDatabase.open().also { it.photoFiles = files; it.linkCipher = key(); it.live.activate(null, null, 1); it.live.moveLinkToTables(2); it.linkTables.seal(3) }
+        phone.linkTables.write(link)
+        val original = phone.linkTables.read()
+        val opened = assertNotNull(BackupArchive.unlock(made(), phrase, sealer, schema))
+        val other = picture.reversedArray()
+        kotlin.test.assertFails {
+            phone.live.restore(opened.documents, opened.photos, { if (it == "ph1") other else null }, 10)
+        }
+        assertEquals(original, phone.linkTables.read())
+        assertEquals(setOf("ph1"), files.kept.keys)
+        assertContentEquals(picture, phone.live.linkPhoto("ph1"))
+        phone.driver.execute(null, "CREATE TRIGGER stop BEFORE INSERT ON live_document WHEN NEW.name = 'save' BEGIN SELECT RAISE(ABORT, 'disk full'); END", 0)
+        kotlin.test.assertFails {
+            phone.live.restore(linkedMapOf("link" to opened.documents.getValue("link"), "save" to "{}"), opened.photos, { other }, 10)
+        }
+        phone.driver.execute(null, "DROP TRIGGER stop", 0)
+        assertEquals(original, phone.linkTables.read())
+        assertEquals(setOf("ph1"), files.kept.keys)
+        assertNull(phone.live.read("aside:link:10:photo:0"))
+        phone.live.restore(opened.documents, opened.photos, { other }, 11)
+        assertContentEquals(picture, phone.live.linkPhoto("ph1"))
+        val id = phone.live.linkFileIds(phone.linkTables.read()!!).first()
+        assertTrue(id != "ph1")
+        assertContentEquals(other, phone.live.linkPhoto(id))
+        val held = assertNotNull(phone.live.read("aside:link:11:photo:0"))
+        assertTrue(RowCipher.isSealed(held))
+        assertEquals(Base64.encode(picture), key().open(held))
+        phone.close()
+    }
+
+    @Test fun dailyCopiesSealPhotosSeparatelyAndKeepSameTimeWritesIndependent() {
+        val files = Files()
+        val phone = JvmDatabase.open().also { it.photoFiles = files; it.linkCipher = key(); it.live.activate(null, null, 1); it.live.moveLinkToTables(2); it.linkTables.seal(3) }
+        val opened = assertNotNull(BackupArchive.unlock(made(), phrase, sealer, schema))
+        phone.live.restore(opened.documents, opened.photos, opened.photo, 10)
+        val dir = kotlin.io.path.createTempDirectory("daily").toFile()
+        try {
+            val b = LiveBackup(dir, sealWith = key(), requireSeal = true)
+            val earlier = assertNotNull(b.take(phone.live, 100))
+            val later = assertNotNull(b.take(phone.live, 100))
+            assertTrue(earlier != later)
+            assertEquals(2, earlier.listFiles()!!.count { it.extension == "photo" && it.readText().startsWith(LiveBackup.SEALED) })
+            assertTrue(File(earlier, "link.json").length() < picture.size)
+            files.kept.clear()
+            val copy = assertNotNull(b.open(100))
+            assertContentEquals(picture, copy.photo("ph1"))
+            assertTrue(File(later, "0.photo").delete())
+            assertNull(b.open(101))
+            assertTrue(b.restoreNewest(phone.live, 200))
+            assertContentEquals(picture, phone.live.linkPhoto("ph1"))
+            assertContentEquals(picture.reversedArray(), phone.live.linkPhoto("ph2"))
+        } finally {
+            dir.deleteRecursively()
+            phone.close()
+        }
+    }
+
+    @Test fun aLargeAlbumNeverBecomesOneBackupDocumentOrOneKeptRow() {
+        val phone = JvmDatabase.open()
+        val dir = kotlin.io.path.createTempDirectory("album").toFile()
+        try {
+            phone.photoFiles = Files()
+            phone.linkCipher = key()
+            phone.live.activate(null, null, 1)
+            phone.live.moveLinkToTables(2)
+            phone.linkTables.seal(3)
+            val ids = List(32) { "p$it" }
+            val album = ids.joinToString(",", """{"photos":[""", "]}") { """{"id":"$it","data":""}""" }
+            val bytes = ByteArray(256 * 1024) { it.toByte() }
+            phone.live.restore(mapOf("link" to album), ids, { bytes }, 4)
+            val backups = LiveBackup(dir, sealWith = key(), requireSeal = true)
+            val copy = assertNotNull(backups.take(phone.live, 5))
+            assertEquals(ids.size, copy.listFiles()!!.count { it.extension == "photo" })
+            assertTrue(File(copy, "link.json").length() < bytes.size)
+            phone.live.replaceAll(mapOf("link" to "{}"), 6)
+            assertTrue(phone.live.read("aside:link:6")!!.length < bytes.size)
+            assertEquals(ids.size, phone.live.names().count { it.startsWith("aside:link:6:photo:") })
+            phone.live.sweepLinkPhotos(emptySet(), 10000, 0)
+            assertTrue(backups.restore(phone.live, 5, 7))
+            ids.forEach { assertContentEquals(bytes, phone.live.linkPhoto(it)) }
+        } finally {
+            phone.close()
+            dir.deleteRecursively()
+        }
+    }
+
     @Test fun aWrongPassphraseOpensNothing() {
         assertNull(BackupArchive.unlock(made(), "not the passphrase at all", sealer, schema))
     }
@@ -97,5 +185,43 @@ class BackupArchiveTest {
         val opened = assertNotNull(BackupArchive.unlock(file, phrase, sealer, schema))
         phone.live.restore(opened.documents, opened.photos, opened.photo, 10)
         assertEquals(mapOf("link" to 1), phone.live.missingFiles(), "said again after the restore")
+    }
+
+    @Test fun everyPartOfANewCopyIsLockedByThePassphrase() {
+        val file = File.createTempFile("archive", ".zip")
+        val docs = BackupBundle.KNOWN.associateWith { """{"words":"Quokka $it"}""" }
+        assertNotNull(BackupArchive.write(file, docs, emptyMap(), phrase, sealer, schema, 7L))
+        val entries = contents(file)
+        assertEquals(BackupBundle.KNOWN.map { "doc/$it" }.toSet(), entries.keys - "manifest.json")
+        assertFalse(entries.values.any { "Quokka" in it.decodeToString() })
+        assertNull(BackupArchive.unlock(file, null, sealer, schema))
+        assertNull(BackupArchive.unlock(file, "not the passphrase at all", sealer, schema))
+        assertEquals(docs, assertNotNull(BackupArchive.unlock(file, phrase, sealer, schema)).documents)
+    }
+
+    @Test fun aCopyWithNoPrivatePartStillAsksForThePassphrase() {
+        val file = File.createTempFile("archive", ".zip")
+        assertNotNull(BackupArchive.write(file, mapOf("save" to """{"tasks":["Water"]}"""), emptyMap(), phrase, sealer, schema, 7L))
+        assertTrue(assertIs<BackupArchive.Checked.Ready>(BackupArchive.check(file, schema)).needsPassphrase)
+        assertNull(BackupArchive.unlock(file, null, sealer, schema))
+    }
+
+    @Test fun aCopyFromBeforeEverythingWasLockedStillRestores() {
+        val old = File.createTempFile("old", ".zip").also { file -> file.writeBytes(assertNotNull(javaClass.getResource("/fixtures/backup-version-2.zip")).readBytes()) }
+        val ready = assertIs<BackupArchive.Checked.Ready>(BackupArchive.check(old, schema))
+        assertEquals(listOf("home", "link", "save"), ready.names)
+        val opened = assertNotNull(BackupArchive.unlock(old, phrase, sealer, schema))
+        assertEquals("""{"tasks":["Old task"]}""", opened.documents["save"])
+        assertEquals("""{"chores":["Old chore"]}""", opened.documents["home"])
+        assertTrue("Quokka Reyes" in opened.documents.getValue("link"))
+        assertContentEquals(byteArrayOf(1, 2, 3, 4, 5, 6), opened.photo("ph1"))
+        assertNull(BackupArchive.unlock(old, "not the passphrase at all", sealer, schema))
+    }
+
+    @Test fun anAppThatDoesNotKnowTheFormatRefusesIt() {
+        val entries = contents(made())
+        val newer = entries.getValue("manifest.json").decodeToString().replace("\"version\":${BackupArchive.VERSION}", "\"version\":${BackupArchive.VERSION + 1}")
+        val refused = assertIs<BackupArchive.Checked.Refused>(BackupArchive.check(rebuilt(entries + ("manifest.json" to newer.encodeToByteArray())), schema))
+        assertTrue("newer" in refused.reason)
     }
 }

@@ -1,5 +1,6 @@
 package app.pokeplan.ui.screens
 
+import app.pokeplan.app.platform.CopyAge
 import app.pokeplan.app.ModulesInUse
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -536,9 +537,8 @@ internal fun OffPhoneSection(backups: app.pokeplan.app.platform.BackupAccess, no
             "Copies go to ${current.folderName}" + (last?.let { ", last one ${backupLabel(it)}" } ?: ", none yet"),
             style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft,
         )
-        val stale = last == null || nowMillis - last > 3 * 24 * 60 * 60 * 1000L
         current.problem?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Danger) } // copy-ok: warning or legal
-            ?: if (stale && last != null) Text("No copy for ${((nowMillis - last) / (24 * 60 * 60 * 1000L))} days.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) else Unit
+            ?: if (last != null && CopyAge.isOld(last, nowMillis)) Text("No copy for ${CopyAge.days(last, nowMillis)} days.", style = MaterialTheme.typography.bodyMedium, color = Pixel.Warning) else Unit
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             PixelButton("Copy now", { busy = true; backups.backUpOffPhoneNow(::done) }, Modifier.weight(1f), Pixel.Tone, enabled = !busy, loading = busy, compact = true)
             PixelButton("Restore copy", { picking = true; backups.chooseOffPhoneCopy { staged, why -> picking = false; onStaged(staged, why) } }, Modifier.weight(1f), Pixel.Warning, enabled = !busy && !picking, loading = picking, compact = true)
@@ -714,7 +714,7 @@ internal fun ResetCard(model: AppModel) {
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         HoldToConfirm("Hold to erase", {
                             store.eraseDevice(); model.care.erase(); model.heal.resetAll(); model.mint.resetAll(); model.base.resetAll(); model.link.resetAll(); model.integrations.resetAll(); model.openNotes()?.erase(); model.noteMedia?.eraseAll(); model.changePlaces { app.pokeplan.plan.PlacesData() }
-                            note = model.backups?.eraseLeftovers()?.ifBlank { null }; asking = null
+                            note = model.backups?.eraseLeftovers(model.lockedModules.map { it.name.lowercase() })?.ifBlank { null }; asking = null
                         }, Modifier.weight(1f))
                         PixelButton("Keep it", { asking = null }, Modifier.weight(1f), Pixel.InkSoft, compact = true)
                     }
@@ -881,10 +881,10 @@ private fun hourText(hour: Int) = app.pokeplan.ui.AppFormats.hour(hour)
 
 /** A module whose sealed records are still closed is left out: its choice lives with them. */
 private fun rewardsReady(model: AppModel, m: app.pokeplan.core.life.LifeModule): Boolean = when (m) {
-    app.pokeplan.core.life.LifeModule.HEAL -> model.healReady && Module.HEAL.name !in model.data.settings.lockedModules
-    app.pokeplan.core.life.LifeModule.MINT -> model.mintReady && Module.MINT.name !in model.data.settings.lockedModules
+    app.pokeplan.core.life.LifeModule.HEAL -> model.healReady && Module.HEAL.name !in model.closedModules
+    app.pokeplan.core.life.LifeModule.MINT -> model.mintReady && Module.MINT.name !in model.closedModules
     app.pokeplan.core.life.LifeModule.BASE -> model.baseReady
-    app.pokeplan.core.life.LifeModule.LINK -> model.linkReady && Module.LINK.name !in model.data.settings.lockedModules
+    app.pokeplan.core.life.LifeModule.LINK -> model.linkReady && Module.LINK.name !in model.closedModules
     else -> true
 }
 

@@ -9,18 +9,23 @@ import app.pokeplan.app.plan.BaseLinkOwner
 import app.pokeplan.app.base.BaseStore
 import app.pokeplan.app.link.LinkStore
 import app.pokeplan.app.mint.MintStore
+import app.pokeplan.app.storage.GuardedStorage
 import app.pokeplan.app.storage.MemoryStorage
 import app.pokeplan.app.storage.Storage
 import app.pokeplan.app.plan.registerLinkOwner
+import app.pokeplan.ui.screens.Module
+
 fun saveStorage(context: Context): Storage = LiveStore.storage(context, "save", "save.json")
 
-fun careReadable(context: Context): Boolean {
-    val s = LiveStore.get(context)
-    return s == null || !s.careTables.isSealed() || s.careCipher != null
+private fun guarded(context: Context, name: String, legacyFile: String): Storage {
+    val live = LiveStore.get(context)?.live
+    val inner = LiveStore.storage(context, name, legacyFile)
+    return if (live == null) inner else GuardedStorage(inner) { live.canOpen(name) }
 }
 
-fun careStorage(context: Context): Storage =
-    if (careReadable(context)) LiveStore.storage(context, "care", "care.json") else MemoryStorage()
+fun careReadable(context: Context): Boolean = LiveStore.get(context)?.live?.canOpen("care") ?: true
+
+fun careStorage(context: Context): Storage = guarded(context, "care", "care.json")
 
 fun careStore(context: Context, world: GameStore = widgetStore(context)): CareStore =
     CareStore(
@@ -28,35 +33,28 @@ fun careStore(context: Context, world: GameStore = widgetStore(context)): CareSt
         weekStart = { world.data.settings.weekStart },
     )
 
-fun healStorage(context: Context): Storage {
-    val s = LiveStore.get(context)
-    return if (s != null && s.healTables.isSealed() && s.healCipher == null) MemoryStorage() else LiveStore.storage(context, "heal", "heal.json")
-}
+fun healStorage(context: Context): Storage = guarded(context, "heal", "heal.json")
 
 fun baseStorage(context: Context): Storage = LiveStore.storage(context, "home", "home.json")
 
-fun linkStorage(context: Context): Storage {
-    val s = LiveStore.get(context)
-    return if (s != null && s.linkTables.isSealed() && s.linkCipher == null) MemoryStorage() else LiveStore.storage(context, "link", "link.json")
-}
+fun linkStorage(context: Context): Storage = guarded(context, "link", "link.json")
 
 /** The PLAN and LINK integration's own document: people in events and what LINK shows in the calendar. */
 /** Notes are only ever in the sealed database document; with no database or no key they are locked, never written to a plain file. */
-fun notesStorage(context: Context): Storage? {
-    val s = LiveStore.get(context)
-    return if (s?.notesCipher != null) DatabaseStorage(s.live, "notes") else null
-}
+fun notesStorage(context: Context): Storage? = noted(context, "notes")
 
-fun placesStorage(context: Context): Storage? {
+fun placesStorage(context: Context): Storage? = noted(context, "places")
+
+private fun noted(context: Context, name: String): Storage? {
     val s = LiveStore.get(context)
-    return if (s?.notesCipher != null) DatabaseStorage(s.live, "places") else null
+    return if (s?.notesCipher != null && s.live.canOpen(name)) DatabaseStorage(s.live, name) else null
 }
 
 fun integrationsStorage(context: Context): Storage = LiveStore.storage(context, "integrations", "integrations.json")
 
 fun mintStorage(context: Context): Storage {
     val s = LiveStore.get(context)
-    return if (s != null && s.mintCipher != null && s.mintTables.isActive()) DatabaseStorage(s.live, "mint") else MemoryStorage()
+    return if (s != null && s.mintCipher != null && s.mintTables.isActive()) GuardedStorage(DatabaseStorage(s.live, "mint")) { s.live.canOpen("mint") } else GuardedStorage(MemoryStorage()) { false }
 }
 
 fun healStore(context: Context, world: GameStore = widgetStore(context)): HealStore =
@@ -83,14 +81,13 @@ fun widgetStore(context: Context): GameStore {
 }
 
 /**
- * The modules whose sealed rows cannot be opened on this run because the phone's key is not available: their screens
- * show a locked state instead of an empty module (DATA_AND_MIGRATIONS.md 10.4.1).
+ * The modules whose sealed rows cannot be opened on this run: their screens show a locked state instead of an empty
+ * module (DATA_AND_MIGRATIONS.md 10.4.1).
  */
-fun lockedModules(context: Context): Set<app.pokeplan.ui.screens.Module> {
-    val s = LiveStore.get(context) ?: return emptySet()
+fun lockedModules(context: Context): Set<Module> {
+    val live = LiveStore.get(context)?.live ?: return emptySet()
     return buildSet {
-        if (s.healTables.isSealed() && s.healCipher == null) add(app.pokeplan.ui.screens.Module.HEAL)
-        if (s.mintCipher == null && s.mintTables.isActive()) add(app.pokeplan.ui.screens.Module.MINT)
-        if (s.linkTables.isSealed() && s.linkCipher == null) add(app.pokeplan.ui.screens.Module.LINK)
+        for ((name, module) in listOf("care" to Module.CARE, "heal" to Module.HEAL, "link" to Module.LINK)) if (!live.canOpen(name)) add(module)
+        if (LiveStore.get(context)?.let { it.mintCipher == null || !it.mintTables.isActive() } != false || !live.canOpen("mint")) add(Module.MINT)
     }
 }

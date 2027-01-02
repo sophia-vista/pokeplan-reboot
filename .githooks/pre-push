@@ -1,0 +1,9 @@
+#!/bin/sh
+cd "$(git rev-parse --show-toplevel)" || exit 1
+for python in python3 python py; do
+  if "$python" --version >/dev/null 2>&1; then
+    exec "$python" tools/checks/prepush.py
+  fi
+done
+echo "pre-push: Python was not found, so nothing was checked." >&2
+exit 1

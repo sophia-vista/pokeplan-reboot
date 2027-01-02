@@ -103,11 +103,18 @@ class LinkSealingTest {
     }
 
     @Test
-    fun rowsFromAnotherKeyAreSetAsideSealedAndNotMixed() {
-        val s = clearPhone(Files())
+    fun rowsFromAnotherKeyStayPutUntilLinkIsStartedOver() {
+        val files = Files()
+        val s = clearPhone(files)
         s.linkCipher = key(1); s.linkTables.seal(10)
         s.linkCipher = key(2)
         assertNull(s.live.read("link"))
+        val rows = texts(s)
+        assertFailsWith<LinkLockedException> { s.live.write("link", """{"people":[]}""", 15) }
+        assertEquals(rows, texts(s), "a save does not touch rows it cannot open")
+        assertTrue(s.live.startOver("link"))
+        s.linkTables.sweepPhotoFiles(Long.MAX_VALUE / 2, 0)
+        assertTrue(files.kept.isNotEmpty(), "the pictures of the records set aside stay with them")
         s.live.write("link", """{"people":[{"id":"p9","name":"New"}]}""", 20)
         assertTrue("New" in s.live.read("link")!!)
         val aside = s.db.dataQueries.liveNames().executeAsList().single { it.startsWith("aside:link:locked:") }

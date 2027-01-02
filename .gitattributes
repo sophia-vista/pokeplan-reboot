@@ -1,2 +1,3 @@
 assets/** -text
 assets-manifest.tsv -text
+.githooks/* text eol=lf

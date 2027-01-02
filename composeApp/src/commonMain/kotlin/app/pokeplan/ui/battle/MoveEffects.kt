@@ -6,6 +6,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import app.pokeplan.core.dex.Dex
+import app.pokeplan.core.dex.FormInfo
 import app.pokeplan.core.dex.MoveCategory
 import app.pokeplan.ui.decodeAsset
 import app.pokeplan.world.DiveMoves
@@ -48,9 +49,9 @@ private suspend fun effectTables(): EffectTables = tables ?: EffectTables(
     },
 ).also { tables = it }
 
-internal suspend fun signatureMove(species: Int): Int? {
+internal suspend fun signatureMove(form: FormInfo): Int? {
     val moves = effectTables().moves
-    return DiveMoves.known(species)
+    return DiveMoves.known(form.speciesId)
         .filter { it in moves && Dex.move(it)?.category != MoveCategory.STATUS }
         .maxByOrNull { Dex.move(it)?.power ?: 0 }
 }

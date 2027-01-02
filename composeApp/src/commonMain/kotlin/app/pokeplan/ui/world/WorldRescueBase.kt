@@ -29,9 +29,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.ScrollState
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -733,11 +731,6 @@ private fun Types(types: List<PokemonType>) {
 }
 
 @Composable
-private fun MoreBelow(scroll: ScrollState) {
-    if (scroll.maxValue > 0) Text(if (scroll.canScrollForward) "More below" else " ", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft, textAlign = TextAlign.Center)
-}
-
-@Composable
 private fun Area(label: String, title: String, types: List<PokemonType>) {
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS), verticalAlignment = Alignment.CenterVertically) {
         Text("$label: $title", style = MaterialTheme.typography.bodyMedium)
@@ -823,7 +816,7 @@ private fun HoldButton(label: String, color: androidx.compose.ui.graphics.Color,
 private const val ATTACK_SECONDS = 1.6f
 private const val LUNGE_SECONDS = 0.15f
 
-internal suspend fun attackMove(form: Int): Int? = signatureMove(RescueBase.form(form).speciesId)
+internal suspend fun attackMove(form: Int): Int? = signatureMove(RescueBase.form(form))
 
 private fun giant(form: Int): Int = if (RescueBase.form(form).kind == FormKind.GMAX) 2 else 1
 

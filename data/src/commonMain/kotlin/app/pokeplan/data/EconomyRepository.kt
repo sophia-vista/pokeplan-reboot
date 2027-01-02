@@ -39,6 +39,8 @@ class EconomyRepository internal constructor(private val store: DataStore) {
         LedgerEntry(it.entry_id, it.event_id, it.asset, it.delta, it.reverses_entry_id)
     }
 
+    fun affords(poke: Long, items: Map<String, Long>): Boolean = poke() + poke >= 0 && items.all { (id, n) -> quantity(id) + n >= 0 }
+
     fun hasEvent(eventId: String): Boolean = q.eventById(eventId).executeAsOneOrNull() != null
 
     fun settle(event: RewardEventInput): Settlement = store.transaction {

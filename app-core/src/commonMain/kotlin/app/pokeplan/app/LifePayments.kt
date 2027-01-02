@@ -56,6 +56,7 @@ import app.pokeplan.app.GameStore.Companion.MINT_PAID_KEPT
 import app.pokeplan.app.GameStore.Companion.MINT_SOURCES
 import app.pokeplan.app.GameStore.Companion.MINT_TARGET_ID
 import app.pokeplan.app.GameStore.Companion.SAFARI_SOURCE
+import app.pokeplan.app.GameStore.Companion.WHENEVER_ID
 import app.pokeplan.app.GameStore.Companion.keptKey
 import app.pokeplan.app.plan.meetMiniQuest
 
@@ -138,9 +139,11 @@ internal fun GameStore.payHeal(event: HealEvent): List<Reward>? {
     }
 }
 
-private fun mintPaidWith(paid: List<String>, id: String): List<String> {
+private fun onceEver(id: String) = id.startsWith(MINT_TARGET_ID) || id.endsWith(WHENEVER_ID)
+
+private fun paidWith(paid: List<String>, id: String, kept: Int): List<String> {
     val all = paid + id
-    return all.dropLast(MINT_PAID_KEPT).filter { it.startsWith(MINT_TARGET_ID) } + all.takeLast(MINT_PAID_KEPT)
+    return all.dropLast(kept).filter(::onceEver) + all.takeLast(kept)
 }
 
 internal fun GameStore.payMintAll(events: List<MintEvent>): List<Reward>? {
@@ -161,7 +164,7 @@ internal fun GameStore.payMintAll(events: List<MintEvent>): List<Reward>? {
                 methodActions = if (event.kind == MintKind.LOGGED) 1 else 0, eggPoints = RewardEngine.MINT_EGG_POINTS.getValue(event.kind),
             )
             val (next, rewards) = settle(d, life, MINT_SOURCES.getValue(event.kind), outcome, advanceMethod = !event.bulk) {
-                it.copy(counters = tally.set(it.counters, period, tally.get(it.counters, period) + 1), mintPaid = mintPaidWith(it.mintPaid, event.id))
+                it.copy(counters = tally.set(it.counters, period, tally.get(it.counters, period) + 1), mintPaid = paidWith(it.mintPaid, event.id, MINT_PAID_KEPT))
             }
             val tier = when (event.kind) { MintKind.RECONCILED -> OutbreakTier.GOOD; MintKind.REVIEW, MintKind.TARGET -> OutbreakTier.GREAT; MintKind.LOGGED -> null }
             d = if (tier == null) next else withOutbreak(next, LifeModule.MINT, tier, event.id)
@@ -194,7 +197,7 @@ internal fun GameStore.payBase(event: BaseEvent): List<Reward>? {
             it.copy(
                 counters = tally.set(it.counters, day, tally.get(it.counters, day) + 1) +
                     (Counters.HOUSE_POINTS to (it.counters[Counters.HOUSE_POINTS] ?: 0) + if (event.kind == BaseKind.CHORE) House.CHORE_POINTS else House.UPKEEP_POINTS),
-                basePaid = (it.basePaid + event.id).takeLast(HOME_PAID_KEPT),
+                basePaid = paidWith(it.basePaid, event.id, HOME_PAID_KEPT),
             )
         }
         val oneOff = event.id.endsWith(":${event.ref}")

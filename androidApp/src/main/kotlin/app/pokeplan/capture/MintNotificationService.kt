@@ -11,16 +11,16 @@ import app.pokeplan.mint.CaptureSource
 
 class MintNotificationService : NotificationListenerService() {
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
-        read(sbn ?: return)
+        if (sbn != null) AlertReader.submit { read(sbn) }
     }
 
-    override fun onListenerConnected() {
+    override fun onListenerConnected() = AlertReader.submit {
         val since = lastSeen(this)
         if (since == 0L) {
             markSeen(this, System.currentTimeMillis())
-            return
+            return@submit
         }
-        val active = runCatching { activeNotifications }.getOrNull() ?: return
+        val active = runCatching { activeNotifications }.getOrNull() ?: return@submit
         active.filter { it.postTime > since }.sortedBy { it.postTime }.forEach { read(it) }
     }
 
@@ -39,8 +39,8 @@ class MintNotificationService : NotificationListenerService() {
         val text = bodyOf(extras)
         if (title.isBlank() && text.isBlank()) return
         markSeen(this, sbn.postTime)
-        AlertReader.read(
-            this, source, CaptureChannel.NOTIFICATION, title, text, sbn.postTime,
+        AlertReader.readNow(
+            applicationContext, source, CaptureChannel.NOTIFICATION, title, text, sbn.postTime,
             appLabel = if (source == CaptureSource.APP) app.label else "", packageName = pkg,
         )
     }

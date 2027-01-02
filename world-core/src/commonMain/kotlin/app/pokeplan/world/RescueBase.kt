@@ -618,10 +618,9 @@ object RescueBase {
         val mine = species(state, slot)
         val team = state.helpers.indices.map { species(state, it) }.toSet()
         val battling = state.helpers.getOrNull(slot)?.job == RescueJob.BATTLE
-        return (available(state) - mine).sortedWith(
-            compareBy<Int> { it in team }
-                .thenByDescending { if (battling) damage(choose(state, slot, it).let { next -> assign(next, slot, RescueJob.BATTLE) }) else 0.0 },
-        )
+        val others = available(state) - mine
+        val scores = if (battling) others.associateWith { damage(assign(choose(state, slot, it), slot, RescueJob.BATTLE)) } else emptyMap()
+        return others.sortedWith(compareBy<Int> { it in team }.thenByDescending { scores[it] ?: 0.0 })
     }
 
     fun wouldBe(state: RescueState, slot: Int, species: Int): Int = evolved(species, state.helpers.getOrNull(slot)?.level ?: 1, state.forms)

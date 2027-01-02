@@ -52,10 +52,14 @@ Until 28 December 2026 a merge was published without a test run on GitHub (REP-3
 - **`version.py newest` runs in both jobs.** "Re-run failed jobs" repeats only `publish`, with the version its build got at the time, so `publish` has to check again that no newer version is out.
 - **`-PfreshTests`** turns off Gradle's build cache and local up-to-date reuse for tests. Some tests read files Gradle does not track (`androidApp`'s fixtures, `data`'s old databases), so a cached pass could hide a failure. Compiling still uses the cache.
 - **`--continue`** lists every failing test in one run. It still fails.
-- **Changelog fragments are checked in `jvmTest`.** Eight of the 100 runs up to 28 December 2026 failed because a fragment began with `change`, which showed only after the merge.
+- **Changelog fragments are checked by `versionToolTest`,** which the gate runs for any change in `changes/`. Until 2 January 2027 the gate skipped that folder, so a wrong first line still showed only after the merge. Eight of the 100 runs up to 28 December 2026 failed because a fragment began with `change`, which showed only after the merge.
 - `tools/update/test_release_workflow.py` is part of `jvmTest` and fails when one of these rules is lost.
 
 The [test tiers](../pokelife/ARCHITECTURE/TEST_STRATEGY.md) keep the standard pre-merge gate. Release runs fresh tests with a short list of detailed Compose exclusions. From 29 December 2026 to 1 January 2027 that list also held the design source checks (`CopyBudgetTest`, `TokenBudgetTest`, `MiddleDotTest`, `DegreeSignTest`), so a change to a screen passed the gate without them. They only read source and take seconds, so they are back in release; slow picture and spacing checks stay out (owner: no slow releases). A branch dispatch also runs the complete suite, even after a failed release check. The longer branch job allowance accounts for hundreds of opt-in screenshot scenarios. The release job retains its 40 minute limit. Compare step durations and the JUnit XML counts in the logs separately. Class times overlap across workers.
+
+### Quick checks before a push
+
+`.githooks/pre-push` runs `tools/checks/prepush.py`: changelog fragments, captions, comments and the asset list. Turn it on once for each clone with `git config core.hooksPath .githooks` (the cloud setup does it). It reads the working tree and starts no Gradle, so it does not replace the gate. Comments and assets are checked only in files changed since `origin/main`, because reading every source file takes half a minute and hashing all 51,000 assets takes many minutes on Windows. The caption rule moved from `CopyBudgetTest` to `tools/checks/captions.py`, so the hook and `jvmTest` (through `captionCheck`) share one copy.
 
 ### An old commit cannot replace a newer app
 

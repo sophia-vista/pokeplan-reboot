@@ -134,7 +134,7 @@ class MintCaptureBoxTest : AndroidTestBase() {
     fun anExpiredAlertLeavesABoxThatStillHoldsANewOne() {
         val both = listOf(alert("old", at = System.currentTimeMillis() - 8L * 86_400_000L), alert("new"))
         val items = Json.encodeToString(ListSerializer(CaptureCandidate.serializer()), both)
-        box().writeText(KeystoreMintKey.cipher().seal("{\"items\":$items}"))
+        box().writeText(KeystoreMintKey.cipher(create = true).seal("{\"items\":$items}"))
         assertEquals(listOf("new"), MintCaptureBox.waiting(context).map { it.ref })
         assertFalse("\"old\"" in KeystoreMintKey.cipher().open(box().readText())!!, "it is gone from the file too")
     }

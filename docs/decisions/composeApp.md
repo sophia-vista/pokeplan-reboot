@@ -54,7 +54,7 @@ Some tests read files Gradle does not see: Android source and pictures, `assets/
 
 ### Budgets fail when they are too high
 
-A caption, token or comment budget above the real count lets new ones in unseen, so the guards fail in both directions and when they find too few files. `copy-budget.txt` holds the long captions each UI file had on 26 December 2026; it can only fall (`UPDATE_COPY_BUDGET=1` with `--tests "*CopyBudgetTest*"`). One exception: `base/CookingLibraryUI.kt` has 4 for the food safety limits (cooking temperatures and the thermometer check), which must not be shortened to fit. The saved picture `home-rewards` is drawn five minutes after the reward: before that the buddy reacts for 2.2 real seconds, so the picture depended on the speed of the computer.
+A caption, token or comment budget above the real count lets new ones in unseen, so the guards fail in both directions and when they find too few files. `copy-budget.txt` holds the long captions each UI file had on 26 December 2026; it can only fall (`python3 tools/checks/captions.py update`). One exception: `base/CookingLibraryUI.kt` has 4 for the food safety limits (cooking temperatures and the thermometer check), which must not be shortened to fit. The saved picture `home-rewards` is drawn five minutes after the reward: before that the buddy reacts for 2.2 real seconds, so the picture depended on the speed of the computer.
 
 ### SharedPartsTest counts taps, dividers, pop-ups, dates, timers and game sessions
 
@@ -1847,6 +1847,10 @@ A screen with its own lazy list opts out of the section scaffold's scrolling col
 Page changes are pixel block wipes, circles or dissolves and stay under Reduce motion. Sideways moves cross fade because there is no direction to sweep and a full page of scattered blocks flickers. The container keeps both pages for the move and adds no slide or fade.
 
 ## `composeApp/src/commonMain/kotlin/app/pokeplan/ui/screens/ModuleGate.kt`
+
+### A module that cannot open
+
+`AppModel.lockedModules` joins what was locked at the start with storages that refused later. `closedModules` adds the modules the player locked. Every other screen asks `closedModules`, so Home and Quick fill never write into a store that only lives in memory, and links are not pruned against a LINK that looks empty.
 
 ### Screen lock is a door, not encryption
 

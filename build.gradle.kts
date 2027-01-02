@@ -35,11 +35,18 @@ val commentRatchet by tasks.registering(Exec::class) {
     commandLine(python, "tools/comments/comments.py", if (providers.gradleProperty("updateCommentBaseline").isPresent) "update" else "check")
 }
 
+val captionCheck by tasks.registering(Exec::class) {
+    group = "verification"
+    description = "Fails when a screen gains a caption of eight or more words."
+    commandLine(python, "tools/checks/captions.py", "check")
+}
+
 val toolTests = listOf(
     "versionToolTest" to "tools/update/test_version.py",
     "releaseWorkflowTest" to "tools/update/test_release_workflow.py",
     "commentToolTest" to "tools/comments/test_comments.py",
     "affectedToolTest" to "tools/testing/test_affected.py",
+    "checksToolTest" to "tools/checks/test_checks.py",
 ).map { (name, script) ->
     tasks.register<Exec>(name) {
         group = "verification"
@@ -55,7 +62,7 @@ val toolGate by tasks.registering {
 }
 
 subprojects {
-    tasks.matching { it.name == "jvmTest" }.configureEach { dependsOn(commentRatchet) }
+    tasks.matching { it.name == "jvmTest" }.configureEach { dependsOn(commentRatchet, captionCheck) }
 }
 
 data class AffectedSelection(val tasks: List<String>, val filters: Map<String, List<String>>)

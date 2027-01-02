@@ -151,5 +151,11 @@ class SealedBackupTest {
         }
         kotlin.test.assertFails { LiveBackup(d, sealWith = broken).take(s.live, 1000) }
         assertTrue(d.list().orEmpty().isEmpty())
+        val good = LiveBackup(d, sealWith = cipher(1), requireSeal = true)
+        assertNotNull(good.take(s.live, 1000))
+        kotlin.test.assertFails { LiveBackup(d, sealWith = broken).take(s.live, 1000) }
+        assertEquals(listOf(1000L), good.list().map { it.millis })
+        assertEquals("""{"v":1}""", good.documentsOf(1000)?.get("save"))
+        s.close()
     }
 }

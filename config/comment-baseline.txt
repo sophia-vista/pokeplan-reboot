@@ -56,8 +56,8 @@
 40 composeApp/src/jvmTest/kotlin/app/pokeplan/ui/ScreenshotTest.kt
 1 composeApp/src/jvmTest/kotlin/app/pokeplan/ui/TextCentreTest.kt
 7 data/src/commonMain/kotlin/app/pokeplan/data/DataStore.kt
-26 data/src/commonMain/kotlin/app/pokeplan/data/LinkTables.kt
-5 data/src/commonMain/kotlin/app/pokeplan/data/LiveDocuments.kt
+24 data/src/commonMain/kotlin/app/pokeplan/data/LinkTables.kt
+4 data/src/commonMain/kotlin/app/pokeplan/data/LiveDocuments.kt
 7 data/src/commonMain/kotlin/app/pokeplan/data/PhotoFiles.kt
 1 data/src/javaMain/kotlin/app/pokeplan/data/LiveBackup.kt
 40 integrations-core/src/commonMain/kotlin/app/pokeplan/integrations/CalendarSync.kt
