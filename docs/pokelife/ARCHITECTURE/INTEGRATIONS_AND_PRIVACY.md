@@ -187,6 +187,7 @@ No other HEAL record can be linked: no medication, measurement, sleep or water.
 Checked line by line at 0.389.0, and corrected where the code had moved on at 0.525.0. Not checked on a phone.
 
 - **One share entry, PokéLife,** for text, links and files. It opens **Add to PokéLife**: the module, then what to add it as. A web link offers BASE's recipe import, a note or zip file PLAN's note import, and an AI answer file lists its items (`FEATURES/AI_FORMAT.md`).
+- **Old copy:** a quiet notice when the copy off the phone is seven or more days old, at most once a week.
 - **App update:** a notification when a new version is ready, and an Update mark in Me.
 - **Diagnostics in Me:** a switch to record, then Share, Copy and Clear.
 
@@ -278,7 +279,6 @@ Sealed: all of HEAL, MINT, CARE and LINK with its photos, and PLAN's notes and q
 
 | Item | Backlog |
 |---|---|
-| Safety copy to the player's own cloud, everything encrypted | REP-170 |
 | Search and capture across modules, with no private text leaving its module's screen | REP-038 |
 | Check on the phone which Huawei records can be read, one metric at a time | REP-040 |
 | The evening reminder fires when something is still due, streak or not | REP-315 |

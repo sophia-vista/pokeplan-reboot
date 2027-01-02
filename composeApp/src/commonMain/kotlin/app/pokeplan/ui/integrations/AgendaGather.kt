@@ -33,7 +33,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.minus
 
-private fun AppModel.visible(module: Module) = module.name !in data.settings.lockedModules
+private fun AppModel.visible(module: Module) = module.name !in closedModules
 
 private fun minuteOf(h: Int, m: Int) = h * 60 + m
 

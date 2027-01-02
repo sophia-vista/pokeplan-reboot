@@ -121,13 +121,29 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
 
     override fun automatic(): List<BackupEntry> = backups?.list()?.map { BackupEntry(it.millis, it.bytes, BackupNotes.names(it.leftOut) + BackupNotes.files(it.missing)) }.orEmpty()
 
-    override fun eraseLeftovers(): String = runCatching {
+    override fun eraseLeftovers(locked: List<String>): String = runCatching {
         StoreWrites.flush()
         store?.live?.eraseKeptCopiesAndHolds()
+        store?.live?.eraseUnopenable(locked)
         backups?.deleteAll()
         DeviceReset.clear(activity)
         "The daily backups, kept-aside copies, old save files, launcher layout and reminders were removed too."
     }.getOrElse { Log.w(tag, "erase leftovers failed: ${it.javaClass.simpleName}"); "Some backups could not be removed." }
+
+    override val canStartFresh: Boolean get() = true
+
+    override fun startFresh(document: String, onDone: (String) -> Unit) {
+        val s = store ?: return onDone("The data could not be opened.")
+        Thread {
+            StoreWrites.flush()
+            val done = runCatching {
+                s.live.startOver(document)
+                if (document == LiveDocuments.MINT) s.live.moveMintToTables(System.currentTimeMillis())
+                s.live.canOpen(document)
+            }.onFailure { Log.w(tag, "start fresh failed: ${it.javaClass.simpleName}") }.getOrDefault(false)
+            activity.runOnUiThread { if (done) activity.recreate() else onDone("That did not work. Nothing was changed.") }
+        }.start()
+    }
 
     override fun lowStorage(): Boolean = backups?.lowStorage == true || LiveStore.writeFailed
 
@@ -136,14 +152,30 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
         val b = backups ?: return "No backup folder."
         if (!StoreWrites.flush()) return STILL_SAVING
         return runCatching {
-            if (b.take(s.live, System.currentTimeMillis()) != null) BackupNotes.without(s.live.unopenable(), s.live.missingFiles()).let { if (it.isEmpty()) "Backed up." else "Backed up,$it." } else if (b.keyMissing) NO_KEY else if (b.lowStorage) "Not enough storage for a backup. Free some space and try again." else "Nothing to back up yet."
+            val at = System.currentTimeMillis()
+            if (b.take(s.live, at) != null) BackupNotes.without(b.list().firstOrNull { it.millis == at }?.leftOut.orEmpty(), s.live.missingFiles()).let { if (it.isEmpty()) "Backed up." else "Backed up,$it." } else if (b.keyMissing) NO_KEY else if (b.lowStorage) "Not enough storage for a backup. Free some space and try again." else "Nothing to back up yet."
         }.getOrElse { Log.w(tag, "backup failed: ${it.javaClass.simpleName}"); "The backup could not be written." }
     }
 
     override fun restoreAutomatic(millis: Long): String {
         val s = store ?: return "The data could not be opened, so nothing was restored."
         StoreWrites.flush()
-        return runCatching { if (StoreWrites.replacing(LIVE_DOCUMENTS) { backups?.restore(s.live, millis, System.currentTimeMillis()) } == true) restoredNote(backups?.leftByLastRestore.orEmpty()) else "That backup is gone." }
+        val locked = s.live.lockedNames()
+        return runCatching { if (StoreWrites.replacing(LIVE_DOCUMENTS) { backups?.restore(s.live, millis, System.currentTimeMillis()) } == true) restoredNote(backups?.leftByLastRestore.orEmpty(), locked) else "That backup is gone." }
+            .getOrElse { Log.w(tag, "restore failed: ${it.javaClass.simpleName}"); "Could not restore it; nothing was changed." }
+    }
+
+    override fun beforeUpdate(): List<BackupEntry> = LiveStore.upgradeBackup(activity).copies().map { BackupEntry(it.millis, it.file.length()) }
+
+    override fun restoreBeforeUpdate(millis: Long): String {
+        val s = store ?: return "The data could not be opened, so nothing was restored."
+        val upgrade = LiveStore.upgradeBackup(activity)
+        val copy = upgrade.copies().firstOrNull { it.millis == millis } ?: return "That backup is gone."
+        StoreWrites.flush()
+        val docs = runCatching { upgrade.documents(copy, File(activity.cacheDir, "before-update.db")) { LiveStore.openCopy(activity, it, s) } }
+            .getOrElse { Log.w(tag, "the copy from before the upgrade did not open: ${it.javaClass.simpleName}"); return NOT_YET } ?: return "That backup is damaged. Nothing was changed."
+        val locked = s.live.lockedNames()
+        return runCatching { restoredNote(StoreWrites.replacing(LIVE_DOCUMENTS) { s.live.replaceAll(docs, System.currentTimeMillis()) }, locked) }
             .getOrElse { Log.w(tag, "restore failed: ${it.javaClass.simpleName}"); "Could not restore it; nothing was changed." }
     }
 
@@ -156,11 +188,12 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
             val made = madeFile
             var without = ""
             val problem = runCatching {
-                val docs = (if (millis != null) backups?.documentsOf(millis) else s.live.snapshot(photosApart = true)) ?: return@runCatching "That backup is gone."
+                val copy = if (millis == null) null else backups?.open(millis) ?: return@runCatching "That backup is gone."
+                val docs = copy?.documents ?: s.live.snapshot(photosApart = true)
                 PassphraseSealer.refusal(passphrase)?.let { return@runCatching it }
-                val leftOut = if (millis == null) s.live.unopenable() else backups?.list()?.firstOrNull { it.millis == millis }?.leftOut.orEmpty()
+                val leftOut = if (millis == null) s.live.leftOutOf(docs) else backups?.list()?.firstOrNull { it.millis == millis }?.leftOut.orEmpty()
                 val whole = s.live.withFiles(docs)
-                val written = BackupArchive.write(made, whole.documents, keys, passphrase, Pbkdf2Sealer(), DataStore.SCHEMA_VERSION, millis ?: System.currentTimeMillis(), leftOut, s.live::linkPhoto)
+                val written = BackupArchive.write(made, whole.documents, keys, passphrase, Pbkdf2Sealer(), DataStore.SCHEMA_VERSION, millis ?: System.currentTimeMillis(), leftOut, copy?.photo ?: s.live::linkPhoto)
                 without = BackupNotes.without(leftOut, whole.missing + (if (written != null && written.missingPhotos > 0) mapOf(LiveDocuments.LINK to written.missingPhotos) else emptyMap()))
                 if (written != null) null else "Mint, Heal, Care, Link or Notes in that backup was sealed on another phone, or its key is not open on this run, so this phone cannot open it to re-seal it."
             }.getOrElse { Log.w(tag, "copy failed: ${it.javaClass.simpleName}"); "The copy could not be made." }
@@ -183,15 +216,16 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
         val s = store ?: return onDone("The data could not be opened, so nothing was restored.")
         Thread {
             StoreWrites.flush()
+            val locked = s.live.lockedNames()
             val note = runCatching {
                 if (ready != null) {
                     val docs = BackupBundle.unlock(ready, passphrase, Pbkdf2Sealer())
                     if (docs == null) WRONG_PASSPHRASE
-                    else restoredNote(StoreWrites.replacing(LIVE_DOCUMENTS) { s.live.replaceAll(docs, System.currentTimeMillis()) })
+                    else restoredNote(StoreWrites.replacing(LIVE_DOCUMENTS) { s.live.replaceAll(docs, System.currentTimeMillis()) }, locked)
                 } else {
                     val opened = BackupArchive.unlock(chosenFile, passphrase, Pbkdf2Sealer(), DataStore.SCHEMA_VERSION)
                     if (opened == null) WRONG_PASSPHRASE
-                    else restoredNote(StoreWrites.replacing(LIVE_DOCUMENTS) { s.live.restore(opened.documents, opened.photos, opened.photo, System.currentTimeMillis()) }) +
+                    else restoredNote(StoreWrites.replacing(LIVE_DOCUMENTS) { s.live.restore(opened.documents, opened.photos, opened.photo, System.currentTimeMillis()) }, locked) +
                         BackupNotes.names(zipped?.leftOut.orEmpty()).let { if (it.isEmpty()) "" else " The backup was made without ${it.joinToString(", ")}." }
                 }
             }.getOrElse { Log.w(tag, "restore failed: ${it.javaClass.simpleName}"); "Could not restore it; nothing was changed." }
@@ -202,14 +236,18 @@ class AndroidBackups(private val activity: ComponentActivity) : BackupAccess {
         }.start()
     }
 
-    private fun restoredNote(left: List<String>): String =
-        BackupNotes.restored(left, store?.live?.missingFiles().orEmpty())
+    private fun restoredNote(left: List<String>, locked: List<String>): String {
+        val opened = (locked - left.toSet()).map { it.replaceFirstChar(Char::uppercase) }
+        return BackupNotes.restored(left, store?.live?.missingFiles().orEmpty()) +
+            if (opened.isEmpty()) "" else " Close PokéLife and open it again to see ${opened.joinToString(", ")}."
+    }
 
     private companion object {
         const val MAX_BYTES = 64 * 1024 * 1024
         const val MAX_ARCHIVE_BYTES = 2L * 1024 * 1024 * 1024
         const val WRONG_PASSPHRASE = "That passphrase does not open this backup. Nothing was changed."
         const val NO_KEY = "This phone's backup key could not be opened, so nothing was backed up. Close the app, open it and try again."
+        const val NOT_YET = "This version of PokéLife cannot open that backup. Nothing was changed. It stays here, so try again after the next update."
         const val STILL_SAVING = "The latest changes are still being saved. Try again in a moment."
         /** The open stores' share keys (`DatabaseStorage.shareKey` is the document's name): a restore makes each read its document again. */
         val LIVE_DOCUMENTS: List<Any> = listOf(LiveDocuments.SAVE, LiveDocuments.CARE, LiveDocuments.HEAL, LiveDocuments.MINT, LiveDocuments.BASE, LiveDocuments.LINK, LiveDocuments.INTEGRATIONS, LiveDocuments.NOTES, LiveDocuments.PLACES)

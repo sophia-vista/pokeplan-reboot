@@ -28,12 +28,18 @@ interface BlobCipher {
     }
 }
 
-class LinkLockedException : IllegalStateException("Link's records are sealed with a key this phone does not have")
+open class SealedRowsException(message: String, cause: Throwable? = null) : IllegalStateException(message, cause)
 
-class NotesLockedException : IllegalStateException("Notes are sealed with a key this phone does not have")
+class KeyFaultException(cause: Throwable?) : SealedRowsException("The phone's key could not be used just now", cause)
 
-class MintLockedException : IllegalStateException("Mint's records are sealed with a key this phone does not have")
+fun RowCipher.opens(sealed: String): Boolean = try { open(sealed) != null } catch (e: KeyFaultException) { false }
 
-class HealLockedException : IllegalStateException("Heal's records are sealed with a key this phone does not have")
+class LinkLockedException : SealedRowsException("Link's records are sealed with a key this phone does not have")
 
-class CareLockedException : IllegalStateException("Care's journal and diary are sealed with a key this phone does not have")
+class NotesLockedException : SealedRowsException("Notes are sealed with a key this phone does not have")
+
+class MintLockedException : SealedRowsException("Mint's records are sealed with a key this phone does not have")
+
+class HealLockedException : SealedRowsException("Heal's records are sealed with a key this phone does not have")
+
+class CareLockedException : SealedRowsException("Care's journal and diary are sealed with a key this phone does not have")

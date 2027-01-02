@@ -71,6 +71,30 @@ class OffPhoneTest : AndroidTestBase() {
         assertEquals("A recent copy is already there.", OffPhone.run(context, force = false, folder = f), "not twice in a day")
     }
 
+    @Test fun anOldCopyIsMentionedOnceAWeekUntilANewOneIsMade() {
+        widgetStore(context).addTask("x")
+        val day = 86_400_000L
+        val seen = mutableListOf<Int>()
+        fun look(at: Long, shown: Boolean = true) = OffPhone.noticeIfOld(context, at) { seen += it; shown }
+        val start = System.currentTimeMillis()
+        look(start)
+        assertTrue(OffPhone.configure(context, tree, phrase))
+        look(start + 30 * day)
+        assertTrue(seen.isEmpty(), "nothing set up, or no copy yet")
+        assertEquals("Copied to the folder.", OffPhone.run(context, force = true, folder = folder()))
+        val last = OffPhone.status(context)!!.lastMillis!!
+        look(last + 6 * day)
+        assertTrue(seen.isEmpty())
+        look(last + 7 * day, shown = false)
+        look(last + 7 * day)
+        look(last + 8 * day)
+        look(last + 14 * day)
+        assertEquals(listOf(7, 7, 14), seen, "one that could not be shown is tried again, and then once a week")
+        OffPhone.forget(context)
+        look(last + 40 * day)
+        assertEquals(3, seen.size)
+    }
+
     @Test fun aFolderThatIsGoneIsReportedAndNothingIsWritten() {
         val game = widgetStore(context)
         game.addTask("x")

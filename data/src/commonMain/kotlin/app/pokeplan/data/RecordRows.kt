@@ -1,6 +1,9 @@
 package app.pokeplan.data
 
 import app.cash.sqldelight.db.QueryResult
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 internal class RecordRows(private val store: DataStore, private val chunk: Int = CHUNK) {
     class Row(val key: String, val position: Int, val day: String?, val json: String)
@@ -43,6 +46,17 @@ internal class RecordRows(private val store: DataStore, private val chunk: Int =
         val have = known ?: state(table, codec)
         for (gone in have.keys - wanted.keys) store.driver.execute(null, "DELETE FROM $table WHERE key = ?", 1) { bindString(0, gone) }
         for ((key, json) in wanted) if (have[key] != json) store.driver.execute(null, "INSERT OR REPLACE INTO $table(key, json) VALUES (?, ?)", 2) { bindString(0, key); bindString(1, codec?.seal?.invoke(json) ?: json) }
+    }
+
+    fun isEmpty(tables: List<String>): Boolean = tables.all { t ->
+        store.driver.executeQuery(null, "SELECT COUNT(*) FROM $t", { c -> QueryResult.Value(if (c.next().value) c.getLong(0) else null) }, 0).value == 0L
+    }
+
+    fun asSealedText(tables: List<String>, stateTable: String): String {
+        val raw = tables.associateWith { t ->
+            JsonArray(records(t).map { r -> JsonObject(mapOf("key" to JsonPrimitive(r.key), "position" to JsonPrimitive(r.position), "json" to JsonPrimitive(r.json))) })
+        } + (stateTable to JsonObject(state(stateTable).mapValues { JsonPrimitive(it.value) }))
+        return JsonObject(raw).toString()
     }
 
     private fun bigText(table: String, key: String): String {

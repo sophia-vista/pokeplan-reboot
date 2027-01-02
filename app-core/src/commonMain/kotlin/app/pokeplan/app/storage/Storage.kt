@@ -20,6 +20,25 @@ interface Storage {
     fun photo(id: String): ByteArray? = null
 
     fun sweepPhotos(keep: Set<String>, graceMillis: Long) {}
+
+    val locked: Boolean get() = false
+}
+
+class GuardedStorage(private val inner: Storage, private val readable: () -> Boolean) : Storage {
+    @Volatile private var refused = false
+    private val held: Storage by lazy { if (readable()) inner else MemoryStorage().also { refused = true } }
+
+    override val locked: Boolean get() = refused
+    override val shareKey: Any? get() = held.shareKey
+    override val decoded: DecodedCache? get() = held.decoded
+    override val deferred: Boolean get() = held.deferred
+    override fun load(): String? = held.load()
+    override fun save(text: String) = held.save(text)
+    override fun saved(text: String): Boolean = held.saved(text)
+    override fun keepAside(text: String) = held.keepAside(text)
+    override fun loadBackup(): String? = held.loadBackup()
+    override fun photo(id: String): ByteArray? = held.photo(id)
+    override fun sweepPhotos(keep: Set<String>, graceMillis: Long) = held.sweepPhotos(keep, graceMillis)
 }
 
 class MemoryStorage(var text: String? = null, override val shareKey: Any? = null) : Storage {

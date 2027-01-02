@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.pokeplan.app.platform.LocketNode
 import app.pokeplan.ui.AppModel
+import app.pokeplan.ui.rememberInForeground
 import app.pokeplan.ui.theme.Pixel
 import app.pokeplan.ui.theme.PixelButton
 import app.pokeplan.ui.theme.Spacing
@@ -34,7 +35,8 @@ internal fun LocketTool(model: AppModel, onUse: () -> Unit) {
     var limit by remember { mutableStateOf(5) }
     var swipeRight by remember { mutableStateOf(true) }
     var startNote by remember { mutableStateOf("") }
-    LaunchedEffect(Unit) { while (true) { state = locket.state(); readings = locket.readings(); run = locket.run(); access = locket.photoAccess(); delay(1000) } }
+    val foreground = rememberInForeground()
+    LaunchedEffect(foreground) { while (foreground) { state = locket.state(); readings = locket.readings(); run = locket.run(); access = locket.photoAccess(); delay(1000) } }
     DisposableEffect(Unit) { onDispose { locket.clear() } }
 
     ToolBody {

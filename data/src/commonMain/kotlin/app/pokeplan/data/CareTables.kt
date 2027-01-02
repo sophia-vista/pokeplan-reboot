@@ -52,7 +52,7 @@ class CareTables(private val store: DataStore) {
     fun read(): String? = store.transaction { assemble()?.let { JSON.encodeToString(JsonElement.serializer(), it) } }
 
     fun readOrNull(): String? = store.transaction {
-        try { assemble()?.let { JSON.encodeToString(JsonElement.serializer(), it) } } catch (e: CareLockedException) { null }
+        try { assemble()?.let { JSON.encodeToString(JsonElement.serializer(), it) } } catch (e: SealedRowsException) { null }
     }
 
     fun snapshot(): String? = readOrNull()?.let { text -> if (isSealed()) (store.careCipher ?: throw CareLockedException()).seal(text) else text }
@@ -64,7 +64,7 @@ class CareTables(private val store: DataStore) {
             store.transaction {
                 if (isSealed()) {
                     if (store.careCipher == null) throw CareLockedException()
-                    if (!openChecked) { if (locked()) keepLockedAside(); openChecked = true }
+                    if (!openChecked) { if (locked()) throw CareLockedException(); openChecked = true }
                 }
                 pending = replaceRows(parsed)
             }
@@ -76,13 +76,17 @@ class CareTables(private val store: DataStore) {
         if (!isSealed()) return false
         val c = store.careCipher ?: return true
         if (validCache() != null) return false
-        return sealedTables().any { t -> rows.records(t).any { c.open(it.json) == null } } || rows.state(STATE).values.any { c.open(it) == null }
+        return sealedTables().any { t -> rows.records(t).any { !c.opens(it.json) } } || rows.state(STATE).values.any { !c.opens(it) }
     }
 
-    private fun keepLockedAside() {
+    fun opens(): Boolean = store.transaction { try { assemble(); true } catch (e: SealedRowsException) { false } }
+
+    fun holdsSealedRows(): Boolean = isSealed() && !rows.isEmpty(ALL_TABLES + STATE)
+
+    fun setLockedAside() = store.transaction {
         cache = null
-        val raw = JsonObject(ALL_TABLES.associateWith { t -> JsonArray(rows.records(t).map { r -> JsonPrimitive(r.json) }) } + (STATE to JsonArray(rows.state(STATE).values.map { JsonPrimitive(it) })))
-        val text = JSON.encodeToString(JsonElement.serializer(), raw)
+        openChecked = false
+        val text = rows.asSealedText(ALL_TABLES, STATE)
         q.liveWrite("aside:care:locked:" + Sha256.hex(text).take(16), text, 0L)
         for (t in ALL_TABLES + STATE) store.driver.execute(null, "DELETE FROM $t", 0)
     }

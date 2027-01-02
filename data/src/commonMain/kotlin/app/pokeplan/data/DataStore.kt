@@ -40,7 +40,14 @@ class DataStore private constructor(internal val driver: SqlDriver) {
     val live = LiveDocuments(this)
     val reminders = ReminderRepository(this)
 
-    fun <T> transaction(body: () -> T): T = db.transactionWithResult { body() }
+    @Volatile var newKey: ((String) -> RowCipher?)? = null
+
+    fun <T> transaction(body: () -> T): T {
+        var undone = false
+        val out = db.transactionWithResult { afterRollback { undone = true }; body() }
+        check(!undone) { "a change was rolled back without saying why" }
+        return out
+    }
 
     /**
      * Anything the integrity checks object to; an empty list means the file and its references are sound.

@@ -29,6 +29,7 @@ import app.pokeplan.plan.PlanDays
 import app.pokeplan.ui.AppModel
 import app.pokeplan.ui.integrations.EventMemoryDraft
 import app.pokeplan.ui.FeedbackKind
+import app.pokeplan.ui.rememberInForeground
 import app.pokeplan.ui.screens.PixelChoice
 import app.pokeplan.ui.screens.PixelDateField
 import app.pokeplan.ui.screens.PixelDurationField
@@ -62,13 +63,19 @@ internal fun DeviceEventPanel(model: AppModel, event: CalendarEvent, asking: Mut
     val zone = remember { TimeZone.currentSystemDefault() }
     val providerId = event.id.substringBefore('@').toLongOrNull()
     val originalStart = event.id.substringAfter('@', "").toLongOrNull()
-    val calendar = remember(event.calendarId) { model.calendars?.calendars()?.firstOrNull { it.id == event.calendarId } }
+    val calendars = deviceCalendars(model)
+    val calendar = remember(calendars, event.calendarId) { calendars?.firstOrNull { it.id == event.calendarId } }
     val source = if (calendar?.google == true) EntrySource.GOOGLE else EntrySource.PHONE
     val editable = providerId != null && sync?.canEdit(event.calendarId, providerId) == true
-    var row by remember(event.id) { mutableStateOf<ProviderRow?>(null) }
-    LaunchedEffect(event.id, model.calendarRevision) {
-        row = if (editable && sync != null && providerId != null) withContext(Dispatchers.Default) { sync.open(event.calendarId, providerId) } else null
+    val foreground = rememberInForeground()
+    var loaded by remember(event.id, event.calendarId) { mutableStateOf<Pair<Int, ProviderRow?>?>(null) }
+    LaunchedEffect(event.id, event.calendarId, model.calendarRevision, editable, foreground) {
+        if (!foreground || !editable || sync == null || providerId == null) return@LaunchedEffect
+        val revision = model.calendarRevision
+        val found = withContext(Dispatchers.Default) { sync.open(event.calendarId, providerId) }
+        if (model.calendarRevision == revision && sync.canEdit(event.calendarId, providerId)) loaded = revision to found
     }
+    val row = loaded?.takeIf { it.first == model.calendarRevision }?.second
     val key = EventKeys.ofDeviceEvent(event.calendarId, event.id)
     val snapshot = SourceSnapshot(event.shownTitle, event.start.date.toString(), calendar?.name.orEmpty())
     val scope = rememberCoroutineScope()

@@ -31,21 +31,25 @@ class OffPhoneBackup(
 
     fun copies(): List<Copy> = folder.names().mapNotNull(::parse).sortedByDescending { it.millis }
 
-    fun due(nowMillis: Long, everyMillis: Long = EVERY): Boolean =
-        copies().none { it.millis <= nowMillis && nowMillis - it.millis < everyMillis }
+    fun due(nowMillis: Long, everyMillis: Long = EVERY): Boolean = copies().firstOrNull { it.millis <= nowMillis }?.let { nowMillis - it.millis >= everyMillis } ?: true
 
     fun run(live: LiveDocuments, devices: Map<String, RowCipher>, passphrase: String, schema: Int, nowMillis: Long): Result {
         PassphraseSealer.refusal(passphrase)?.let { return Result.Failed(it) }
-        val (whole, leftOut) = try { live.withFiles(live.snapshot(photosApart = true)) to live.unopenable() } catch (e: Exception) { return Result.Failed("The data could not be read, so no copy was made.") }
+        val (whole, leftOut) = try { live.snapshot(photosApart = true).let { live.withFiles(it) to live.leftOutOf(it) } } catch (e: Exception) { return Result.Failed("The data could not be read, so no copy was made.") }
         val docs = whole.documents
         val missing: Map<String, Int>
         if (docs.isEmpty()) return Result.Failed("There is nothing to copy yet.")
-        val name = nameOf(nowMillis)
-        if (name in folder.names()) return Result.Done(nowMillis)
+        val existing = folder.names().toSet()
+        var stamp = nowMillis
+        while (nameOf(stamp) in existing) {
+            if (stamp == Long.MAX_VALUE) return Result.Failed("The folder already has a copy with that name.")
+            stamp++
+        }
+        val name = nameOf(stamp)
         val made = File.createTempFile("offphone", ".zip", scratch)
         val back = File.createTempFile("offphone-read", ".zip", scratch)
         try {
-            val written = try { BackupArchive.write(made, docs, devices, passphrase, sealer, schema, nowMillis, leftOut, live::linkPhoto) } catch (e: Exception) { return Result.Failed("The copy could not be made.") }
+            val written = try { BackupArchive.write(made, docs, devices, passphrase, sealer, schema, stamp, leftOut, live::linkPhoto) } catch (e: Exception) { return Result.Failed("The copy could not be made.") }
                 ?: return Result.Failed("Mint, Heal, Care, Link or Notes could not be opened on this phone, so no copy was made.")
             missing = whole.missing + (if (written.missingPhotos > 0) mapOf(LiveDocuments.LINK to written.missingPhotos) else emptyMap())
             val accepted = try { folder.write(name, made) } catch (e: Exception) { false }
@@ -59,8 +63,18 @@ class OffPhoneBackup(
             made.delete()
             back.delete()
         }
-        copies().filter { it.millis <= nowMillis }.drop(keep).forEach { runCatching { folder.delete(it.name) } }
-        return Result.Done(nowMillis, leftOut, missing)
+        copies().filter { it.millis <= nowMillis }.drop(keep).filterNot { leftOut.isNotEmpty() && mayHoldAny(it, leftOut, schema) }.forEach { runCatching { folder.delete(it.name) } }
+        return Result.Done(stamp, leftOut, missing)
+    }
+
+    private fun mayHoldAny(copy: Copy, modules: List<String>, schema: Int): Boolean {
+        val file = File.createTempFile("offphone-old", ".zip", scratch)
+        return try {
+            val inside = (if (read(copy, file)) BackupArchive.check(file, schema) as? BackupArchive.Checked.Ready else null)?.names
+            inside == null || modules.any { it in inside }
+        } finally {
+            file.delete()
+        }
     }
 
     fun read(copy: Copy, into: File): Boolean = try { folder.read(copy.name, into) } catch (e: Exception) { false }

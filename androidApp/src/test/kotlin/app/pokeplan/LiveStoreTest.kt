@@ -125,15 +125,172 @@ class LiveStoreTest : AndroidTestBase() {
         assertTrue(widgetStore(context).data.tasks.isEmpty(), "and it stays fresh after a restart")
     }
 
-    @Test fun aDamagedDatabaseWithNoBackupAndNoOldFilesJustStartsAgain() {
-        widgetStore(context).addTask("Gone")
+    private fun damage() {
         processDeath()
-        File(files, "backups").deleteRecursively()
         val db = context.getDatabasePath(AndroidDatabase.FILE_NAME)
-        listOf("-wal", "-shm").forEach { File(db.path + it).delete() }
+        listOf("-wal", "-shm", "-journal").forEach { File(db.path + it).delete() }
         db.writeBytes(ByteArray(8192) { (it * 31).toByte() })
-        assertFalse(LiveStore.recoveryPending(context), "there is nothing to choose between")
+    }
+
+    private fun backedUp(vararg say: String) {
+        val game = widgetStore(context)
+        say.forEach { game.addTask(it) }
+        healStore(context, game).logActivity(ActivityType.entries.first(), 30, note = "Zebracrossingnote")
+        careStore(context, game).write("Platypusjournalline")
+        linkStore(context, game).addPerson("Axolotlfriend")
+        mintStore(context, game).addAccount("Quokkabank", AccountType.entries.first(), "PHP")
+        app.pokeplan.app.storage.StoreWrites.flush()
+        assertNotNull(LiveStore.backups(context)!!.take(LiveStore.get(context)!!.live, System.currentTimeMillis()))
+    }
+
+    private fun assertAllBack() {
+        val game = widgetStore(context)
+        assertEquals(listOf("Zebracrossingnote"), healStore(context, game).data.activities.map { it.note })
+        assertEquals(listOf("Platypusjournalline"), careStore(context, game).data.journal.map { it.text })
+        assertEquals(listOf("Axolotlfriend"), linkStore(context, game).data.people.filter { !it.isMe }.map { it.name })
+        assertEquals(listOf("Quokkabank"), mintStore(context, game).data.accounts.map { it.name })
+        assertEquals(emptySet(), lockedModules(context))
+    }
+
+    private fun step() = File(files, "recovery.choice").takeIf { it.exists() }?.readText()
+
+    @Test fun aDamagedDatabaseWithNoBackupAndNoOldFilesAsksToo() {
+        widgetStore(context).addTask("Gone")
+        damage()
+        assertTrue(LiveStore.recoveryPending(context), "an empty game never starts by itself")
+        assertNull(LiveStore.olderFilesMillis(context))
+        LiveStore.retry()
+        assertTrue(LiveStore.recoveryPending(context))
+        LiveStore.resolveRecovery(context, useOlder = false)
+        assertTrue(widgetStore(context).data.tasks.isEmpty())
+        assertFalse(LiveStore.recoveryPending(context))
+    }
+
+    @Test fun aRestoreIntoANewDatabaseLeavesNothingInClear() {
+        backedUp("Kept")
+        damage()
         assertNotNull(LiveStore.get(context))
+        assertEquals(null, step())
+        val bytes = databaseBytes()
+        listOf("Zebracrossingnote", "Platypusjournalline", "Axolotlfriend", "Quokkabank").forEach { assertFalse(it in bytes, it) }
+        assertAllBack()
+        processDeath()
+        assertAllBack()
+    }
+
+    @Test fun aRestoreThatWaitedOnTheKeyIsDoneOnceTheKeyAnswers() {
+        backedUp("Kept")
+        damage()
+        FakeAndroidKeyStore.available = false
+        assertTrue(LiveStore.recoveryPending(context))
+        processDeath()
+        FakeAndroidKeyStore.available = true
+        assertFalse(LiveStore.recoveryPending(context), "the backup is tried again before asking")
+        assertEquals(listOf("Kept"), widgetStore(context).data.tasks.map { it.title })
+        assertAllBack()
+    }
+
+    @Test fun aCrashInTheMiddleOfARestoreIsPickedUpAtTheNextStart() {
+        backedUp("Kept")
+        damage()
+        SaveRecovery(context).moveDamagedAside(1)
+        AndroidDatabase.open(context).also { it.live.activate(null, null, 1) }.close()
+        assertEquals("pending", step())
+        assertEquals(listOf("Kept"), widgetStore(context).data.tasks.map { it.title })
+        assertAllBack()
+        assertNull(step())
+    }
+
+    @Test fun aRecoveryNoteLeftBehindNeverReplacesADatabaseInUse() {
+        backedUp("Kept")
+        widgetStore(context).addTask("Added after the backup")
+        processDeath()
+        for (left in listOf("moving", "pending", "older", "fresh")) {
+            File(files, "recovery.choice").writeText(left)
+            assertEquals(listOf("Kept", "Added after the backup"), widgetStore(context).data.tasks.map { it.title }, left)
+            assertNull(step(), left)
+            processDeath()
+        }
+    }
+
+    @Test fun aDatabaseThatDisappearedIsPutBackFromTheBackup() {
+        backedUp("Kept")
+        processDeath()
+        context.getDatabasePath(AndroidDatabase.FILE_NAME).parentFile!!.listFiles()!!.forEach { it.delete() }
+        assertEquals(listOf("Kept"), widgetStore(context).data.tasks.map { it.title })
+        assertAllBack()
+    }
+
+    @Test fun aLostKeyLocksTheModulesAndNoNewKeyIsMadeOverTheirRecords() {
+        backedUp("Kept")
+        processDeath()
+        val lost = listOf("care", "heal", "link", "mint").map { "pokelife.$it.v1" }
+        lost.forEach(FakeAndroidKeyStore::lose)
+        val all = setOf(app.pokeplan.ui.screens.Module.CARE, app.pokeplan.ui.screens.Module.HEAL, app.pokeplan.ui.screens.Module.LINK, app.pokeplan.ui.screens.Module.MINT)
+        assertEquals(all, lockedModules(context))
+        val before = LiveStore.get(context)!!.live.names()
+        healStore(context, widgetStore(context)).logActivity(ActivityType.entries.first(), 5, note = "Whilelocked")
+        app.pokeplan.app.storage.StoreWrites.flush()
+        lost.forEach { assertFalse(FakeAndroidKeyStore.has(it), it) }
+        assertEquals(before, LiveStore.get(context)!!.live.names(), "nothing is moved aside by itself")
+        processDeath()
+        assertEquals(all, lockedModules(context))
+
+        val live = LiveStore.get(context)!!.live
+        for (name in listOf("care", "heal", "link", "mint")) assertTrue(live.startOver(name), name)
+        assertEquals(emptySet(), lockedModules(context))
+        val heal = healStore(context, widgetStore(context))
+        assertTrue(heal.data.activities.isEmpty())
+        heal.logActivity(ActivityType.entries.first(), 5, note = "Afterafreshstart")
+        processDeath()
+        assertEquals(listOf("Afterafreshstart"), healStore(context, widgetStore(context)).data.activities.map { it.note })
+        assertEquals(4, LiveStore.get(context)!!.live.names().count { it.startsWith("aside:") && ":locked:" in it })
+    }
+
+    @Test fun aKeyThatStumblesIsAskedAgainAndNothingLocks() {
+        backedUp("Kept")
+        processDeath()
+        FakeAndroidKeyStore.stumbles = 2
+        assertAllBack()
+    }
+
+    @Test fun oldModuleFilesGoOnlyOnceABackupHoldsTheirRecords() {
+        backedUp("Kept")
+        processDeath()
+        val old = listOf("heal.json", "heal.json.bak", "home.json", "home.json.bak").map { File(files, it).apply { writeText("{}") } }
+        File(files, "backups").renameTo(File(files, "elsewhere"))
+        assertNotNull(LiveStore.get(context))
+        assertTrue(old.all { it.exists() }, "no backup holds them yet")
+        processDeath()
+        File(files, "elsewhere").renameTo(File(files, "backups"))
+        assertNotNull(LiveStore.get(context))
+        assertEquals(listOf("home.json", "home.json.bak"), old.filter { it.exists() }.map { it.name }, "the backup holds Heal, and no Base records")
+    }
+
+    @Test fun oldModuleFilesStayWhenThePlayerWasToldNothingIsDeleted() {
+        damagedWithNoBackupAndOldFiles()
+        val heal = File(files, "heal.json").apply { writeText("""{"activities":[{"id":"a1","note":"Oldhealnote"}]}""") }
+        val photo = File(files, "link-photos").apply { mkdirs() }.resolve("p1").apply { writeText("a photo"); setLastModified(1_000L) }
+        assertTrue(LiveStore.recoveryPending(context))
+        LiveStore.resolveRecovery(context, useOlder = false)
+        backedUp()
+        processDeath()
+        assertNotNull(LiveStore.get(context))
+        assertTrue(heal.exists())
+        assertFalse(photo.exists())
+        assertTrue(File(files, "link-photos.kept/p1").length() > 0, "its picture is kept, sealed")
+        assertEquals(listOf("Zebracrossingnote"), healStore(context, widgetStore(context)).data.activities.map { it.note }, "and they are not brought in later")
+    }
+
+    @Test fun aMissingBackupKeyIsNotReplacedForADayWhileSealedBackupsExist() {
+        backedUp("Kept")
+        processDeath()
+        FakeAndroidKeyStore.lose("pokelife.backup.v1")
+        assertTrue(LiveStore.backups(context)!!.keyMissing)
+        assertFalse(FakeAndroidKeyStore.has("pokelife.backup.v1"))
+        processDeath()
+        File(files, "backup.key.missing").writeText((System.currentTimeMillis() - 25L * 60 * 60 * 1000).toString())
+        assertFalse(LiveStore.backups(context)!!.keyMissing, "daily backups go on with a new key")
     }
 
     @Test fun aDatabaseFromANewerBuildIsLeftAloneAndNothingIsWritten() {
@@ -225,7 +382,7 @@ class LiveStoreTest : AndroidTestBase() {
         FakeAndroidKeyStore.available = false
         val locked = linkStore(context, widgetStore(context))
         assertTrue(locked.data.people.none { it.name == "Axolotlfriend" }, "Link shows nothing without its key")
-        assertTrue(app.pokeplan.ui.screens.Module.LINK in lockedModules(context))
+        assertEquals(setOf(app.pokeplan.ui.screens.Module.CARE, app.pokeplan.ui.screens.Module.HEAL, app.pokeplan.ui.screens.Module.LINK, app.pokeplan.ui.screens.Module.MINT), lockedModules(context))
         locked.addPerson("Whilelockedperson")
         processDeath()
         assertFalse("Whilelockedperson" in databaseBytes(), "nothing is written in clear while the key is missing")

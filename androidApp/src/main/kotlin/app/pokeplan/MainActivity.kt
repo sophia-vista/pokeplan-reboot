@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import app.pokeplan.app.AppData
+import app.pokeplan.app.Settings
 import app.pokeplan.app.care.CareReminders
 import app.pokeplan.app.heal.HealReminders
 import app.pokeplan.heal.HealData
@@ -35,10 +36,14 @@ import app.pokeplan.care.CareData
 import app.pokeplan.core.pokemon.ItemCategory
 import app.pokeplan.core.pokemon.Items
 import app.pokeplan.ui.App
+import app.pokeplan.ui.AppFormats
 import app.pokeplan.ui.AppLaunch
 import app.pokeplan.ui.Place
+import app.pokeplan.ui.screens.HeldReason
+import app.pokeplan.ui.screens.HeldUpdate
 import app.pokeplan.ui.screens.RecoveryChoice
 import app.pokeplan.ui.screens.StartupLoading
+import app.pokeplan.ui.screens.UpdateHeld
 import app.pokeplan.reminders.AppAlerts
 import app.pokeplan.reminders.SharedReminders
 import app.pokeplan.reminders.TASK_REMINDERS_PREFS
@@ -132,18 +137,22 @@ open class MainActivity : ComponentActivity() {
         setContent {
             var ready by remember { mutableStateOf(false) }
             var recovery by remember { mutableStateOf(false) }
+            var held by remember { mutableStateOf<HeldUpdate?>(null) }
             // Opening the database (integrity check, migrations, Keystore keys) is IO and CPU; do it off the main thread
             // while a small branded screen is shown, instead of blocking the first frame of the app.
             var locked by remember { mutableStateOf<Set<app.pokeplan.ui.screens.Module>>(emptySet()) }
             LaunchedEffect(Unit) {
                 val app = applicationContext
                 val pending = withContext(Dispatchers.IO) {
+                    LiveStore.retryHeldUpgrade()
                     val needsChoice = LiveStore.recoveryPending(app)
-                    if (!needsChoice) {
+                    held = LiveStore.heldUpgrade(app)?.let { HeldUpdate(HeldReason.valueOf(it.why.name), it.missingBytes, it.backupMillis) }
+                    if (held != null) AppFormats.apply(Settings(clock12Hour = !android.text.format.DateFormat.is24HourFormat(app)))
+                    if (!needsChoice && held == null) {
                         LiveStore.get(app)
                         locked = lockedModules(app)
                         // The daily copy is WorkManager's job now; ask for a due one at every start (KEEP: at most one is queued).
-                        runCatching { BackupWorker.runSoon(app) }
+                        runCatching { BackupWorker.runSoon(app); OffPhone.watchAge(app) }
                     }
                     needsChoice
                 }
@@ -154,8 +163,16 @@ open class MainActivity : ComponentActivity() {
                 !ready -> StartupLoading(darkTheme = startupDark ?: phoneDark)
                 recovery -> RecoveryChoice(
                     olderFromMillis = LiveStore.olderFilesMillis(this@MainActivity),
+                    onRetry = { LiveStore.retry(); recreate() },
                     onOlder = { LiveStore.resolveRecovery(this@MainActivity, useOlder = true); recreate() },
                     onFresh = { LiveStore.resolveRecovery(this@MainActivity, useOlder = false); recreate() },
+                )
+                held != null -> UpdateHeld(
+                    held!!, System.currentTimeMillis(),
+                    onRetry = { LiveStore.retry(); recreate() },
+                    onWithoutCopy = { LiveStore.resolveUpgrade(this@MainActivity, LiveStore.UpgradeChoice.WITHOUT_COPY); recreate() },
+                    onBackup = { LiveStore.resolveUpgrade(this@MainActivity, LiveStore.UpgradeChoice.LAST_BACKUP); recreate() },
+                    darkTheme = startupDark ?: phoneDark,
                 )
                 else -> {
                     // Opened once: asking the LiveStore for each document on every recomposition would be a handful of

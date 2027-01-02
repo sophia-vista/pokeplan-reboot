@@ -352,7 +352,8 @@ Package `app.pokeplan.ui`. All screens, for every module. `App()` in `App.kt` is
 | Onboarding, tutorials | `screens/Onboarding.kt`, `screens/Tutorials.kt` |
 | New Pokémon scenes, reward messages | `screens/Cutscenes.kt`, `screens/RewardToasts.kt`, `RewardText.kt` (`nextPokemonStep` for the next Pokémon) |
 | Quick fill | `screens/QuickFill.kt` |
-| Choice after a damaged database | `screens/RecoveryChoice.kt` |
+| Choice after a damaged database, and the frame of a question before the app opens (`StartupQuestion`) | `screens/RecoveryChoice.kt` |
+| An update that is held: no room, no copy, not finished | `screens/UpdateHeld.kt` |
 | Forms, date picker, typed times | `screens/Form.kt`, `screens/DatePicker.kt`, `screens/ExactFields.kt` |
 | Confirm, record rows, archived list, empty state | `screens/ModuleParts.kt`, `screens/Components.kt` |
 | The one page every module opens on, today boxes, what a form keeps when closed | `screens/ModuleHome.kt`, `screens/TodayStack.kt`, `screens/Drafts.kt` |

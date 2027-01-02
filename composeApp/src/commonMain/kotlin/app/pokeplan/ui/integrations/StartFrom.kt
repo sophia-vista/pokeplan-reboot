@@ -32,7 +32,7 @@ internal fun catchUpTitle(firstName: String) = "Catch up with ${firstName.trim()
 
 internal fun aboutPrompt(title: String) = "About ${title.trim()}: "
 
-internal fun canStart(model: AppModel, target: Module): Boolean = target.name !in model.data.settings.lockedModules
+internal fun canStart(model: AppModel, target: Module): Boolean = target.name !in model.closedModules
 
 internal fun startMemory(model: AppModel, from: RecordRef?, preset: MemoryPreset) {
     model.startRequest = StartMemory(from, preset)

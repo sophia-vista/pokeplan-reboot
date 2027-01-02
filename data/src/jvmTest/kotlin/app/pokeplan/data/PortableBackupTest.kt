@@ -102,7 +102,7 @@ class PortableBackupTest {
 
     @Test
     fun everyLiveDocumentCanBeBackedUp() {
-        val notDocuments = setOf("ASIDE", "META_LIVE", "META_LIVE_AT", "LIVE_DATABASE", "BLOBS")
+        val notDocuments = setOf("ASIDE", "META_IN_USE", "IN_USE", "META_LIVE", "META_LIVE_AT", "LIVE_DATABASE", "BLOBS")
         val documents = LiveDocuments::class.java.declaredFields
             .filter { Modifier.isStatic(it.modifiers) && it.type == String::class.java && it.name !in notDocuments }
             .map { it.isAccessible = true; it.get(null) as String }
