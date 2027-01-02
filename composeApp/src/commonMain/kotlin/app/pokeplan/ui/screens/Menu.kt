@@ -280,7 +280,7 @@ fun <T> ScreenSwitch(
         contentKey = key,
         label = "screen",
     ) { page ->
-        val progress = if (reduce) null else transition.animateFloat(transitionSpec = { tween(PixelGlide.PAGE_MS, easing = LinearEasing) }, label = "pixels") {
+        val progress = if (reduce) null else transition.animateFloat(transitionSpec = { tween(if (way[0] == 0) PixelGlide.FADE_MS else PixelGlide.PAGE_MS, easing = LinearEasing) }, label = "pixels") {
             if (it == androidx.compose.animation.EnterExitState.Visible) 1f else 0f
         }
         val exiting = transition.targetState == androidx.compose.animation.EnterExitState.PostExit

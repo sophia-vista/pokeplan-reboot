@@ -30,6 +30,7 @@ object PixelGlide {
     const val SHEET_IN_MS = 210
     const val SHEET_OUT_MS = 150
     const val PAGE_MS = 250
+    const val FADE_MS = 120
     const val ROW_IN_MS = 210
     const val ROW_OUT_MS = 170
     const val BAR_MS = 320

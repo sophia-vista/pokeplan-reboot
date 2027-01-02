@@ -1836,7 +1836,7 @@ Screens paint no background, so a page sliding or fading over another let the ol
 
 ### A leaving page is still composed
 
-For 250 ms after a move the old page is still there. It must not navigate, and it must save when `LocalPageActive` turns false rather than only on dispose: a note saves then, and a deleted note keeps its last look instead of saying it is gone.
+For up to 250 ms after a move the old page is still there. It must not navigate, and it must save when `LocalPageActive` turns false rather than only on dispose: a note saves then, and a deleted note keeps its last look instead of saying it is gone.
 
 ### ScreenSwitch size transform is null
 
