@@ -29,7 +29,6 @@ import app.pokeplan.ui.theme.Spacing
 internal fun MarksBox(model: AppModel) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
         Text("Marks", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-        Text("Each gives one item, once.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         MarkGroup(model, "Active days", LifetimeMarks.days)
         MarkGroup(model, "Species caught", LifetimeMarks.species)
         MarkGroup(model, "Regions completed", LifetimeMarks.regions)

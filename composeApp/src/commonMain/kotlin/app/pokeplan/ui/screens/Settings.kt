@@ -458,7 +458,7 @@ private val reminderHours = listOf(8, 9, 12, 18, 20)
 
 @Composable
 internal fun InMe(model: AppModel, notifications: String, rewards: Boolean?, locked: Boolean?) {
-    SettingsSection("In Me", "These are set for all modules together.") {
+    SettingsSection("In Me") {
         MeLine("Notifications", notifications) { openInMe(model, "NOTIFICATIONS") }
         if (rewards != null) {
             MeLine("Pokémon rewards", if (rewards) "On" else "Off") { openInMe(model, "REWARDS") }

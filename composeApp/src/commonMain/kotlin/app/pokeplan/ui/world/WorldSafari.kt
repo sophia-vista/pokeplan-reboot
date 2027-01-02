@@ -365,8 +365,8 @@ private fun HomeSheet(park: SafariPark, plot: Int, moving: Boolean, onMove: () -
                     if (resident in park.shiny) SafariStar(Pixel.Gold, Spacing.L, Modifier.semantics { contentDescription = "Shiny" })
                     MoodBar(Safari.mood(park, plot))
                 }
-                Text("Likes ${name(resident.friend)}, avoids ${the(resident.foe)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 Text(feeling(park, plot, resident), style = MaterialTheme.typography.bodyMedium, color = if (Safari.hasFoe(park, plot)) Pixel.Warning else if (Safari.mood(park, plot) == Safari.MOOD_MOST) Pixel.Green else Pixel.InkSoft)
+                Text("Likes ${name(resident.friend)}, avoids ${the(resident.foe)}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 if (resident.grows != null && resident !in park.grown && !Safari.canGrow(park, resident)) Text("${park.happyDays[resident] ?: 0}/${Safari.GROW_DAYS} happy days to grow up", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
         } else Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS)) {
@@ -380,11 +380,7 @@ private fun HomeSheet(park: SafariPark, plot: Int, moving: Boolean, onMove: () -
         PixelButton("Take the egg home", onEgg, Modifier.weight(1f), color = Pixel.Green)
     }
     if (resident != null && !moving && Safari.canGrow(park, resident)) PixelButton("Let ${name(park, resident)} grow up", onGrow, Modifier.fillMaxWidth(), color = Pixel.Green)
-    if (resident != null && !moving && resident in Safari.RIDERS) when {
-        resident in park.rides -> Text("Gives rides to guests while happy", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        park.stars < Safari.RIDE_STARS -> Text("Rides at ${Safari.RIDE_STARS} stars", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-        else -> PixelButton("Offer rides ${safariMoney(Safari.RIDE_PRICE)}", onRides, Modifier.fillMaxWidth(), color = Pixel.InkSoft, enabled = Safari.canAddRides(park, resident))
-    }
+    if (resident != null && !moving && resident in Safari.RIDERS && resident !in park.rides) PixelButton(if (park.stars < Safari.RIDE_STARS) "Rides at ${Safari.RIDE_STARS} stars" else "Offer rides ${safariMoney(Safari.RIDE_PRICE)}", onRides, Modifier.fillMaxWidth(), color = Pixel.InkSoft, enabled = Safari.canAddRides(park, resident))
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         PixelButton(if (moving) "Stay here" else "Move", onMove, Modifier.weight(1f), color = Pixel.InkSoft)
         if (!moving) PixelButton("Change", onChange, Modifier.weight(1f), color = Pixel.InkSoft)
@@ -403,7 +399,7 @@ internal fun SafariChoices(park: SafariPark, plot: Int, modifier: Modifier, onCl
         here?.place?.let { place ->
             Safari.levelPrice(park, place)?.let { cost ->
                 val ready = park.money >= cost && park.stars >= Safari.levelStars(park, place)
-                FactRow("Nicer ${place.label.lowercase()}", "Lifts the mood there", action = "Improve $cost".takeIf { ready }, value = if (ready) "" else price(cost, Safari.levelStars(park, place)), onClick = if (ready) ({ onPick { Safari.improve(it, place) } }) else null)
+                FactRow("Nicer ${place.label.lowercase()}", action = "Improve $cost".takeIf { ready }, value = if (ready) "" else price(cost, Safari.levelStars(park, place)), onClick = if (ready) ({ onPick { Safari.improve(it, place) } }) else null)
             }
         }
         val team = park.team.filter { it != here?.resident }
@@ -496,7 +492,6 @@ private fun Books(day: SafariDay, books: SafariBooks, park: SafariPark, modifier
         listOf("Tickets" to books.tickets, "Food stall" to books.stalls, "Rides" to books.rides, "Shiny resident" to books.shiny, "Wish granted" to books.wish, "Meals and pay" to -books.pay, "Upkeep" to -books.upkeep)
             .filter { it.second != 0 }.forEach { (label, amount) -> BookLine(label, if (amount > 0) "+$amount" else "$amount") }
         BookLine("Today", if (books.net > 0) "+${safariMoney(books.net)}" else "${books.net}", true)
-        if (books.rating < Safari.RATING_MOST) Text("Tip: help more, keep homes happy", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         PixelButton("Plan day ${park.day}", onNext, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, main = true)
     }
 }

@@ -96,7 +96,7 @@ internal class RoutineDraft(routine: Routine?) {
         SettingLine("Time", time?.let { AppFormats.time(it) }.orEmpty(), { timeOpen = !timeOpen }, placeholder = "Any time")
         if (timeOpen) PixelTimeField(time, { time = it }, ModuleAccent.CARE.accent, label = "Time", noneLabel = "No time")
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            FormLabel("Days")
+            FormLabel(if (days.isEmpty()) "Every day" else "Days")
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 app.pokeplan.ui.AppFormats.display.week().forEach { d ->
                     TabButton(
@@ -106,7 +106,6 @@ internal class RoutineDraft(routine: Routine?) {
                     )
                 }
             }
-            if (days.isEmpty()) Text("None chosen means every day.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             SectionLabel("Steps")

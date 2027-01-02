@@ -158,7 +158,6 @@ internal fun AgendaInCalendarCard(model: AppModel) {
         Column(Modifier.fillMaxWidth().padding(vertical = Spacing.XS), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
             if (Module.MINT.name !in model.data.settings.lockedModules) app.pokeplan.ui.theme.ToggleRow("Bills due", settings.billsInCalendar) { model.integrations.setBillsInCalendar(it) }
             if (Module.BASE.name !in model.data.settings.lockedModules) app.pokeplan.ui.theme.ToggleRow("Chores due", settings.choresInCalendar) { model.integrations.setChoresInCalendar(it) }
-            Text("Only the name and the day show; never an amount.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
     }
 }

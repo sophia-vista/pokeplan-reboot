@@ -44,7 +44,6 @@ internal fun SafariAway(park: SafariPark, now: Long, note: String?, onCollect: (
     val takings = SafariIdle.takings(park, now)
     note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = Pixel.Green) }
     if (takings > 0) PixelButton("Collect ${safariMoney(takings)}", onCollect, Modifier.fillMaxWidth(), color = Pixel.Green, compact = true)
-    else if (SafariIdle.room(park) == 0) Text(if (continuous) "Welcome more guests to earn more" else "Play a day to earn more", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     val back = SafariCourier.entries.any { SafariIdle.left(park, it, now) == 0L }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
         PixelButton(if (back) "Courier is back!" else "Couriers", { onSheet(SafariSheet.COURIERS) }, Modifier.weight(1f), color = if (back) Pixel.Green else Pixel.InkSoft, compact = true)
@@ -90,7 +89,6 @@ internal fun CourierSheet(
 @Composable
 internal fun AlbumSheet(park: SafariPark, onClose: () -> Unit) = NavSheet("Album", onClose) {
     SheetBody {
-        Text("${park.album.size} of ${SafariKeepsake.entries.size} found", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         if (park.album.isEmpty()) Text("Couriers and visitors bring keepsakes", style = MaterialTheme.typography.bodyLarge)
         if (park.album.isNotEmpty()) GroupBox { SafariKeepsake.entries.filter { it in park.album }.forEach { keepsake ->
             FactRow(keepsake.label, "From ${Dex.species(park.album.getValue(keepsake)).name}", lead = { ItemIcon(keepsake.item, size = Sizes.IconL, description = null) })

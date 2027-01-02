@@ -20,7 +20,7 @@ internal fun BallPick(model: AppModel, chosen: ApricornBall?, choose: (ApricornB
         ChoiceRow(chosen == null, { choose(null) }) { Text("No Ball", style = MaterialTheme.typography.bodyMedium) }
         held.forEach { ball ->
             ChoiceRow(chosen == ball, { choose(ball) }, lead = { ItemIcon(ball.item, size = Sizes.IconL, description = null) }) {
-                Text("${ball.label}, ${model.data.player.inventory[ball.item]} held. Gives ${ball.gives}.", style = MaterialTheme.typography.bodyMedium)
+                Text("${ball.label}, ${model.data.player.inventory[ball.item]} held, ${ball.gives}", style = MaterialTheme.typography.bodyMedium)
             }
         }
     }

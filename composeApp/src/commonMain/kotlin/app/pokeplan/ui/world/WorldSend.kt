@@ -122,8 +122,6 @@ private fun GatherStyles(s: Sending) {
     val icons = gathering.table(s.place, s.style, s.world.mastery(s.style)).filterNot { it.startsWith("berry-") || it == gathering.NEWCOMER }.take(8)
     if (icons.isNotEmpty()) Text("${s.style.label} here", style = MaterialTheme.typography.titleSmall)
     if (icons.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) { icons.forEach { app.pokeplan.ui.ItemIcon(it, size = 32.dp) } }
-    val hauls = s.world.gatherHauls[s.style.name] ?: 0
-    if (s.world.mastery(s.style) < 3) Text("Level ${s.world.mastery(s.style) + 1} at ${if (s.world.mastery(s.style) == 1) 40 else 200} hauls, $hauls so far.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: game
 }
 
 @Composable
@@ -152,7 +150,6 @@ internal fun SendPage(s: Sending) {
         TeamLooks(s)
     }
 
-    if (s.members.isEmpty()) Text("Tap a free place to pick who goes.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     else {
         val fit = WorldSim.suitability(place, s.members, world.guardianDone, world.legendFaster(place, s.roster))
         val power = WorldSim.power(s.members, place)
@@ -266,7 +263,7 @@ private fun TeamLooks(s: Sending) {
     val store = s.model.store
     var name by remember(s.team.id, s.team.name) { mutableStateOf(s.team.name) }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.Bottom) {
-        PixelField(name, { name = it.take(WorldTeam.NAME_MAX) }, Modifier.weight(1f), singleLine = true, label = "Team name", placeholder = "Team ${s.team.id}")
+        PixelField(name, { name = it.take(WorldTeam.NAME_MAX) }, Modifier.weight(1f), singleLine = true, label = "Team name")
         PixelIconButton("check", "Save the name", { store.worldRenameTeam(s.team.id, name) }, Pixel.Green, enabled = name.trim() != s.team.name)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {

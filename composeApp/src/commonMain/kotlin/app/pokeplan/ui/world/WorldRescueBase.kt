@@ -355,7 +355,6 @@ internal fun RescueBaseView(model: AppModel, onBack: () -> Unit) {
 private fun MailCard(state: RescueState, take: () -> Unit, replace: () -> Unit, claim: () -> Unit) {
     val request = state.request
     if (request == null) {
-        Text("No request. Free, and it never expires.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         PixelButton("Take a rescue request", take, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, compact = true)
         return
     }
@@ -420,7 +419,6 @@ private fun areaTitle(name: String): String = name.split('_').joinToString(" ") 
 private fun Explore(state: RescueState, now: Long, visiting: Int?, visit: (Int) -> Unit, send: () -> Unit) {
     val shown = visiting ?: (state.areas - 1)
     Text("Friend Areas, ${state.areas} of ${RescueBase.areaNames.size}", style = MaterialTheme.typography.titleMedium)
-    Text("Each one adds 3% speed.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     val scout = state.scout
     val cost = RescueBase.scoutCost(state)
     if (scout != null) {
@@ -483,7 +481,7 @@ private fun Fold(title: String, open: Boolean, flip: () -> Unit) {
 private fun Challenges(state: RescueState, quit: () -> Unit, take: (RescueChallenge) -> Unit) {
     var sure by remember { mutableStateOf<RescueChallenge?>(null) }
     var stopping by remember { mutableStateOf(false) }
-    GroupBox(footer = "Restarts the run. Each level pays.") { RescueChallenge.entries.forEachIndexed { i, challenge ->
+    GroupBox { RescueChallenge.entries.forEachIndexed { i, challenge ->
         if (i > 0) Rule()
         Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = Spacing.Target).padding(vertical = Spacing.XS), horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -507,7 +505,7 @@ private fun Ascend(state: RescueState, ascend: () -> Unit) {
     var sure by remember { mutableStateOf(false) }
     val gain = RescueBase.starGain(state)
     Text("Guild Stars ${state.stars}", style = MaterialTheme.typography.titleMedium)
-    Text("Triples speed. Next: ${RescueBase.starCost(state.stars)} points.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+    Text("Next at ${RescueBase.starCost(state.stars)} points", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     if (gain > 0 && !sure) PixelButton("Trade points for $gain stars", { sure = true }, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, compact = true)
     if (sure) Confirm("Spends every point and skill.", "Trade", "Cancel", { sure = false; ascend() }) { sure = false }
 }
@@ -529,7 +527,7 @@ private fun BuildCard(state: RescueState, build: () -> Unit) {
         Text("Stage ${state.stage + 1} of ${RescueBase.STAGES}. Speed x${listOf("1", "1.5", "2.25")[state.stage.coerceIn(0, 2)]}.", style = MaterialTheme.typography.bodyMedium)
         if (cost == null) Text("The base is finished.", style = MaterialTheme.typography.titleMedium)
         else {
-            Text(if (state.challenge == RescueChallenge.CAMP) "No building while camping out." else if (state.floor > boss) "Building it makes everything 1.5 times faster." else "Beat the boss on floor $boss first.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            Text(if (state.challenge == RescueChallenge.CAMP) "No building while camping out." else if (state.floor > boss) "Speed x1.5" else "Beat the boss on floor $boss first.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) { ItemIcon(STONE, size = Sizes.IconL, description = null); PixelButton("Build for ${short(cost)} Stones", build, Modifier.weight(1f), color = if (RescueBase.canBuild(state)) Module.WORLD.look.accent else Pixel.InkSoft, enabled = RescueBase.canBuild(state), compact = true) }
         }
     }
@@ -540,10 +538,10 @@ private fun RestartCard(state: RescueState, restart: () -> Unit) {
     var sure by remember { mutableStateOf(false) }
     val gain = RescueBase.restartGain(state)
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        WithIcon(POINT) { Text("Rescue Points ${state.points}. Each adds 10% speed.", it, style = MaterialTheme.typography.bodyMedium) }
+        WithIcon(POINT) { Text("Rescue Points ${state.points}", it, style = MaterialTheme.typography.bodyMedium) }
         if (gain == 0) Text("Beat floor ${RescueBase.RESTART_AFTER} to start anew.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         else {
-            Text("Gain $gain points. Progress starts over.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            Text("Progress starts over for $gain points.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             PixelButton(if (sure) "Yes, start a new team" else "Prestige: new Rescue Team", { if (sure) { sure = false; restart() } else sure = true }, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, compact = true)
             if (sure) PixelButton("Keep this team", { sure = false }, Modifier.fillMaxWidth(), color = Pixel.InkSoft, compact = true)
         }
@@ -555,8 +553,6 @@ private fun Skills(state: RescueState, learn: (RescueSkill) -> Unit, learnAll: (
     val after = RescueBase.learnAll(state)
     val count = after.skills.entries.sumOf { (skill, level) -> level - RescueBase.skill(state, skill) }
     val cost = RescueBase.free(state) - RescueBase.free(after)
-    Text("Cheapest first, ties go down the list.", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
-    Text("Unlocked skills only. Never overspends.", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
     if (count > 0) PixelButton("Learn all: $count levels for $cost points", learnAll, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent, compact = true)
     RescueSkill.entries.groupBy { it.tier }.forEach { (tier, skills) ->
         val locked = state.stars < RescueBase.starsFor(skills.first())
@@ -591,7 +587,6 @@ private fun JoinedCard(joined: List<Int>, done: () -> Unit) {
 private fun RecruitCard(state: RescueState, roll: () -> Unit) {
     val cost = RescueBase.rollCost(state)
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-        Text("Some bosses bring one. Rolls repeat.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) { ItemIcon(STONE, size = Sizes.IconL, description = null); PixelButton("Roll for ${short(cost)} Stones", roll, Modifier.weight(1f), color = if (state.stones >= cost) Module.WORLD.look.accent else Pixel.InkSoft, enabled = state.stones >= cost, compact = true) }
     }
 }
@@ -680,12 +675,12 @@ private fun SwapPicker(state: RescueState, slot: Int, name: String, close: () ->
     val strong = if (battling) order.filter { RescueBase.match(state, RescueBase.wouldBe(state, slot, it)) == RescueMatch.STRONG } else emptyList()
     val next = RescueBase.nextTheme(state)
     val fresh = state.veterans.isNotEmpty() && order.any { it !in state.veterans }
+        if (fresh) Text("* is a new face", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
     NavSheet("Swap $name", close) {
         if (battling) {
             Area("Now", RescueBase.theme(state).title, RescueBase.foeTypes(state))
             Area("Next", next.title, next.types)
         }
-        if (fresh) Text("* is a new face", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
             listOf("Strong here" to strong, "Others" to order - strong.toSet()).forEach { (title, group) ->
                 if (group.isNotEmpty()) {
@@ -700,7 +695,6 @@ private fun SwapPicker(state: RescueState, slot: Int, name: String, close: () ->
                                 state.jobs[species] == RescueJob.BATTLE && !battling -> "Battles"
                                 else -> null
                             }
-                            if (battling && RescueBase.strongIn(look, next)) Text("Strong next", style = MaterialTheme.typography.bodySmall, color = Module.WORLD.look.accent)
                             note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft) }
                         }
                     }

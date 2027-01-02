@@ -309,7 +309,6 @@ internal fun CheckInPage(model: AppModel, page: CarePage.CheckIn) {
             if (open == "tags") TagChips(model, tags) { save(t = it) }
             CheckRow("Write something", "", false) { model.carePage = CarePage.Write(day, page) }
         }
-        Text("Leave out anything you like. It saves by itself.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     }
 }
 

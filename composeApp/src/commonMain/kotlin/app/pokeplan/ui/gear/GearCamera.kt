@@ -369,8 +369,8 @@ fun CompositionCamera(
             (if (fixed) Modifier.weight(2.4f).verticalScroll(rememberScrollState()) else Modifier).fillMaxWidth().then(inset),
         ) {
             Text("Camera settings", Modifier.padding(vertical = Spacing.S), style = MaterialTheme.typography.titleMedium, color = Color.White)
-            SettingSwitch("Buzz and blink", "When a photo is taken and level is reached", prefs.feedback) { on -> save { it.copy(feedback = on) } }
-            SettingSwitch("Shutter sound", "Silent when the phone is", prefs.shutterSound) { on -> save { it.copy(shutterSound = on) } }
+            SettingSwitch("Buzz and blink", null, prefs.feedback) { on -> save { it.copy(feedback = on) } }
+            SettingSwitch("Shutter sound", null, prefs.shutterSound) { on -> save { it.copy(shutterSound = on) } }
             SettingSwitch("Level line", null, levelOn) { on -> save { it.copy(levelLine = on) } }
             SettingSwitch("Zoom to suit the guide", null, prefs.suggestZoom) { on -> save { it.copy(suggestZoom = on) } }
             if (status.enhancements.isNotEmpty()) {
@@ -378,7 +378,7 @@ fun CompositionCamera(
                 CameraRow("Enhance", if (enhance == CameraEnhance.OFF) "Off" else enhance.label) { save { it.copy(enhance = options[(options.indexOf(enhance) + 1).mod(options.size)].name) } }
             }
             if (!locked) {
-                SettingSwitch("Add location", "The last place the phone knew", prefs.location) { on -> save { it.copy(location = on) } }
+                SettingSwitch("Add location", null, prefs.location) { on -> save { it.copy(location = on) } }
                 if (onOpenApp != null) CameraRow("Open PokéLife", "", onOpenApp)
             }
             extras()
@@ -395,7 +395,6 @@ fun CompositionCamera(
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 groups.forEach { f -> FilterKey(f.label, f == filter) { pick(f) } }
             }
-            if (strip.isEmpty()) Text("No favourites yet. Tap the heart on a guide you like.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             Column(Modifier.heightIn(max = GRID_HEIGHT).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 (listOf<GuideTemplate?>(null) + strip).chunked(GUIDES_PER_ROW).forEach { row ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -409,7 +408,6 @@ fun CompositionCamera(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(template.name, style = MaterialTheme.typography.titleSmall, color = Color.White)
-                        Text(template.tip + if (template.orientations > 1) " Tap it again to turn it." else "", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                     }
                     TopKey(
                         if (starred) "Remove ${template.name} from favourites" else "Add the guide to favourites",

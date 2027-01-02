@@ -47,7 +47,6 @@ internal fun SkillPage(model: AppModel, skill: Skill, onClose: () -> Unit) {
             0 -> {
                 Text(skill.use, style = MaterialTheme.typography.titleLarge)
                 Text(skill.group.label, style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                Text("From ${skill.source}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             }
             end -> {
                 Text(if (skill.calmBreak) "Ready to breathe?" else "That was the last step.", style = MaterialTheme.typography.titleLarge) // copy-ok: result
@@ -60,7 +59,7 @@ internal fun SkillPage(model: AppModel, skill: Skill, onClose: () -> Unit) {
                 step.prompt?.let { ask ->
                     PixelField(
                         answers[page] ?: "", { answers[page] = it.take(280) }, Modifier.fillMaxWidth(), label = ask,
-                        helper = "Think it through here. Nothing is saved.", minLines = 2,
+                        minLines = 2,
                     )
                 }
             }

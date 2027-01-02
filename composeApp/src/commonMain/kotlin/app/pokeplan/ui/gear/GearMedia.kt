@@ -94,7 +94,6 @@ internal fun MediaConverterTool(model: AppModel, onUse: () -> Unit) {
 
     ToolBody {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
-            Text("Everything stays on this phone. The original file is never changed. Keep this screen open while it works.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             PixelButton(if (picked == null) "Choose a video or audio file" else "Choose a different file", {
                 if (!busy) media.pick { p, problem -> if (p != null) { changed(); picked = p; onUse() } else if (problem != null) note = problem }
             }, Modifier.fillMaxWidth(), Pixel.Tone, enabled = !busy)
@@ -106,7 +105,6 @@ internal fun MediaConverterTool(model: AppModel, onUse: () -> Unit) {
         ToolBody {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.S)) {
                 PixelDropdown(MediaTarget.entries.filter { it.kind == MediaKind.AUDIO || i.hasVideo }, target, { it?.label ?: "" }, { t -> if (t != null) { target = t; changed() } }, Modifier.fillMaxWidth(), label = "Make it a")
-                Text("MP3, Opus and WebM files can be played and converted from, but this converter cannot make them.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 if (kind == MediaKind.VIDEO) SwitchRow("Copy, do not re-encode (fast, no loss)", copy) { copy = it; changed() }
                 Text("Start at ${PictureMath.clock(startMs.toLong())}", style = MaterialTheme.typography.bodyLarge)
                 PixelSlider(startMs, { startMs = it; changed() }, Modifier.fillMaxWidth(), valueRange = 0f..(i.durationMs - 1000L).coerceAtLeast(1L).toFloat())

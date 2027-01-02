@@ -119,7 +119,6 @@ internal fun CurrencyTool(model: AppModel, onUse: () -> Unit) {
                 }
             }
             if (managing) {
-                Text("The top row is your home currency.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 rows.forEachIndexed { i, code ->
                     Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
                         Text(Currencies.label(code), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
@@ -160,7 +159,7 @@ internal fun CurrencyTool(model: AppModel, onUse: () -> Unit) {
                 val price = priceText.replace(',', '.').toDoubleOrNull()
                 val reference = Currencies.rate(home, foreign, rates, home, emptyMap())
                 val cost = if (price == null || reference == null || foreign == home) null else Travel.estimate(price, reference, gear.manualRates[foreign], gear.feePercent, gear.feeFixed)
-                if (foreign == home) Text("Pick the other currency as the one you are paying in.", style = MaterialTheme.typography.bodyMedium) // copy-ok: result
+                if (foreign == home) Text("Same currency twice", style = MaterialTheme.typography.bodyMedium) // copy-ok: result
                 else if (cost == null) Text("Type the price to see it.", style = MaterialTheme.typography.bodyMedium)
                 else {
                     Text("Reference estimate: ${Currencies.format(cost.reference, home)}", style = MaterialTheme.typography.bodyLarge)

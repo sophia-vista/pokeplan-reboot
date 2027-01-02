@@ -492,7 +492,6 @@ internal fun NextUp(
 ) {
     val content: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.M)) {
-            if (picked) Text("Picked for you: +10% candies", style = MaterialTheme.typography.labelMedium, color = Pixel.Green)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M)) {
                 TickButton("Done", onDone, Pixel.Green)
                 Column(Modifier.weight(1f)) {

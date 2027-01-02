@@ -354,7 +354,6 @@ private fun StarsView(model: AppModel, p: Person, onEdit: () -> Unit) {
     val sunOnly = ins.sunByDate
     if (ins.date == null) {
         if (sunOnly != null) Reading(sunOnly.label, "Sun sign from the day", LoreWestern.sign(sunOnly) + " " + LoreWestern.element(sunOnly.element))
-        Text("Add the birth year for the full chart.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         PixelButton("Add birth details", onEdit, Modifier.fillMaxWidth(), tint, compact = true)
         return
     }
@@ -376,7 +375,6 @@ private fun StarsView(model: AppModel, p: Person, onEdit: () -> Unit) {
                 LoreWestern.body(b) + " " + LoreWestern.sign(pl.sign) + " " + LoreWestern.element(pl.sign.element) + " " + LoreWestern.modality(pl.sign.modality))
         }
         chart.rising?.let { r -> Reading("Rising in ${r.label}", fmt(chart.ascendant!!), LoreWestern.RISING + " " + LoreWestern.sign(r)) }
-        if (chart.rising == null) Text("Add a birth time and place for the rising sign.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         Rule()
         chart.placements.filter { it.body != Body.SUN && it.body != Body.MOON }.forEach { pl ->
             val other = chart.maybe[pl.body]
@@ -402,14 +400,12 @@ private fun StarsView(model: AppModel, p: Person, onEdit: () -> Unit) {
             rows.forEachIndexed { i, (name, pillar) ->
                 if (pillar != null) Reading("$name pillar: ${pillar.label}", pillar.words, LoreChinese.pillars[i] + if (i == 2) " " + LoreChinese.dayMaster(b.dayMaster) else "")
             }
-            if (b.hour == null) Text("Add a birth time for the hour pillar.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
             val counts = b.elements
             Reading(Element.entries.joinToString(", ") { "${it.label} ${counts.getValue(it)}" }, "Five elements", LoreChinese.balance(counts))
         }
         ins.kua?.let { k ->
             Reading("Kua ${k.number}", if (k.east) "East group" else "West group", LoreChinese.kuaGroup(k.east) + " " + k.lucky.zip(LoreChinese.kuaDirections).joinToString(" ") { (d, w) -> "${d.label}: $w." })
         }
-        if (ins.kua == null && birth.kuaFormula.isEmpty()) Text("Pick a Kua formula in the birth details for the Kua number.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
     }
     ins.lifePath?.let { n -> Opening("Life Path $n", "From the birthday") { Reading("Life Path $n", "From the birth date", LoreChinese.lifePath(n)) } }
@@ -444,7 +440,7 @@ private fun BirthForm(model: AppModel, p: Person, m0: Int?, d0: Int?, y0: Int?, 
                 }
             }
             FormSetting("Time", time, editing, { editing = it }, placeholder = "Unknown") {
-                PixelField(time, { time = it.take(8) }, Modifier.fillMaxWidth(), label = "Time", placeholder = "unknown", singleLine = true)
+                PixelField(time, { time = it.take(8) }, Modifier.fillMaxWidth(), label = "Time", singleLine = true)
             }
             FormSetting("UTC offset", offset, editing, { editing = it }) {
                 PixelField(offset, { offset = it.take(7) }, Modifier.fillMaxWidth(), label = "UTC offset", singleLine = true)

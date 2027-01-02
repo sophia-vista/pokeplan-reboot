@@ -163,7 +163,7 @@ private fun ContinuousSafari(model: AppModel, onBack: () -> Unit) {
     }
 
     SectionScaffold(
-        "Safari Zone", if (live.open) "Gates open, ${live.guests} ${if (live.guests == 1L) "guest" else "guests"}" else "Gates closed",
+        "Safari Zone", if (live.open) "Gates open, ${live.guests} ${if (live.guests == 1L) "guest" else "guests"}" else null,
         onBack = onBack, color = Module.WORLD.look.header, trailing = { ParkPurse(park) }, scroll = false,
     ) {
         Column(Modifier.fillMaxSize()) {
@@ -226,7 +226,7 @@ private fun ContinuousSafari(model: AppModel, onBack: () -> Unit) {
                             }
                         }
                         val nextFame = Safari.STAR_FAME.firstOrNull { it > park.fame }
-                        GroupBox("Park", footer = "Away earnings cap at ${SafariIdle.AWAY_MILLIS / SafariIdle.HOUR} hours.") {
+                        GroupBox("Park") {
                             SafariLines {
                                 BookLine("Reputation", if (nextFame != null) "${park.fame} of $nextFame" else "All stars")
                                 BookLine("Entry", "${Safari.ticket(park)}")
@@ -234,9 +234,9 @@ private fun ContinuousSafari(model: AppModel, onBack: () -> Unit) {
                                 BookLine("Staff bonus", "+${SafariContinuous.staffBonus(park)}%")
                             }
                         }
-                        GroupBox("Safari Pass", footer = "Each habitat keeps one of each stage.") {
+                        GroupBox("Safari Pass") {
                             app.pokeplan.ui.theme.ToggleRow("Sell passes", live.safariPass) { act { model.store.safariPass(it) } }
-                            app.pokeplan.ui.theme.ToggleRow("Auto-offer newborns", live.autoOffer, detail = "Only new duplicates, including while away.") { act { model.store.safariAutoOffer(it) } }
+                            app.pokeplan.ui.theme.ToggleRow("Auto-offer newborns", live.autoOffer) { act { model.store.safariAutoOffer(it) } }
                             Rule()
                             SafariLines {
                                 BookLine("Price", "${SafariPass.price(park, families)}")
@@ -284,7 +284,7 @@ private fun ContinuousSafari(model: AppModel, onBack: () -> Unit) {
                         } else if (family != null) {
                             val capacity = SafariFamilies.capacity(park.level(here.place))
                             val drop = ((SafariFamilies.CARE_INTERVAL - family.careMillis) / 60_000).coerceAtLeast(0)
-                            GroupBox("Care", footer = "Next care drop in $drop min") { SafariCare.entries.forEach { care ->
+                            GroupBox("Care, next in $drop min") { SafariCare.entries.forEach { care ->
                                 val value = when (care) {
                                     SafariCare.FEED -> family.fed
                                     SafariCare.CLEAN -> family.clean

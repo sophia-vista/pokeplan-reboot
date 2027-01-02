@@ -596,7 +596,6 @@ private fun DiveCamp(progress: DiveProgress, onDive: () -> Unit, onChange: ((Div
             }
         }
         if (opened == CampSection.PARTNERS) {
-            Text("Offered on your next expedition.", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
             GroupBox { DiveStarters.partners.forEach { species ->
                 val joined = species in progress.unlocked
                 GamePokemonRow(Dex.defaultForm(species).id, false, Dex.species(species).name, if (joined) "Joined" else "${DiveStarters.PRICE} treasure", picked = joined) {
@@ -604,7 +603,6 @@ private fun DiveCamp(progress: DiveProgress, onDive: () -> Unit, onChange: ((Div
                 }
             } }
         }
-        if (opened == CampSection.SKILLS) Text("${DeepDive.SKILLS_ON} skills at once", style = MaterialTheme.typography.bodySmall, color = Pixel.InkSoft)
         CampSection.entries.forEach { section ->
             if (section == CampSection.UPGRADES && opened == section) GroupBox { DiveUpgrade.entries.forEachIndexed { i, upgrade ->
             if (i > 0) Rule()

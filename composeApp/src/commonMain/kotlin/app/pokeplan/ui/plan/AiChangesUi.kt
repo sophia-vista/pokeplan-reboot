@@ -98,9 +98,9 @@ internal fun ExportForAi(model: AppModel, close: () -> Unit) {
     var tasks by remember { mutableStateOf(true) }
     var todos by remember { mutableStateOf(false) }
     val linkOpen = Module.LINK.name !in model.data.settings.lockedModules
-    ToggleRow("Plan tasks", tasks, detail = "Open tasks and their notes.") { tasks = it }
+    ToggleRow("Open Plan tasks and their notes", tasks) { tasks = it }
     var events by remember { mutableStateOf(false) }
-    ToggleRow("Plan events", events, detail = "Coming ones that do not repeat, with places and notes.") { events = it }
+    ToggleRow("Coming events, places and notes", events) { events = it }
     var routines by remember { mutableStateOf(false) }
     val care = model.uses(Module.CARE) && Module.CARE.name !in model.data.settings.lockedModules
     if (care) LaunchedEffect(Unit) { model.openModule(Module.CARE) }
@@ -111,8 +111,8 @@ internal fun ExportForAi(model: AppModel, close: () -> Unit) {
     val base = model.uses(Module.BASE) && Module.BASE.name !in model.data.settings.lockedModules
     if (base) LaunchedEffect(Unit) { model.openModule(Module.BASE) }
     val baseOpen = base && model.baseReady
-    if (baseOpen) ToggleRow("Base shopping lines", shopping, detail = "Lines you wrote. Names only.") { shopping = it }
-    if (baseOpen) ToggleRow("Base chores", chores, detail = "Names, days and repeats.") { chores = it }
+    if (baseOpen) ToggleRow("Base shopping lines", shopping) { shopping = it }
+    if (baseOpen) ToggleRow("Base chores", chores) { chores = it }
     if (linkOpen) ToggleRow("Link to dos", todos, detail = "Open ones. People go as codes, with no phone, email or address.") { todos = it } // copy-ok: result
     Text("The file is not encrypted. The app you send it to can read it.", style = MaterialTheme.typography.bodyLarge)
     PixelButton(

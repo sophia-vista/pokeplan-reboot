@@ -409,7 +409,7 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                 open.map { it.id }, from?.id, { id -> open.firstOrNull { it.id == id }?.name ?: "" },
                 { id -> if (id != null) pickAccount(id) }, Modifier.fillMaxWidth(), key = accent, label = accountLabel,
             )
-            filledFrom?.let { Text("Account and category filled from your last $it entry. Change them above if not.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
+            filledFrom?.let { Text("Filled from your last $it entry", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) }
             // An ordinary expense has nothing here, and an empty group would still take its gap.
             if (type != TxType.EXPENSE || from?.type?.liability == true) FormGroup {
                 if (type == TxType.TRANSFER) {
@@ -422,14 +422,9 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                         fee, { fee = it }, 16, Modifier.fillMaxWidth(), label = "Fee (optional)",
                         prefix = currency, placeholder = "0.00",
                     )
-                    if (plansOwed.isEmpty() && to?.type?.liability == true) Text("Paying a card is not spending. Owed now and the account you pay from both fall.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                    if (plansOwed.isNotEmpty()) Text("Repayment fills earliest due plans first.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 } else if (type == TxType.ADJUSTMENT) {
                     PixelChoice(listOf(true, false), up, { if (it == true) "Balance goes up" else "Balance goes down" }, { if (it != null) up = it }, label = "Change", key = accent)
                 } else {
-                    if (type == TxType.EXPENSE && from?.type?.liability == true) {
-                        Text("Spending on this card: it counts once today and raises what is owed.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
-                    }
                     if (type == TxType.REFUND) {
                         val refundable = data.transactions
                             .filter { it.type == TxType.EXPENSE && it.accountId == from?.id && it.status == TxStatus.POSTED && it.amountMinor > 0 }
@@ -523,7 +518,6 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                     { id -> categorisable.firstOrNull { it.id == id }?.name ?: "Choose a category" }, { bulkCategory = it },
                     Modifier.fillMaxWidth(), key = accent, label = "Category for the selected",
                 )
-                if (selected.isEmpty()) Text("Select the records to change first.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
                 PixelButton("Categorise ${selected.size}", {
                     val before = model.mintData
                     val changed = mint.categorise(selected, bulkCategory)
@@ -531,7 +525,6 @@ internal fun ActivityView(model: AppModel, find: ActivityFind = remember { Activ
                     if (changed > 0) model.offerUndo("Categorised: $changed records", mint.undoTo(before))
                     selected = emptySet()
                 }, Modifier.fillMaxWidth(), ModuleAccent.MINT.accent, enabled = selected.isNotEmpty() && bulkCategory != null)
-                Text("Transfers and adjustments are never categorised.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
                 if (confirmBulkDelete) Confirm("Delete ${selected.size} records? Your balances change with them.", "Delete", onConfirm = {
                     val before = model.mintData
                     val (gone, kept) = mint.deleteTransactions(selected)

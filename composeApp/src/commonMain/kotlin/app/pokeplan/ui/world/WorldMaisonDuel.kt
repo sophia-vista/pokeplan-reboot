@@ -86,7 +86,7 @@ internal fun OfferPage(state: MaisonState, model: AppModel, now: Long, onChallen
             }
             MaisonChallenge.recruit(state, challenger)?.let { Text("First win: ${Dex.species(it).name} joins you", style = MaterialTheme.typography.bodyMedium, color = Pixel.Green) }
             val wait = ((state.passAt + MaisonChallenge.PASS_MILLIS - now + 3_599_999) / 3_600_000).coerceAtLeast(1)
-            Text("${state.passes} of ${MaisonChallenge.PASSES} passes${if (state.passes < MaisonChallenge.PASSES) ", next in $wait h" else ""}. A loss is free.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
+            Text("${state.passes} of ${MaisonChallenge.PASSES} passes${if (state.passes < MaisonChallenge.PASSES) ", next in $wait h" else ""}", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
         Text("Your team, Singles", style = MaterialTheme.typography.titleSmall, color = Pixel.Ink)
         Team(team.map { it.info }, still)

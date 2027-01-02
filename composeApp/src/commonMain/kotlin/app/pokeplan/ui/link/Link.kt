@@ -413,7 +413,7 @@ private fun PeopleScreen(model: AppModel, openPokemon: (String) -> Unit) {
         if (adding) FormBox {
             FormStack {
                 FormGroup {
-                    PixelField(name, { name = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Person", placeholder = "Add a person", singleLine = true, keyboardOptions = wordKeys)
+                    PixelField(name, { name = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "Person", singleLine = true, keyboardOptions = wordKeys)
                     FormSave("Add", {
                         val out = link.addPerson(name)
                         if (out.record == null) { message = out.refused; out.refused?.let(model::refused) } else { name = ""; message = null; adding = false; model.saved(); openPerson(model, out.record!!.id) }
@@ -551,7 +551,7 @@ internal fun PersonNotes(model: AppModel, p: Person) {
     var editing by remember(p.id) { mutableStateOf<String?>(null) }
     var draft by remember(p.id) { mutableStateOf("") }
     FormGroup {
-        PixelField(text, { text = it.take(LinkRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", placeholder = "Add a note", keyboardOptions = sentenceKeys)
+        PixelField(text, { text = it.take(LinkRules.NOTE_MAX) }, Modifier.fillMaxWidth(), label = "Note", keyboardOptions = sentenceKeys)
         FormSave("Add", {
             val out = link.addNote(p.id, text)
             if (out.record == null) { message = out.refused; out.refused?.let(model::refused) } else { text = ""; message = null; model.saved() }
@@ -559,7 +559,6 @@ internal fun PersonNotes(model: AppModel, p: Person) {
     }
     message?.let { Report(model, it, NoticeTone.WARNING) }
     val notes = remember(model.linkData, p.id) { link.notesOf(p.id) }
-    if (notes.isEmpty()) Text("No notes yet. Write one above, like what you talked about.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     notes.forEachIndexed { i, n ->
         if (i > 0) Rule()
         fun delete() {
@@ -598,7 +597,7 @@ internal fun PersonFollowUps(model: AppModel, p: Person) {
     var openId by remember(p.id) { mutableStateOf<String?>(null) }
     var editing by remember(p.id) { mutableStateOf<String?>(null) }
     FormGroup {
-        PixelField(title, { title = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "To do", placeholder = "Add something to do", singleLine = true, large = true, keyboardOptions = sentenceKeys)
+        PixelField(title, { title = it.take(LinkRules.NAME_MAX) }, Modifier.fillMaxWidth(), label = "To do", singleLine = true, large = true, keyboardOptions = sentenceKeys)
         GroupBox {
             FormSetting("Day", due?.let { app.pokeplan.ui.AppFormats.date(it) }.orEmpty(), editing, { editing = it }) {
                 DateField("Day", due, { due = it }, today, accent, optional = true)
@@ -610,7 +609,6 @@ internal fun PersonFollowUps(model: AppModel, p: Person) {
     var historyPages by remember(p.id) { mutableStateOf(1) }
     val closed = link.followUpHistory(p.id)
     val history = closed.take(historyPages * HISTORY_PAGE)
-    if (open.isEmpty() && history.isEmpty()) Text("Nothing to do. Add one above if you owe this person a call or a reply.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
     open.forEach { f ->
         val task = planTask(model, f)
         androidx.compose.runtime.key(f.id) {

@@ -180,7 +180,6 @@ private fun Results(model: AppModel, end: FocusEnd, openPokemon: ((String) -> Un
         app.pokeplan.ui.AnimatedSprite(owned.shownForm.id, owned.isShiny, owned.nickname, size = Sizes.IconL, animate = !model.stillMotion(), cosmetic = CosmeticForms.artKey(owned))
         Column(Modifier.weight(1f)) {
             Text("${owned.nickname} joined you", style = MaterialTheme.typography.bodyLarge)
-            Text("From your Focus Egg", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft)
         }
         if (openPokemon != null) app.pokeplan.ui.Glyph("chevron-right", Pixel.InkSoft, size = Sizes.Icon)
     }
@@ -310,8 +309,8 @@ private fun ColumnScope.SetupView(model: AppModel, openPokemon: ((String) -> Uni
                 }
                 Rule()
             }
-            ToggleRow("Deep Focus", deep, Modifier.padding(vertical = Spacing.M), detail = "Ends if the phone moves") { deep = it }
-            ToggleRow("Count up", countUp, Modifier.padding(bottom = Spacing.M), detail = "Stop when you are done") { countUp = it }
+            ToggleRow("Deep Focus, keep the phone still", deep, Modifier.padding(vertical = Spacing.M)) { deep = it }
+            ToggleRow("Count up", countUp, Modifier.padding(bottom = Spacing.M)) { countUp = it }
             Rule()
         }
         }

@@ -225,7 +225,7 @@ private fun PersonLines(model: AppModel, p: Person, onPicture: () -> Unit, onPag
                     p.phones.forEachIndexed { i, number ->
                         if (!severalPhones) LinkLine("Phone", number)
                         else {
-                            val detail = if (i == 0) "Main number. Call and Message use it" else "Phone"
+                            val detail = if (i == 0) "Main" else "Phone"
                             if (i == 0 || contact == null) RecordRow(number, detail)
                             else RecordRow(number, detail, trail = { PixelButton("Call", { contact.call(number) }, color = Pixel.InkSoft, compact = true) })
                         }
@@ -298,8 +298,8 @@ private fun DeletePerson(model: AppModel, p: Person, onKeep: () -> Unit, onClose
     Text("Delete ${LinkRules.displayName(p)} and their notes?", style = MaterialTheme.typography.bodyLarge)
     if (data.connections.any { it.involves(p.id) }) Text("Their connections go; nobody else changes.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
     if (data.memories.any { p.id in it.personIds }) Text("Their memories stay, without them.", style = MaterialTheme.typography.bodyMedium, color = Pixel.InkSoft) // copy-ok: result
-    if (nd > 0) ToggleRow(if (nd == 1) "Keep their date" else "Keep their $nd dates", keepDates, detail = "Kept dates stay, with no person on them.") { keepDates = it } // copy-ok: result
-    if (nf > 0) ToggleRow(if (nf == 1) "Keep their to do" else "Keep their $nf to dos", keepFollowUps, detail = "Kept ones stay, with no person on them.") { keepFollowUps = it } // copy-ok: result
+    if (nd > 0) ToggleRow(if (nd == 1) "Keep their date" else "Keep their $nd dates", keepDates) { keepDates = it } // copy-ok: result
+    if (nf > 0) ToggleRow(if (nf == 1) "Keep their to do" else "Keep their $nf to dos", keepFollowUps) { keepFollowUps = it } // copy-ok: result
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S), verticalAlignment = Alignment.CenterVertically) {
         PixelButton("Delete", {
             val before = model.linkData
