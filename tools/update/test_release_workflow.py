@@ -101,6 +101,11 @@ class ReleaseWorkflowTest(unittest.TestCase):
             order = [self.jobs[name]["steps"].index(part) for part in parts]
             self.assertEqual(sorted(order), order)
 
+    def test_the_rolling_release_is_tried_again_after_an_error(self):
+        step = self.jobs["publish"]["steps"].split("- name: Publish as the latest release")[1].split("- name:")[0]
+        order = [step.index(part) for part in ("for attempt in", "gh release delete latest", "if gh release create latest", "exit 0", "sleep", "done", "exit 1")]
+        self.assertEqual(sorted(order), order)
+
 
 if __name__ == "__main__":
     unittest.main()

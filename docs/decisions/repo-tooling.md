@@ -37,7 +37,7 @@ Session start also fires when a session or a sub-agent compacts its context. Eac
 
 ### release-apk
 
-A publish is never cancelled half way, because `latest` is deleted and then created again. Only `main` publishes, so a manual run on another branch cannot replace what the phone updates to; it only runs the tests.
+A publish is never cancelled half way, because `latest` is deleted and then created again. That step tries up to five times and deletes again before each try: on 2 January 2027 one server error from GitHub between the two left the app with no release to read until the job was run again. Only `main` publishes, so a manual run on another branch cannot replace what the phone updates to; it only runs the tests.
 
 ### Release workflow concurrency
 
