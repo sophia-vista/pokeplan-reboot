@@ -107,12 +107,14 @@ class OffPhoneBackupTest {
 
     @Test fun aCopyIsDueWhenTheNewestIsOldOrThereIsNone() {
         val (home, _) = withMint()
-        val b = OffPhoneBackup(folder(), sealer = sealer)
+        val b = OffPhoneBackup(folder(), keep = 1, sealer = sealer)
         assertTrue(b.due(t0))
         b.run(home.live, mapOf("mint" to key(1)), phrase, DataStore.SCHEMA_VERSION, t0)
         assertFalse(b.due(t0 + 10 * 60 * 60 * 1000L))
         assertTrue(b.due(t0 + 21 * 60 * 60 * 1000L))
-        assertEquals(t0, b.lastMillis())
+        assertTrue(b.due(t0 - day))
+        assertIs<OffPhoneBackup.Result.Done>(b.run(home.live, mapOf("mint" to key(1)), phrase, DataStore.SCHEMA_VERSION, t0 - day))
+        assertFalse(b.due(t0 - day + 1))
     }
 
     @Test fun namesRoundTripAndForeignNamesAreNotCopies() {

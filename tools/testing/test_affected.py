@@ -1,4 +1,5 @@
 import importlib.util
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -90,6 +91,27 @@ class AffectedTest(unittest.TestCase):
         source.write_text("package app\n\nclass RegionTest\n", encoding="utf-8")
         tasks, filters = affected.affected_selection(self.root, [path], self.modules, self.dependents)
         self.assertEqual([":world-core:jvmTest"], tasks)
+        self.assertEqual({}, filters)
+
+    def test_a_move_keeps_the_source_module_in_scope(self):
+        def git(*args):
+            subprocess.run(["git", *args], cwd=self.root, check=True, capture_output=True)
+
+        git("init")
+        source = self.root / "world-core/Rules.kt"
+        source.write_text("class Rules")
+        git("add", ".")
+        git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-m", "base")
+        git("mv", "world-core/Rules.kt", "composeApp/Rules.kt")
+        self.assertIn(":world-core:jvmTest", self.tasks(*affected.changed_files(self.root, "HEAD")))
+
+    def test_two_test_classes_in_one_file_run_the_whole_module(self):
+        path = "composeApp/src/jvmTest/kotlin/app/CardDaysTest.kt"
+        source = self.root / path
+        source.parent.mkdir(parents=True)
+        source.write_text("package app\nclass CardDaysTest\nclass PercentTest\n")
+        tasks, filters = affected.affected_selection(self.root, [path], self.modules, self.dependents)
+        self.assertEqual([":composeApp:jvmTest"], tasks)
         self.assertEqual({}, filters)
 
     def test_shared_test_helper_runs_the_whole_module(self):
