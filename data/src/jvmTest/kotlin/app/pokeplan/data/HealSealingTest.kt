@@ -135,6 +135,7 @@ class HealSealingTest {
     @Test
     fun withoutAKeyNothingIsSealedAndARestoreLeavesHealAsItWas() {
         val (s, _) = clearPhone()
+        s.newKey = null
         val before = s.live.read("heal")
         assertFalse(s.healTables.seal(10), "no key: nothing is sealed")
         assertFalse(s.healTables.isSealed())

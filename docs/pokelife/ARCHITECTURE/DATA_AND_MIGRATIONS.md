@@ -173,8 +173,8 @@ The shared save opens before the first frame. Module stores open in the backgrou
 | A key that does not answer | It is asked three times. If it still fails, the module shows as locked for this run and its rows are not touched |
 | No key, or another phone's key, with sealed rows (HEAL, MINT, CARE, LINK) | The module shows as locked. Nothing is read, written or moved for it, and no new key is made |
 | No key and no sealed rows | A new key is made |
-| No HEAL key, HEAL never sealed (an old or new install) | HEAL shows as locked and nothing is written for it, by the player, an import or a restore. Records an old install holds in clear stay as they are, and are sealed at the first start with the key or when the player starts HEAL fresh, which then keeps them |
-| The database cannot be used this run | HEAL and MINT show as locked. They are never written to a plain file |
+| No key, and HEAL, CARE or LINK never sealed (an old or new install) | The module shows as locked and nothing is written for it, by the player, an import or a restore. Records an old install holds in clear stay as they are, and are sealed at the first start with the key or when the player starts the module fresh, which then keeps them |
+| The database cannot be used this run | HEAL, MINT, CARE and LINK show as locked. They are never written to a plain file |
 | Notes that cannot be opened | Notes are locked. They are not overwritten |
 
 A locked module leaves its records off every other screen, and links to its records are kept. It opens again when the key answers, when a passphrase copy is restored, or when the player chooses to start it fresh. Only a restore or a fresh start sets its rows aside, sealed and with their places.
