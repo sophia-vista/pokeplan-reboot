@@ -24,6 +24,9 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.pokeplan.app.world.safariAdvance
+import app.pokeplan.app.world.safariAutoOffer
+import app.pokeplan.app.world.safariOfferExtras
+import app.pokeplan.app.world.safariProtectAll
 import app.pokeplan.app.world.safariCamp
 import app.pokeplan.app.world.safariConvert
 import app.pokeplan.app.world.safariDesignate
@@ -52,6 +55,7 @@ import app.pokeplan.world.SafariCare
 import app.pokeplan.world.SafariContinuous
 import app.pokeplan.world.SafariCourier
 import app.pokeplan.world.SafariFamilies
+import app.pokeplan.world.SafariFamily
 import app.pokeplan.world.SafariIdle
 import app.pokeplan.world.SafariPass
 import kotlinx.coroutines.delay
@@ -61,7 +65,6 @@ internal fun SafariView(model: AppModel, onBack: () -> Unit) {
     var converted by remember { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(Unit) {
         val ok = model.store.safariConvert()
-        if (ok) model.store.safariSettleAway()
         converted = ok
     }
     when (converted) {
@@ -95,6 +98,9 @@ private fun ContinuousSafari(model: AppModel, onBack: () -> Unit) {
     var moving by remember { mutableStateOf(false) }
     val roster = SafariFamilies.roster(selected?.let { families[it] })
     var pendingOffer by remember(selected, roster) { mutableStateOf<Int?>(null) }
+    val scope = if (selected == null) families else families.filterKeys { it == selected }
+    val preview = scope.mapValues { SafariFamilies.roster(it.value) }
+    var reviewing by remember(selected, preview) { mutableStateOf(false) }
     var wall by remember { mutableStateOf(model.store.nowMillis) }
     var sheet by remember { mutableStateOf<SafariSheet?>(null) }
     var note by remember { mutableStateOf<String?>(null) }
@@ -107,7 +113,7 @@ private fun ContinuousSafari(model: AppModel, onBack: () -> Unit) {
         counted.floatValue = clock.value
     }
     fun act(action: () -> Unit) { flush(); action() }
-    fun actOnFamily(plot: Int, expected: app.pokeplan.world.SafariFamily, action: () -> Unit) {
+    fun actOnFamily(plot: Int, expected: SafariFamily, action: () -> Unit) {
         flush()
         val current = model.store.data.world.safariFamilies?.get(plot)
         val before = SafariFamilies.roster(expected)
@@ -121,6 +127,7 @@ private fun ContinuousSafari(model: AppModel, onBack: () -> Unit) {
         wall = model.store.nowMillis
     }
     fun closePanel() {
+        reviewing = false
         selected = null
         changing = false
         moving = false
@@ -128,18 +135,35 @@ private fun ContinuousSafari(model: AppModel, onBack: () -> Unit) {
         note = null
     }
 
+    fun confirmExtras() {
+        flush()
+        val current = model.store.data.world.safariFamilies.orEmpty().filterKeys { selected == null || it == selected }
+        reviewing = false
+        if (current.mapValues { SafariFamilies.roster(it.value) } != preview) {
+            note = "Residents changed. Review the extras again."
+            return
+        }
+        model.store.safariOfferExtras(selected)
+        note = null
+    }
+
     GameSession(model, foreground, save = ::flush, leave = ::flush, awake = {
+        model.store.safariSettleAway()
         while (true) {
             idle { current, _ -> current }
             delay(60_000)
         }
     })
     LaunchedEffect(clock) {
-        snapshotFlow { clock.value }.collect { if (it - counted.floatValue >= 10f) flush() }
+        snapshotFlow { clock.value }.collect { seconds ->
+            val current = model.store.data.world.safariLive ?: return@collect
+            val elapsed = ((seconds - counted.floatValue) * 1000).toLong()
+            if (elapsed >= 10_000 || current.open && elapsed >= SafariContinuous.ARRIVAL_INTERVAL - current.arrivalMillis) flush()
+        }
     }
 
     SectionScaffold(
-        "Safari Zone", if (live.open) "Gates open, ${live.guests} guests" else "Gates closed",
+        "Safari Zone", if (live.open) "Gates open, ${live.guests} ${if (live.guests == 1L) "guest" else "guests"}" else "Gates closed",
         onBack = onBack, color = Module.WORLD.look.header, trailing = { ParkPurse(park) }, scroll = false,
     ) {
         Column(Modifier.fillMaxSize()) {
@@ -168,7 +192,7 @@ private fun ContinuousSafari(model: AppModel, onBack: () -> Unit) {
                         pendingOffer = null
                     }
                 },
-                onBuddy = { model.haptic() }, onTrouble = {}, locks = locks, main = page == 0,
+                onBuddy = { model.haptic() }, onTrouble = {}, locks = locks, page = page,
                 families = families.filterKeys { it / Safari.PLOTS == page }.mapKeys { it.key % Safari.PLOTS },
                 liveGuests = if (live.open) live.guests.coerceAtMost(3).toInt() else 0,
             )
@@ -206,16 +230,32 @@ private fun ContinuousSafari(model: AppModel, onBack: () -> Unit) {
                             SafariLines {
                                 BookLine("Reputation", if (nextFame != null) "${park.fame} of $nextFame" else "All stars")
                                 BookLine("Entry", "${Safari.ticket(park)}")
+                                if (live.guests > 0) BookLine("Last guest after costs", safariMoney(park.lastNet / 4))
                                 BookLine("Staff bonus", "+${SafariContinuous.staffBonus(park)}%")
                             }
                         }
-                        GroupBox("Safari Pass", footer = if (SafariPass.offered(families) == 0) "Offer a habitat resident to sell passes." else "Pass guests may catch offered residents.") {
+                        GroupBox("Safari Pass", footer = "Each habitat keeps one of each stage.") {
                             app.pokeplan.ui.theme.ToggleRow("Sell passes", live.safariPass) { act { model.store.safariPass(it) } }
+                            app.pokeplan.ui.theme.ToggleRow("Auto-offer newborns", live.autoOffer, detail = "Only new duplicates, including while away.") { act { model.store.safariAutoOffer(it) } }
                             Rule()
                             SafariLines {
                                 BookLine("Price", "${SafariPass.price(park, families)}")
                                 BookLine("Demand", "${SafariPass.demandPercent(park, families)}%")
-                                BookLine("Offered", "${SafariPass.offered(families)}")
+                                val animals = families.values.flatMap { it.animals }
+                                val offered = animals.count { it.available }
+                                BookLine("Offered", "$offered")
+                                BookLine("Protected", "${animals.size - offered}")
+                                animals.groupBy { it.species }.forEach { (species, group) ->
+                                    val count = group.count { it.available }
+                                    if (count > 0) BookLine(Dex.species(species).name, "$count offered, ${group.size - count} protected")
+                                }
+                            }
+                            ExtraOffers(scope, true, reviewing, { reviewing = it }, ::confirmExtras)
+                            if (live.autoOffer || SafariPass.offered(families) > 0 || world.safariSpareFamilies.values.any { f -> f.animals.any { it.available } }) {
+                                PixelButton("Protect all", {
+                                    reviewing = false
+                                    act { model.store.safariProtectAll() }
+                                }, Modifier.fillMaxWidth(), color = Pixel.InkSoft)
                             }
                         }
                         live.lastCatch?.let { Text("A guest caught ${Dex.species(it).name}", style = MaterialTheme.typography.bodyMedium) }
@@ -264,22 +304,25 @@ private fun ContinuousSafari(model: AppModel, onBack: () -> Unit) {
                                 !happy -> "Breeding paused."
                                 else -> "Breeding ${family.breedingMillis / 60_000} / ${SafariFamilies.BREEDING_INTERVAL / 60_000} min"
                             }
+                            ExtraOffers(scope, false, reviewing, { reviewing = it; pendingOffer = null }, ::confirmExtras)
                             GroupBox("Residents, ${family.animals.size} of $capacity", footer = breeding) { family.animals.forEachIndexed { index, animal ->
                                 val name = Dex.species(animal.species).name
+                                val eligible = SafariFamilies.canOffer(family, index)
                                 val evolutions = Dex.evolutionsFrom(animal.species).distinctBy { it.to }
                                 val detail = when {
                                     animal.founder -> "Founder, protected."
                                     animal.shiny -> "Shiny, protected."
                                     animal.available -> "Offered for Safari."
+                                    !eligible -> "Keeping one of this stage."
                                     animal.happyMillis >= SafariFamilies.EVOLUTION_INTERVAL && evolutions.isNotEmpty() -> "Ready to evolve."
                                     evolutions.isNotEmpty() -> "Evolution ${animal.happyMillis / 60_000} / ${SafariFamilies.EVOLUTION_INTERVAL / 60_000} min"
                                     else -> "Protected."
                                 }
-                                FactRow(name, detail, action = if (animal.founder || animal.shiny) null else if (animal.available) "Protect" else "Offer",
+                                FactRow(name, detail, action = if (!eligible) null else if (animal.available) "Protect" else "Offer",
                                     onClick = when {
-                                        animal.founder || animal.shiny -> null
+                                        !eligible -> null
                                         animal.available -> ({ actOnFamily(plot, family) { model.store.safariDesignate(plot, index, false) } })
-                                        else -> ({ pendingOffer = index; note = null })
+                                        else -> ({ reviewing = false; pendingOffer = index; note = null })
                                     })
                                 if (pendingOffer == index) {
                                     Text("$name leaves the park if caught.", style = MaterialTheme.typography.bodyMedium)
@@ -329,6 +372,29 @@ private fun ContinuousSafari(model: AppModel, onBack: () -> Unit) {
         SafariSheet.ALBUM -> AlbumSheet(park) { sheet = null }
         SafariSheet.GUIDE -> GuideSheet(park) { sheet = null }
         null -> Unit
+    }
+}
+
+@Composable
+private fun ExtraOffers(
+    families: Map<Int, SafariFamily>, parkWide: Boolean, reviewing: Boolean, review: (Boolean) -> Unit, confirm: () -> Unit,
+) {
+    val extras = families.values.flatMap { family ->
+        SafariFamilies.offerExtras(family).animals.filterIndexed { i, animal -> animal.available && !family.animals[i].available }
+    }
+    if (extras.isEmpty()) return
+    if (!reviewing) {
+        val label = if (parkWide) "Review park extras" else "Review habitat extras"
+        PixelButton("$label (${extras.size})", { review(true) }, Modifier.fillMaxWidth(), color = Module.WORLD.look.accent)
+        return
+    }
+    SafariLines {
+        Text(extras.groupingBy { it.species }.eachCount().entries.joinToString { (id, count) -> "${Dex.species(id).name} × $count" })
+        Text("Pokémon caught by guests leave permanently.", style = MaterialTheme.typography.bodyMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S)) {
+            PixelButton("Offer ${extras.size}", confirm, Modifier.weight(1f), color = Module.WORLD.look.accent)
+            PixelButton("Cancel", { review(false) }, Modifier.weight(1f), color = Pixel.InkSoft)
+        }
     }
 }
 

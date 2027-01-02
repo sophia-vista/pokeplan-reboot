@@ -2,6 +2,10 @@
 
 ## Kanto Safari Zone
 
+The invitation list has 30 lines across six star tiers. Older Nidorino and Nidorina families can still move and breed. The five-star goal stays at 20 happy residents. The Safari Pass panel breaks down active offers and protected counts by species.
+
+Switching zones keeps residents at home. Each guest earns at least one park coin after costs. Guest catches leave one of each species in each habitat. Players can review and offer duplicates per habitat or park-wide, opt into offering newborn duplicates, or withdraw all offers and stop automation. A chosen evolution clears that resident's offer.
+
 Staff earn 2% of gross spending per evolution stage. Fractions carry over between guests and sessions. Offers, stars, photo spots and lookouts increase pass demand. Rides earn separate fares. The Field Guide records each species once, including later evolutions and Mew.
 
 The park runs continuously, without numbered days, on screen and while away for up to 24 hours. Habitat families hold up to 3, 5 or 8 residents, depending on their home's level. Four care needs drop every ten minutes, but staff restore them automatically from the start; manual care trains helpers and each helper stage adds a park income bonus. Good care advances breeding and individual evolution while away, and the weekly take-home egg counts active good care only.

@@ -3,6 +3,9 @@ package app.pokeplan.app
 import app.pokeplan.app.storage.MemoryStorage
 import app.pokeplan.app.world.safariCamp
 import app.pokeplan.app.world.safariAdvance
+import app.pokeplan.app.world.safariAutoOffer
+import app.pokeplan.app.world.safariOfferExtras
+import app.pokeplan.app.world.safariProtectAll
 import app.pokeplan.app.world.safariConvert
 import app.pokeplan.app.world.safariDismissReport
 import app.pokeplan.app.world.safariEvolve
@@ -76,6 +79,47 @@ class SafariConversionTest {
         assertEquals(park.copy(discovered = s.data.world.safari.discovered, idleRetired = true), s.data.world.safari)
         assertEquals(inventory, s.data.player.inventory)
         assertEquals(setOf(0, 3), s.data.world.safariFamilies?.keys)
+    }
+
+    @Test
+    fun offersRespectScopeAndOnlyNewbornDuplicatesAreAutomatic() {
+        val s = store().also { it.start("Red", 25) }
+        assertTrue(s.safariConvert())
+        fun offers(store: GameStore) = store.data.world.safariFamilies.orEmpty().mapValues { entry ->
+            entry.value.animals.map { it.available }
+        }
+        now += 300_000
+        s.safariSettleAway()
+        s.safariOfferExtras(0)
+        assertEquals(listOf(false, true), offers(s)[0])
+        assertEquals(listOf(false, false), offers(s)[3])
+        s.safariOfferExtras(null)
+        assertEquals(listOf(false, true), offers(s)[3])
+        s.safariProtectAll()
+        s.safariAutoOffer(true)
+        val loaded = store()
+        now += 300_000
+        loaded.safariSettleAway()
+        assertEquals(listOf(false, false, true), offers(loaded)[0])
+        loaded.safariProtectAll()
+        assertTrue(offers(loaded).values.flatten().none { it })
+        assertFalse(store().data.world.safariLive!!.autoOffer)
+    }
+
+    @Test
+    fun shortAbsenceCompletesTheFirstTicketOnce() {
+        val s = store().also { it.start("Red", 25) }
+        assertTrue(s.safariConvert())
+        s.safariGates(true)
+        val before = s.data.world.safari.money
+        now += 9_000
+        s.safariAdvance(9_000, active = true)
+        assertEquals(before, s.data.world.safari.money)
+        now += 6_000
+        s.safariSettleAway()
+        s.safariSettleAway()
+        assertEquals(1L, s.data.world.safariLive?.guests)
+        assertEquals(before + 4, s.data.world.safari.money)
     }
 
     @Test

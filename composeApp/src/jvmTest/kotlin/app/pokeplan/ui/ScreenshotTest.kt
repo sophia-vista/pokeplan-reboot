@@ -59,6 +59,7 @@ import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.plus
 import kotlinx.datetime.minus
 import kotlinx.datetime.toInstant
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import app.pokeplan.app.gear.assignGearHelper
 import app.pokeplan.app.gear.changeGear
@@ -1306,6 +1307,44 @@ class ScreenshotTest {
     }
 
     @Test
+    fun worldSafariInvitations() {
+        for (dark in listOf(true, false)) {
+            val park = app.pokeplan.world.SafariPark(money = 150, fame = 6)
+            render("safari-invitations-${if (dark) "dark" else "light"}", height = 2000, frames = 40) {
+                PixelTheme(dark) {
+                    Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                        app.pokeplan.ui.world.SafariChoices(park, 1, Modifier.fillMaxSize(), {}) {}
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun worldSafariOffers() {
+        for (dark in listOf(true, false)) {
+            val store = started()
+            store.safariConvert()
+            store.safariAdvance(300_000L, active = true)
+            val model = AppModel(store)
+            render("safari-offers-${if (dark) "dark" else "light"}", height = 3000, frames = 50, interact = { scene ->
+                val node = scene.nodes().first { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { text -> text.startsWith("Review park extras") } }
+                val at = node.boundsInRoot.center
+                scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at)
+                scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at)
+            }, verify = { scene ->
+                assertTrue(scene.nodes().any { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { text -> text == "Offer 2" } })
+            }) {
+                PixelTheme(dark) {
+                    Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                        app.pokeplan.ui.world.SafariView(model, {})
+                    }
+                }
+            }
+        }
+    }
+
+    @Test
     fun worldSafariContinuous() {
         for (dark in listOf(true, false)) {
             val overview = AppModel(started())
@@ -1324,6 +1363,31 @@ class ScreenshotTest {
             render("safari-flow-guide-${if (dark) "dark" else "light"}", frames = 50) {
                 PixelTheme(dark) {
                     app.pokeplan.ui.world.GuideSheet(store.data.world.safari) {}
+                }
+            }
+            val family = app.pokeplan.world.SafariFamily((34 downTo 32).map { app.pokeplan.world.SafariAnimal(it, founder = it == 34) })
+            val mixed = worldOf(store) { it.copy(safari = it.safari.copy(fame = 24), safariFamilies = it.safariFamilies.orEmpty() + (0 to family)) }
+            val mixedModel = AppModel(mixed)
+            val openingMoney = mixed.data.world.safari.money
+            render("safari-first-guest-${if (dark) "dark" else "light"}", height = 1500, frames = 50, interact = { scene ->
+                repeat(13) {
+                    frameNanos += 1_000_000_000L
+                    scene.render(frameNanos).close()
+                    Thread.sleep(20)
+                }
+                for (zone in listOf("North", "Park")) {
+                    val node = scene.nodes().first { it.config.getOrNull(SemanticsProperties.Text).orEmpty().any { text -> text.text == zone } }
+                    node.config[androidx.compose.ui.semantics.SemanticsActions.OnClick].action!!.invoke()
+                    repeat(6) { frameNanos += 50_000_000; scene.render(frameNanos).close(); Thread.sleep(20) }
+                }
+            }, verify = {
+                assertEquals(1L, mixed.data.world.safariLive?.guests)
+                assertEquals(openingMoney + 7, mixed.data.world.safari.money)
+            }) {
+                PixelTheme(dark) {
+                    Box(Modifier.fillMaxSize().background(Pixel.Paper)) {
+                        app.pokeplan.ui.world.SafariView(mixedModel, {})
+                    }
                 }
             }
             val model = AppModel(store)

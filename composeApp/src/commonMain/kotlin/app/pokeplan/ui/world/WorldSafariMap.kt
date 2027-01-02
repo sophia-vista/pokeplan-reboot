@@ -213,13 +213,19 @@ private fun along(from: Offset, to: Offset, part: Float): Pose {
     return Pose(to.x, to.y)
 }
 
-private class Walk(val from: Offset, val since: Float)
+internal class Walk(val from: Offset, val since: Float)
 
-private class Arrivals {
+internal class SafariArrivals {
+    private var page: Int? = null
     private var seen: Map<SafariResident, Int>? = null
     private var walks: Map<SafariResident, Walk> = emptyMap()
 
-    fun see(park: SafariPark, now: Float): Map<SafariResident, Walk> {
+    fun see(page: Int, park: SafariPark, now: Float): Map<SafariResident, Walk> {
+        if (this.page != page) {
+            this.page = page
+            seen = null
+            walks = emptyMap()
+        }
         val homes = park.plots.mapNotNull { (plot, here) -> here.resident?.let { it to plot } }.toMap()
         seen?.let { before ->
             walks = walks.filterKeys { it in homes } + homes.filter { (resident, plot) -> before[resident] != plot }.map { (resident, _) ->
@@ -239,7 +245,7 @@ private fun resting(plot: Int, who: Int, of: Int, walk: Walk?, seconds: Float, s
     return when {
         spent < 0f -> null
         spent < takes -> along(walk.from, home, spent / takes)
-        else -> stroll(plot, who, of, seconds, false)
+        else -> stroll(plot, who, of, spent - takes, false)
     }
 }
 
@@ -289,15 +295,19 @@ private fun workerPose(worker: SafariWorker, park: SafariPark, day: SafariDay, s
     }
 }
 
-private fun strollPoint(plot: Int, who: Int, of: Int, slot: Int): Offset {
+internal fun strollPoint(plot: Int, who: Int, of: Int, slot: Int): Offset {
     val random = Random(plot * 7_919 + who * 104_729 + slot * 31)
-    val share = (HOME_WIDTH - 2) * CELL / of
-    val x = (left(plot) + 1) * CELL + share * who + 12 + random.nextInt(share - 20)
-    val y = (top(plot) + 2) * CELL + 10 + random.nextInt((HOME_HEIGHT - 3) * CELL - 8)
+    val rows = if (of > 3) 2 else 1
+    val columns = (of + rows - 1) / rows
+    val share = (HOME_WIDTH - 2) * CELL / columns
+    val depth = ((HOME_HEIGHT - 3) * CELL - 8) / rows
+    val x = (left(plot) + 1) * CELL + share * (who % columns) + 10 + random.nextInt((share - 20).coerceAtLeast(1))
+    val y = (top(plot) + 2) * CELL + 10 + depth * (who / columns) + random.nextInt(depth)
     return Offset(x.toFloat(), y.toFloat())
 }
 
 private fun homePoint(plot: Int, who: Int, of: Int): Offset {
+    if (of > 3) return strollPoint(plot, who, of, -1)
     val wide = (HOME_WIDTH - 2) * CELL
     val x = (left(plot) + 1) * CELL + wide * (who + 0.5f) / of
     return Offset(x, (top(plot) + (if (who % 2 == 0) 2.6f else 4.4f)) * CELL)
@@ -305,7 +315,7 @@ private fun homePoint(plot: Int, who: Int, of: Int): Offset {
 
 private fun stroll(plot: Int, who: Int, of: Int, seconds: Float, still: Boolean): Pose {
     if (still) return homePoint(plot, who, of).let { Pose(it.x, it.y) }
-    val time = seconds + who * 1.9f + plot * 0.7f
+    val time = (seconds - who * 0.4f).coerceAtLeast(0f)
     val slot = (time / STROLL_SECONDS).toInt()
     val from = if (slot == 0) homePoint(plot, who, of) else strollPoint(plot, who, of, slot - 1)
     val to = strollPoint(plot, who, of, slot)
@@ -561,11 +571,11 @@ private fun DrawScope.park(
 internal fun SafariMap(
     park: SafariPark, day: SafariDay?, clock: State<Float>, dayTime: () -> Float, still: Boolean, buddy: Pair<Int, Boolean>?,
     friend: SafariGuestFriend?, selected: Int?, moving: Boolean, scroll: ScrollState, modifier: Modifier, onPlot: (Int) -> Unit, onBuddy: () -> Unit, onTrouble: (Int) -> Unit,
-    gifts: List<Int> = emptyList(), onGift: () -> Unit = {}, locks: Map<Int, Int> = emptyMap(), main: Boolean = true,
+    gifts: List<Int> = emptyList(), onGift: () -> Unit = {}, locks: Map<Int, Int> = emptyMap(), page: Int,
     families: Map<Int, SafariFamily>? = null, liveGuests: Int = 0,
 ) {
     val art = rememberSafariArt(park)
-    val visitor = remember(park.day, park.seed, main) { if (main) Safari.visitor(park) else null }
+    val visitor = remember(park.day, park.seed, page) { if (page == 0) Safari.visitor(park) else null }
     val riders = park.rides.filter { Safari.offersRides(park, it) }.toSet()
     var found by remember(park.day) { mutableStateOf<Float?>(null) }
     var said by remember { mutableStateOf<String?>(null) }
@@ -577,8 +587,8 @@ internal fun SafariMap(
         if (park.plots.isNotEmpty()) List(liveGuests.coerceIn(0, 3)) { route(park, Random(park.seed * 37 + it), 0f) } else emptyList()
     }
     val visit = remember(park.plots) { route(park, Random(park.seed * 31 + park.day + BUDDY_KEY), 0f) }
-    val arrivals = remember { Arrivals() }
-    val walks = remember(park.plots) { arrivals.see(park, Snapshot.withoutReadObservation { clock.value }) }
+    val arrivals = remember { SafariArrivals() }
+    val walks = remember(page, park.plots) { arrivals.see(page, park, Snapshot.withoutReadObservation { clock.value }) }
     var greeted by remember { mutableFloatStateOf(-EMOTE_SECONDS * 2) }
     val accent = Module.WORLD.look.accent
     BoxWithConstraints(modifier.clipToBounds().background(Pixel.Meadow)) {

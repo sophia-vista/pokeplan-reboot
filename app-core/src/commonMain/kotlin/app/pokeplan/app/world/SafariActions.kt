@@ -5,6 +5,7 @@ import app.pokeplan.world.SafariAdmission
 import app.pokeplan.world.SafariCare
 import app.pokeplan.world.SafariContinuous
 import app.pokeplan.world.SafariFamilies
+import app.pokeplan.world.SafariFamily
 import app.pokeplan.world.SafariIdle
 import app.pokeplan.world.SafariLive
 import app.pokeplan.world.SafariPark
@@ -101,6 +102,28 @@ fun GameStore.safariPass(enabled: Boolean) = update { data ->
     val world = data.world
     val live = world.safariLive?.migrated() ?: return@update data
     data.copy(world = world.copy(safariLive = live.copy(safariPass = enabled, admission = SafariAdmission.SIGHTSEEING)))
+}
+
+fun GameStore.safariAutoOffer(enabled: Boolean) = update { data ->
+    val live = data.world.safariLive ?: return@update data
+    data.copy(world = data.world.copy(safariLive = live.copy(autoOffer = enabled)))
+}
+
+fun GameStore.safariOfferExtras(plot: Int?) = update { data ->
+    val families = data.world.safariFamilies ?: return@update data
+    data.copy(world = data.world.copy(safariFamilies = families.mapValues { (key, family) ->
+        if (plot == null || plot == key) SafariFamilies.offerExtras(family) else family
+    }))
+}
+
+fun GameStore.safariProtectAll() = update { data ->
+    val world = data.world
+    fun protect(family: SafariFamily) = family.copy(animals = family.animals.map { it.copy(available = false) })
+    data.copy(world = world.copy(
+        safariLive = world.safariLive?.copy(autoOffer = false),
+        safariFamilies = world.safariFamilies?.mapValues { protect(it.value) },
+        safariSpareFamilies = world.safariSpareFamilies.mapValues { protect(it.value) },
+    ))
 }
 
 fun GameStore.safariDismissReport() = update { data ->

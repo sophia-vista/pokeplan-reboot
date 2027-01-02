@@ -38,13 +38,35 @@ enum class SafariResident(
     EXEGGCUTE(102, SafariPlace.WOODS, 2, 340, 4, 114, SafariPlace.MEADOW, 103),
     SLOWPOKE(79, SafariPlace.POND, 2, 360, 4, 54, SafariPlace.LOOKOUT, 80),
     TANGELA(114, SafariPlace.TALL_GRASS, 2, 380, 4, 102, SafariPlace.ROCKS),
-    PINSIR(127, SafariPlace.WOODS, 2, 520, 5, 111, SafariPlace.POND),
-    TAUROS(128, SafariPlace.ROCKS, 2, 560, 5, 115, SafariPlace.STALL),
+    PINSIR(127, SafariPlace.WOODS, 3, 650, 5, 111, SafariPlace.POND),
+    TAUROS(128, SafariPlace.ROCKS, 3, 700, 5, 115, SafariPlace.STALL),
     SCYTHER(123, SafariPlace.WOODS, 3, 800, 6, 127, SafariPlace.POND),
     KANGASKHAN(115, SafariPlace.MEADOW, 3, 900, 6, 29, SafariPlace.POND),
-    DRATINI(147, SafariPlace.POND, 3, 1_200, 7, 115, SafariPlace.ROCKS, 148);
+    DRATINI(147, SafariPlace.POND, 3, 1_200, 7, 115, SafariPlace.ROCKS, 148),
+    SANDSHREW(27, SafariPlace.ROCKS, 1, 150, 3, 104, SafariPlace.POND, 28),
+    ODDISH(43, SafariPlace.TALL_GRASS, 1, 170, 3, 46, SafariPlace.ROCKS, 44),
+    POLIWAG(60, SafariPlace.POND, 2, 400, 4, 54, SafariPlace.ROCKS, 61),
+    BELLSPROUT(69, SafariPlace.TALL_GRASS, 2, 450, 4, 43, SafariPlace.STALL, 70),
+    VULPIX(37, SafariPlace.WOODS, 4, 1_300, 6, 77, SafariPlace.POND, 38),
+    PONYTA(77, SafariPlace.MEADOW, 4, 1_400, 6, 84, SafariPlace.POND, 78),
+    HORSEA(116, SafariPlace.POND, 4, 1_500, 6, 118, SafariPlace.ROCKS, 117),
+    ONIX(95, SafariPlace.ROCKS, 4, 1_600, 7, 111, SafariPlace.POND, 208),
+    SEEL(86, SafariPlace.POND, 5, 1_800, 7, 116, SafariPlace.STALL, 87),
+    EEVEE(133, SafariPlace.MEADOW, 5, 2_000, 7, 37, SafariPlace.ROCKS),
+    LAPRAS(131, SafariPlace.POND, 5, 2_200, 7, 86, SafariPlace.STALL),
+    AERODACTYL(142, SafariPlace.ROCKS, 5, 2_400, 7, 95, SafariPlace.WOODS);
 
     val friend: SafariResident get() = entries.first { it.species == friendSpecies }
+
+    val line: SafariResident get() = when (this) {
+        NIDORINO -> NIDORAN_M
+        NIDORINA -> NIDORAN_F
+        else -> this
+    }
+
+    companion object {
+        val invitations = entries.filter { it.line == it }.sortedWith(compareBy({ it.stars }, { it.price }))
+    }
 }
 
 enum class SafariWorker(val stages: List<Int>, val job: String) {
@@ -287,8 +309,10 @@ object Safari {
 
     fun nicest(park: SafariPark): Int = SafariPlace.homes.count { park.level(it) == LEVEL_MOST }
 
+    const val PERFECT_RESIDENTS = 20
+
     fun perfect(park: SafariPark): Boolean =
-        park.stars == STAR_FAME.size && working(park) == SafariResident.entries.size && unhappy(park) == 0 && nicest(park) == SafariPlace.homes.size
+        park.stars == STAR_FAME.size && working(park) >= PERFECT_RESIDENTS && unhappy(park) == 0 && nicest(park) == SafariPlace.homes.size
 
     fun shinies(park: SafariPark): Int = homes(park).count { park.plots.getValue(it).resident in park.shiny }
 
@@ -310,7 +334,7 @@ object Safari {
     fun levelStars(park: SafariPark, place: SafariPlace): Int = park.level(place) + 1
 
     fun invite(park: SafariPark, resident: SafariResident, plot: Int): SafariPark {
-        if (resident in park.team || park.money < resident.price || park.stars < resident.stars || !isOpen(park, plot)) return park
+        if (resident.line != resident || park.team.any { it.line == resident } || park.money < resident.price || park.stars < resident.stars || !isOpen(park, plot)) return park
         val shiny = Random(park.seed * 31 + resident.ordinal).nextDouble() < Shiny.chance(SHINY_MINUTES, growth = SHINY_GROWTH * park.sinceShiny)
         val joined = park.copy(
             money = park.money - resident.price, team = park.team + resident,
@@ -367,7 +391,7 @@ object Safari {
         val grounds = park.team.map { it.home }.distinct()
         fun one(): SafariWish = when (random.nextInt(10)) {
             0, 1, 2 -> SafariWish(SafariWishKind.MEET, resident = park.team.toList().random(random))
-            3 -> SafariWish(SafariWishKind.MEET, resident = SafariResident.entries.filter { it.stars <= park.stars }.random(random))
+            3 -> SafariWish(SafariWishKind.MEET, resident = SafariResident.invitations.filter { it.stars <= park.stars }.random(random))
             4, 5, 6 -> if ((park.built[SafariPlace.STALL] ?: 0) > 0) SafariWish(SafariWishKind.NEAR, place = grounds.random(random), near = SafariPlace.STALL)
                 else SafariWish(SafariWishKind.HAPPY, count = 1)
             7 -> grounds.shuffled(random).let { if (it.size > 1) SafariWish(SafariWishKind.NEAR, place = it[0], near = it[1]) else SafariWish(SafariWishKind.HAPPY, count = 1) }
