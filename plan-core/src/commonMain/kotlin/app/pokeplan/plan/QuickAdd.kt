@@ -186,7 +186,7 @@ object QuickAdd {
                     val date = parseDate(tokens, i, today)
                     if (date != null) {
                         if (dueMode) dueDate = date.first else plannedDate = date.first
-                        if (lower == "tonight") { evening = true; if (plannedTime == null) plannedTime = LocalTime(20, 0) }
+                        if (!dueMode && lower == "tonight") { evening = true; if (plannedTime == null) plannedTime = LocalTime(20, 0) }
                         use(i, date.second); i += date.second
                     } else i++
                 }

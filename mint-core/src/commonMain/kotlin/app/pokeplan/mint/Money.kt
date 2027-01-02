@@ -9,6 +9,7 @@ object Money {
     val common: List<String> = listOf("PHP", "USD", "EUR", "JPY", "GBP", "SGD", "AUD", "CAD", "HKD", "KRW")
 
     const val MAX_MINOR: Long = 100_000_000_000_000L
+    private val grouped = Regex("""\d{1,3}(?:,\d{3})+|\d{1,3}(?:\.\d{3})+""")
 
     fun parse(text: String, currency: String): Long? {
         val scale = scale(currency)
@@ -25,15 +26,11 @@ object Money {
             }
             else -> -1
         }
-        val whole: String
-        val fraction: String
-        if (decimalAt >= 0) {
-            whole = cleaned.substring(0, decimalAt).filter { it.isDigit() }
-            fraction = cleaned.substring(decimalAt + 1).filter { it.isDigit() }
-        } else {
-            whole = cleaned.filter { it.isDigit() }
-            fraction = ""
-        }
+        val integer = if (decimalAt < 0) cleaned else cleaned.substring(0, decimalAt)
+        if (integer.any { !it.isDigit() } && !grouped.matches(integer)) return null
+        if (decimalAt >= 0 && cleaned[decimalAt] in integer) return null
+        val whole = integer.filter { it.isDigit() }
+        val fraction = if (decimalAt < 0) "" else cleaned.substring(decimalAt + 1)
         if (fraction.length > scale) return null
         if (whole.length > 15) return null
         var minor = (whole.ifEmpty { "0" }).toLongOrNull() ?: return null

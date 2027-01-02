@@ -31,9 +31,8 @@ class OffPhoneBackup(
 
     fun copies(): List<Copy> = folder.names().mapNotNull(::parse).sortedByDescending { it.millis }
 
-    fun lastMillis(): Long? = copies().firstOrNull()?.millis
-
-    fun due(nowMillis: Long, everyMillis: Long = EVERY): Boolean = lastMillis()?.let { nowMillis - it >= everyMillis } ?: true
+    fun due(nowMillis: Long, everyMillis: Long = EVERY): Boolean =
+        copies().none { it.millis <= nowMillis && nowMillis - it.millis < everyMillis }
 
     fun run(live: LiveDocuments, devices: Map<String, RowCipher>, passphrase: String, schema: Int, nowMillis: Long): Result {
         PassphraseSealer.refusal(passphrase)?.let { return Result.Failed(it) }
@@ -60,7 +59,7 @@ class OffPhoneBackup(
             made.delete()
             back.delete()
         }
-        copies().drop(keep).forEach { runCatching { folder.delete(it.name) } }
+        copies().filter { it.millis <= nowMillis }.drop(keep).forEach { runCatching { folder.delete(it.name) } }
         return Result.Done(nowMillis, leftOut, missing)
     }
 

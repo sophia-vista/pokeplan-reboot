@@ -21,6 +21,7 @@ import app.pokeplan.app.platform.AddedFile
 import app.pokeplan.app.platform.NoteMedia
 import app.pokeplan.data.BlobCipher
 import app.pokeplan.data.PhotoFiles
+import app.pokeplan.data.readAtMost
 import app.pokeplan.plan.notes.NoteDocs
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
@@ -87,7 +88,7 @@ class AndroidNoteMedia(private val activity: ComponentActivity) : NoteMedia {
         val box = box() ?: return null to "Notes are locked on this run."
         val name = activity.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
             ?.use { c -> if (c.moveToFirst()) c.getString(0) else null } ?: if (picture) "Picture" else "Document.pdf"
-        val bytes = if (picture) shrunk(activity, uri) else activity.contentResolver.openInputStream(uri)?.use { it.readNBytes(NoteDocs.MAX_FILE_BYTES.toInt() + 1) }
+        val bytes = if (picture) shrunk(activity, uri) else activity.contentResolver.openInputStream(uri)?.use { it.readAtMost(NoteDocs.MAX_FILE_BYTES.toInt() + 1) }
         if (bytes == null) return null to "That file could not be opened."
         if (bytes.size > NoteDocs.MAX_FILE_BYTES) return null to "That file is over 5 MB."
         if (bytes.size > room) return null to "Notes have no room left for that file. Delete a picture or PDF first."

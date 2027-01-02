@@ -322,7 +322,11 @@ object HealRules {
 
     fun medicationScheduledOn(data: HealData, day: LocalDate): Int = data.medications.sumOf { medicationTimesOn(it, day).size }
 
-    fun medicationTakenOn(data: HealData, day: LocalDate): Int = data.doses.count { it.day == day && it.status == DoseStatus.TAKEN }
+    fun medicationTakenOn(data: HealData, day: LocalDate): Int {
+        val taken = data.doses.asSequence().filter { it.day == day && it.status == DoseStatus.TAKEN }
+            .map { it.medicationId to it.time }.toSet()
+        return data.medications.sumOf { m -> medicationTimesOn(m, day).count { (m.id to it) in taken } }
+    }
 
     fun medicationLowSupply(m: Medication): Boolean =
         m.status != MedicationStatus.STOPPED && m.supplyLeft != null && m.refillAt != null && m.supplyLeft <= m.refillAt

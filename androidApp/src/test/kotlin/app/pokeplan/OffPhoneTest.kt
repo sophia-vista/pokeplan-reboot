@@ -124,6 +124,7 @@ class OffPhoneTest : AndroidTestBase() {
 
     @Test fun missingFilesAreCountedInPlainWords() {
         assertEquals("", BackupNotes.without(emptyList()))
+        assertEquals("Restored. What was here is kept aside. Not on this phone or in the backup: 1 note file.", BackupNotes.restored(emptyList(), mapOf("notes" to 1)))
         assertEquals(" without Heal, which could not be opened", BackupNotes.without(listOf("heal")))
         assertEquals(" without 2 Link photos, 1 note file, which could not be read", BackupNotes.without(emptyList(), mapOf("link" to 2, "notes" to 1)))
         assertEquals(" without Heal, which could not be opened, and without 1 recipe photo, which could not be read", BackupNotes.without(listOf("heal"), mapOf("home" to 1)))

@@ -86,6 +86,35 @@ class SealedBackupTest {
     }
 
     @Test
+    fun aClockCorrectionKeepsBothCopiesAndRestartsTheDailySchedule() {
+        val s = JvmDatabase.open()
+        s.live.activate("""{"v":1}""", null, 0)
+        val b = LiveBackup(dir())
+        assertNotNull(b.takeIfDue(s.live, 2000))
+        assertNotNull(b.takeIfDue(s.live, 1000))
+        assertNull(b.takeIfDue(s.live, 1001))
+        assertEquals(listOf(2000L, 1000L), b.list().map { it.millis })
+    }
+
+    @Test
+    fun recoverySkipsMissingDocumentsAndEmptyMarkers() {
+        val s = JvmDatabase.open()
+        s.live.activate("""{"v":1}""", null, 0)
+        val b = LiveBackup(dir(), keep = 4)
+        assertNotNull(b.take(s.live, 1000))
+        s.live.write("save", """{"v":2}""", 1500)
+        val missing = assertNotNull(b.take(s.live, 2000))
+        assertTrue(File(missing, "save.json").delete())
+        val empty = assertNotNull(b.take(s.live, 3000))
+        File(empty, "DONE").writeText("")
+        assertFalse(b.restore(s.live, 3000, 4000))
+        assertFalse(b.restore(s.live, 2000, 4000))
+        assertEquals("""{"v":2}""", s.live.read("save"))
+        assertTrue(b.restoreNewest(s.live, 5000))
+        assertEquals("""{"v":1}""", s.live.read("save"))
+    }
+
+    @Test
     fun restoreNewestSkipsABackupItCannotOpen() {
         val s = JvmDatabase.open()
         s.live.activate("""{"v":1}""", """{"c":1}""", 0)

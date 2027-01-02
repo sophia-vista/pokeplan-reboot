@@ -166,6 +166,9 @@ class HealRulesTest {
         assertEquals(listOf(LocalTime(20, 0)), HealRules.medicationDueTimes(data, m, day))
         assertEquals(1, HealRules.medicationTakenOn(data, day))
         assertEquals(2, HealRules.medicationScheduledOn(data, day))
+        val extra = m.copy(id = "extra", times = emptyList())
+        val asNeeded = MedicationDose("extra-dose", extra.id, day, LocalTime(13, 0), DoseStatus.TAKEN, now)
+        assertEquals(1, HealRules.medicationTakenOn(data.copy(medications = listOf(m, extra), doses = data.doses + asNeeded), day))
         assertEquals(emptyList(), HealRules.medicationDueTimes(data.copy(doses = data.doses + MedicationDose("d2", "m", day, LocalTime(20, 0), DoseStatus.SKIPPED, now)), m, day))
     }
 

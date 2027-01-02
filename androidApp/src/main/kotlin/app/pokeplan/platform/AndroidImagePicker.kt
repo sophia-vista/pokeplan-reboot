@@ -1,5 +1,7 @@
 package app.pokeplan.platform
 
+import app.pokeplan.data.readAtMost
+
 import app.pokeplan.app.platform.ImageChooser
 import android.content.ContentResolver
 import android.graphics.Bitmap
@@ -26,7 +28,7 @@ private const val NOT_A_PICTURE = "That file is not a picture."
 
 internal fun readPicture(resolver: ContentResolver, uri: Uri): Pair<ByteArray?, String?> = try {
     val limit = MAX_INPUT + 1
-    val bytes = resolver.openInputStream(uri)?.use { it.readNBytes(limit) }
+    val bytes = resolver.openInputStream(uri)?.use { it.readAtMost(limit) }
         ?: return null to "That picture could not be opened."
     if (bytes.size >= limit) return null to "That picture is too big."
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
